@@ -5,11 +5,11 @@
 | **Produit**               | Tchoply                                   |
 | **Document**              | Product Requirements Document             |
 | **Version**               | 1.4                                       |
-| **Statut**                | Version consolidée — Prêt pour validation finale |
+| **Statut**                | Validé — Référence fonctionnelle officielle |
 | **Date**                  | 26 décembre 2026                          |
 | **Niveau documentaire**   | Niveau 2 — Spécifications produit         |
 | **Document parent**       | Product Vision & Product Charter — v1.3   |
-| **Cadre documentaire**    | Product Documentation Roadmap — v1.6      |
+| **Cadre documentaire**    | Product Documentation Roadmap — v1.7      |
 | **Intrant terrain**       | Déploiement pilote anonymisé *(référence terrain)* |
 
 ---
@@ -38,7 +38,7 @@ Il précise notamment :
 
 ### 1.2. Références documentaires
 
-Le PRD applique la vision et les règles de gouvernance du [Product Vision & Product Charter v1.3](./PRODUCT_VISION_AND_CHARTER.md), ainsi que la séparation des niveaux documentaires décrite dans la [Product Documentation Roadmap v1.6](./PRODUCT_DOCUMENTATION_ROADMAP.md).
+Le PRD applique la vision et les règles de gouvernance du [Product Vision & Product Charter v1.3](./PRODUCT_VISION_AND_CHARTER.md), ainsi que la séparation des niveaux documentaires décrite dans la [Product Documentation Roadmap v1.7](./PRODUCT_DOCUMENTATION_ROADMAP.md).
 
 Les intrants métier issus d'une proposition commerciale pilote anonymisée servent uniquement de validation terrain : ils illustrent un cas d'usage concret, mais leurs détails doivent rester configurables et ne deviennent jamais des règles codées en dur dans le socle générique.
 
@@ -2633,7 +2633,7 @@ Il pose également les limites fondamentales du produit :
 - Une intelligence artificielle encadrée.
 - Un V1 Core centré sur un parcours opérationnel complet.
 
-**Statut actuel : version consolidée (v1.4) — prête pour validation finale.**
+**Statut actuel : validé (v1.4) — référence fonctionnelle officielle (validé le 26 décembre 2026).**
 
 Les arbitrages socle préalables à `J0`/`J1` sont arrêtés ; seuls les choix de fournisseurs tiers et d'activation par déploiement (`DEC-004`–`008`, `DEC-011`–`012`, `DEC-017`–`018`) restent à confirmer aux jalons `J3`–`J6`.
 

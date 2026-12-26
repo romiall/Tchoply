@@ -5,17 +5,17 @@
 | **Produit** | **Tchoply** |
 | **Document** | 07 — Product Backlog & Implementation Roadmap |
 | **Version** | 1.1 |
-| **Statut** | Version consolidée — Prêt pour validation finale |
+| **Statut** | Validé — Feuille de route d'exécution officielle |
 | **Date** | 26 décembre 2026 |
 | **Niveau documentaire** | Niveaux 2 & 3 — Planification produit et exécution technique |
 | **Vision produit** | [Product Vision & Product Charter v1.3](./PRODUCT_VISION_AND_CHARTER.md) |
-| **Spécifications fonctionnelles** | [PRD v1.4 consolidé](./PRD.md) |
-| **Architecture** | [Architecture & Technical Design Document v0.4 consolidé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
-| **Modèle de données** | [Domain Model & Database Design v0.4 consolidé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
-| **Comportements métier** | [Business Rules & Workflow Specifications v0.3 consolidé](./BUSINESS_RULES_AND_WORKFLOWS.md) |
-| **Expérience utilisateur** | [UX/UI Specification v0.3 consolidé](../ux/UX_UI_SPECIFICATION.md) |
-| **Qualité & Exploitation** | [QA, Security & Deployment Plan v1.0 consolidé](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md) |
-| **Cadre documentaire** | [Product Documentation Roadmap v1.6](./PRODUCT_DOCUMENTATION_ROADMAP.md) |
+| **Spécifications fonctionnelles** | [PRD v1.4 validé](./PRD.md) |
+| **Architecture** | [Architecture & Technical Design Document v0.4 validé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
+| **Modèle de données** | [Domain Model & Database Design v0.4 validé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
+| **Comportements métier** | [Business Rules & Workflow Specifications v0.3 validé](./BUSINESS_RULES_AND_WORKFLOWS.md) |
+| **Expérience utilisateur** | [UX/UI Specification v0.3 validé](../ux/UX_UI_SPECIFICATION.md) |
+| **Qualité & Exploitation** | [QA, Security & Deployment Plan v1.0 validé](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md) |
+| **Cadre documentaire** | [Product Documentation Roadmap v1.7](./PRODUCT_DOCUMENTATION_ROADMAP.md) |
 | **ADR applicables** | `ADR-0001` à `ADR-0011` (`docs/adr/`, tous acceptés) |
 
 ---
@@ -682,7 +682,7 @@ Une user story est **terminée (DoD)** uniquement lorsque :
 
 ## 4. Porte de validation du V1 Core (Gate obligatoire avant V1 Extended)
 
-Conformément au Charter v1.3 (§7), au PRD v1.4 (§10) et à la Roadmap v1.6, **aucun lot V1 Extended (`EP-14` / `EP-15`) n'est ouvert en livraison production avant validation complète de la porte V1 Core** :
+Conformément au Charter v1.3 (§7), au PRD v1.4 (§10) et à la Roadmap v1.7, **aucun lot V1 Extended (`EP-14` / `EP-15`) n'est ouvert en livraison production avant validation complète de la porte V1 Core** :
 
 | Axe | Critères vérifiables de franchissement | Référence |
 | :--- | :--- | :--- |
@@ -957,4 +957,4 @@ Le Document 08 (`v1.0`) traduit directement ce backlog en :
 | **1.0** | 22 décembre 2026 | Création initiale du Product Backlog & Implementation Roadmap de **Tchoply** : découpage en 16 épics (`EP-01` à `EP-13` V1 Core, `EP-14` à `EP-15` V1 Extended, `EP-16` Onboarding d'instance), 59 user stories (48 V1 Core, 7 V1 Extended, 4 Onboarding d'instance) et tâches techniques par couche, porte de sortie V1 Core, jalons `J0` à `J6`, matrice de traçabilité complète des 182 exigences du PRD v1.3, gestion des risques et calendrier d'arbitrage `DEC-001` à `DEC-018`. |
 | **1.1** | 26 décembre 2026 | Corrections d'audit : réaffectation de `NFR-REL-001` de `EP-13` vers `EP-01` (`US-01.04`) et `EP-16` (`US-16.01`) portant la couverture directe US à `182 / 182` ; ajout de l'outil optionnel `confirm_order_from_customer_approval` dans `US-09.02` ; mention explicite de `/api/v1/automations/*` et du statut `skipped` dans `US-10.01` ; rédaction complète des 4 stories `US-16.01`–`US-16.04` ; mise à jour de §9.2 avec les arbitrages socle actés et lien direct vers le Doc 08 (`v1.0`). |
 
-**Statut : version consolidée (v1.1) — prête pour validation finale.**
+**Statut : validé (v1.1) — feuille de route d'exécution officielle (validé le 26 décembre 2026).**

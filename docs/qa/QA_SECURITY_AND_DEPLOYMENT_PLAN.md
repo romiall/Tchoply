@@ -5,17 +5,17 @@
 | **Produit** | **Tchoply** |
 | **Document** | 08 — QA, Security & Deployment Plan |
 | **Version** | 1.0 |
-| **Statut** | Version consolidée — Prêt pour validation finale |
+| **Statut** | Validé — Plan QA, sécurité et exploitation officiel |
 | **Date** | 26 décembre 2026 |
 | **Niveau documentaire** | Niveau 3 — Qualité, sécurité, recette et exploitation multi-instances |
 | **Vision produit** | [Product Vision & Product Charter v1.3](../product/PRODUCT_VISION_AND_CHARTER.md) |
-| **Spécifications fonctionnelles** | [PRD v1.4 consolidé](../product/PRD.md) |
-| **Architecture** | [Architecture & Technical Design Document v0.4 consolidé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
-| **Modèle de données** | [Domain Model & Database Design v0.4 consolidé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
-| **Comportements métier** | [Business Rules & Workflow Specifications v0.3 consolidé](../product/BUSINESS_RULES_AND_WORKFLOWS.md) |
-| **Expérience utilisateur** | [UX/UI Specification v0.3 consolidé](../ux/UX_UI_SPECIFICATION.md) |
-| **Plan d'exécution** | [Product Backlog & Implementation Roadmap v1.1 consolidé](../product/BACKLOG_AND_IMPLEMENTATION_ROADMAP.md) |
-| **Cadre documentaire** | [Product Documentation Roadmap v1.6](../product/PRODUCT_DOCUMENTATION_ROADMAP.md) |
+| **Spécifications fonctionnelles** | [PRD v1.4 validé](../product/PRD.md) |
+| **Architecture** | [Architecture & Technical Design Document v0.4 validé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
+| **Modèle de données** | [Domain Model & Database Design v0.4 validé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
+| **Comportements métier** | [Business Rules & Workflow Specifications v0.3 validé](../product/BUSINESS_RULES_AND_WORKFLOWS.md) |
+| **Expérience utilisateur** | [UX/UI Specification v0.3 validé](../ux/UX_UI_SPECIFICATION.md) |
+| **Plan d'exécution** | [Product Backlog & Implementation Roadmap v1.1 validé](../product/BACKLOG_AND_IMPLEMENTATION_ROADMAP.md) |
+| **Cadre documentaire** | [Product Documentation Roadmap v1.7](../product/PRODUCT_DOCUMENTATION_ROADMAP.md) |
 | **ADR applicables** | `ADR-0001` à `ADR-0011` (`docs/adr/`, tous acceptés) |
 
 ---
@@ -453,4 +453,4 @@ Toute case marquée **NON** entraîne un **NO-GO** immédiat jusqu'à résolutio
 | :---: | :--- | :--- |
 | **1.0** | 26 décembre 2026 | Création initiale du QA, Security & Deployment Plan de **Tchoply** : pyramide de tests `T1`–`T7` et exigences QA par jalon `J0`–`J6`, protocole complet de la Gate V1 Core (parcours E2E, 18 scénarios Workflows, 9 vérifications obligatoires, 12 critères UX/UI et recettes V1 Extended), plan de tests de gouvernance/plafonds/fallback IA, plan de sécurité RBAC/sessions/HMAC/S3/OWASP, tests de charge (`p95 ≤ 2 s`) et PWA hors-ligne, tests d'isolation double instance, provisionnement 6 étapes, mises à jour/rollback/`N-2 → N`, paliers sauvegarde/restauration (Standard & HA), portabilité client, runbook Docker Compose/supervision/incidents et grille Go/No-Go. |
 
-**Statut : version consolidée (v1.0) — prête pour validation finale.** L'ensemble des 8 documents du référentiel de conception Tchoply est désormais complet, harmonisé et prêt pour validation finale avant le démarrage de `J0`.
+**Statut : validé (v1.0) — plan QA, sécurité et exploitation officiel (validé le 26 décembre 2026).** L'ensemble des 8 documents du référentiel de conception Tchoply est officiellement validé et prêt pour le démarrage de `J0`.

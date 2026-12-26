@@ -5,13 +5,13 @@
 | **Produit** | Tchoply |
 | **Document** | 04 — Modélisation des données / Domain Model & Database Design |
 | **Version** | 0.4 |
-| **Statut** | Modèle consolidé — prêt pour validation finale |
+| **Statut** | Validé — Référence de modélisation officielle |
 | **Date** | 26 décembre 2026 |
 | **Niveau documentaire** | Niveau 3 — Modèle métier et données |
-| **Référence produit** | [PRD v1.4 consolidé](../product/PRD.md) |
-| **Architecture** | [Architecture & Technical Design Document v0.4 consolidé](./ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
+| **Référence produit** | [PRD v1.4 validé](../product/PRD.md) |
+| **Architecture** | [Architecture & Technical Design Document v0.4 validé](./ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
 | **Vision produit** | [Product Vision & Product Charter v1.3](../product/PRODUCT_VISION_AND_CHARTER.md) |
-| **Comportements métier** | [Business Rules & Workflow Specifications v0.3 consolidé](../product/BUSINESS_RULES_AND_WORKFLOWS.md) |
+| **Comportements métier** | [Business Rules & Workflow Specifications v0.3 validé](../product/BUSINESS_RULES_AND_WORKFLOWS.md) |
 | **Intrant terrain** | Déploiement pilote anonymisé *(référence terrain)* |
 
 ---
@@ -20,7 +20,7 @@
 
 Ce document propose le modèle de domaine et le schéma relationnel logique de Tchoply. Il précise les objets métier, leurs relations, les données qui font autorité, les états, l’historique et les transactions qui protègent les opérations critiques.
 
-Le modèle est consolidé pour validation finale. Il traduit le PRD v1.4, l’architecture v0.4 et les règles métier v0.3, en intégrant les arbitrages socle actés (`DEC-001`–`003`, `DEC-010`, `DEC-013`–`016`) tout en laissant paramétrables les options d’instance et de fournisseurs externes.
+Le modèle est validé comme référence d’implémentation. Il traduit le PRD v1.4, l’architecture v0.4 et les règles métier v0.3, en intégrant les arbitrages socle actés (`DEC-001`–`003`, `DEC-010`, `DEC-013`–`016`) tout en laissant paramétrables les options d’instance et de fournisseurs externes.
 
 Ce document ne définit pas les écrans, les payloads complets de l’API ni les scripts SQL finaux. Les champs ci-dessous forment le contrat de données logique; les migrations préciseront types, index, contraintes SQL et compatibilité au moment de l’implémentation.
 
@@ -649,4 +649,4 @@ Le modèle sera prêt à guider le développement lorsque :
 | 0.3 | 21 décembre 2026 | Rétablissement de **Tchoply**, anonymisation complète (retrait de toute référence géographique ou logicielle spécifique), alignement exact de la machine à états commande (§6.1) et des 8 codes mission (§6.2) sur Business Rules & Workflows v0.2, ajout des entités manquantes (`user_session`, `delivery_mission_line`, `order_return`/`order_return_line`, `refund`, `cash_discrepancy`, `ai_prompt_profile`) et intégration des ADR-0010 et ADR-0011. |
 | 0.4 | 26 décembre 2026 | Corrections d’audit : déduplication de `numbering_rule` (§5.1/§5.6), ajout des lignes `quote` et `quote_line` *(V1 Extended)* en §5.6, ajout de l’état `skipped` (`ignorée`) sur `automation_execution` (§6.5), clarification `validated_with_discrepancy` (`validée avec écart`) sur `cash_remittance` (§6.4), standardisation en codes `snake_case` de §6.4–§6.5, généralisation de `payment_method` (§5.1), clôture socle `DEC-003`/`DEC-016` et actualisation au présent de §16. |
 
-**Statut : modèle consolidé (v0.4) — prêt pour validation finale.** Les types physiques SQL et migrations Prisma finales seront générés lors de l’initialisation technique (`J0`).
+**Statut : validé (v0.4) — référence de modélisation officielle (validé le 26 décembre 2026).** Les types physiques SQL et migrations Prisma finales seront générés lors de l’initialisation technique (`J0`).

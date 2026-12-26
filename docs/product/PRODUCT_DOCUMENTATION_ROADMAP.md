@@ -3,8 +3,8 @@
 | Attribut | Valeur |
 | :--- | :--- |
 | **Produit** | **Tchoply** |
-| **Version** | 1.6 |
-| **Statut** | Actif — Cadre directeur de la documentation (Consolidé v1.6) |
+| **Version** | 1.7 |
+| **Statut** | Actif — Dossier de conception complet et validé (v1.7) |
 | **Date de création** | 20 décembre 2026 |
 | **Date de mise à jour** | 26 décembre 2026 |
 | **Document parent** | [PRODUCT_VISION_AND_CHARTER.md](./PRODUCT_VISION_AND_CHARTER.md) *(v1.3)* |
@@ -33,19 +33,19 @@ Toute documentation produite doit explicitement distinguer :
 | # | Document | Niveau | Chemin cible | Dépendances directes | Statut |
 | :---: | :--- | :--- | :--- | :--- | :---: |
 | **1** | **Product Vision & Product Charter** | Niveau 1 — Vision | [`docs/product/PRODUCT_VISION_AND_CHARTER.md`](./PRODUCT_VISION_AND_CHARTER.md) | Aucune (document fondateur) | **validé** *(v1.3)* |
-| **2** | **Product Requirements Document (PRD)** | Niveau 2 — Produit | [`docs/product/PRD.md`](./PRD.md) | Doc 1 *(+ intrants terrain génériques)* | **en cours** *(v1.4 consolidé — prêt pour validation)* |
-| **3** | **Architecture & Technical Design Document** | Niveau 3 — Technique | [`docs/architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md`](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) | Doc 1, Doc 2 | **en cours** *(v0.4 consolidé — prêt pour validation)* |
-| **4** | **Domain Model & Database Design** | Niveau 3 — Technique | [`docs/architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md`](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) | Doc 2, Doc 3 | **en cours** *(v0.4 consolidé — prêt pour validation)* |
-| **5** | **Business Rules & Workflow Specifications** | Niveau 2 — Produit | [`docs/product/BUSINESS_RULES_AND_WORKFLOWS.md`](./BUSINESS_RULES_AND_WORKFLOWS.md) | Doc 2, Doc 3, Doc 4 | **en cours** *(v0.3 consolidé — prêt pour validation)* |
-| **6** | **UX/UI Specification** | Niveau 2 — Produit | [`docs/ux/UX_UI_SPECIFICATION.md`](../ux/UX_UI_SPECIFICATION.md) | Doc 2, Doc 5 | **en cours** *(v0.3 consolidé — prêt pour validation)* |
-| **7** | **Product Backlog & Implementation Roadmap** | Niveaux 2 & 3 | [`docs/product/BACKLOG_AND_IMPLEMENTATION_ROADMAP.md`](./BACKLOG_AND_IMPLEMENTATION_ROADMAP.md) | Doc 2, Doc 3, Doc 4, Doc 5, Doc 6 | **en cours** *(v1.1 consolidé — prêt pour validation)* |
-| **8** | **QA, Security & Deployment Plan** | Niveau 3 — Opérations | [`docs/qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md`](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md) | Doc 2, Doc 3, Doc 4, Doc 5, Doc 6, Doc 7 | **en cours** *(v1.0 consolidé — prêt pour validation)* |
+| **2** | **Product Requirements Document (PRD)** | Niveau 2 — Produit | [`docs/product/PRD.md`](./PRD.md) | Doc 1 *(+ intrants terrain génériques)* | **validé** *(v1.4)* |
+| **3** | **Architecture & Technical Design Document** | Niveau 3 — Technique | [`docs/architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md`](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) | Doc 1, Doc 2 | **validé** *(v0.4)* |
+| **4** | **Domain Model & Database Design** | Niveau 3 — Technique | [`docs/architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md`](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) | Doc 2, Doc 3 | **validé** *(v0.4)* |
+| **5** | **Business Rules & Workflow Specifications** | Niveau 2 — Produit | [`docs/product/BUSINESS_RULES_AND_WORKFLOWS.md`](./BUSINESS_RULES_AND_WORKFLOWS.md) | Doc 2, Doc 3, Doc 4 | **validé** *(v0.3)* |
+| **6** | **UX/UI Specification** | Niveau 2 — Produit | [`docs/ux/UX_UI_SPECIFICATION.md`](../ux/UX_UI_SPECIFICATION.md) | Doc 2, Doc 5 | **validé** *(v0.3)* |
+| **7** | **Product Backlog & Implementation Roadmap** | Niveaux 2 & 3 | [`docs/product/BACKLOG_AND_IMPLEMENTATION_ROADMAP.md`](./BACKLOG_AND_IMPLEMENTATION_ROADMAP.md) | Doc 2, Doc 3, Doc 4, Doc 5, Doc 6 | **validé** *(v1.1)* |
+| **8** | **QA, Security & Deployment Plan** | Niveau 3 — Opérations | [`docs/qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md`](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md) | Doc 2, Doc 3, Doc 4, Doc 5, Doc 6, Doc 7 | **validé** *(v1.0)* |
 
 ### Registre transversal complémentaire
 
 - **Architecture Decision Records (ADR)** (`docs/adr/ADR-XXXX-*.md`) — **Statut : actif et accepté** (`ADR-0001` à `ADR-0011`). Requis par la règle 10 de gouvernance du Charter : toute décision technique ou arbitrage structurant y est enregistré, justifié et daté.
 
-> **Règle de séquence et statuts autorisés :** Les statuts documentaires officiels sont exclusivement `à produire`, `en cours`, `validé` et `à réviser`. Les dépendances forment un graphe strictement acyclique (`1 → 2 → 3 → 4 → 5 → 6 → 7 → 8`). L'ensemble des 8 documents du dossier de conception (Documents 1 à 8 et `ADR-0001` à `ADR-0011`) est désormais produit, harmonisé et prêt pour validation finale du propriétaire du produit avant le démarrage du jalon `J0`.
+> **Règle de séquence et statuts autorisés :** Les statuts documentaires officiels sont exclusivement `à produire`, `en cours`, `validé` et `à réviser`. Les dépendances forment un graphe strictement acyclique (`1 → 2 → 3 → 4 → 5 → 6 → 7 → 8`). L'ensemble des 8 documents du dossier de conception (Documents 1 à 8 et `ADR-0001` à `ADR-0011`) est désormais officiellement **validé** ; le projet est autorisé à démarrer l'implémentation à partir du jalon `J0` (`EP-01`).
 
 ---
 
@@ -69,7 +69,7 @@ Toute documentation produite doit explicitement distinguer :
 
 ### 2. Product Requirements Document (PRD)
 - **Chemin :** [`docs/product/PRD.md`](./PRD.md)
-- **Statut :** `en cours` *(v1.4 consolidé — prêt pour validation finale)*
+- **Statut :** `validé` *(v1.4)*
 - **Dépendances :**
   - Document 1 — Product Vision & Product Charter (`validé` v1.3).
   - Intrants métier de validation terrain issus d'un cas d'usage pilote anonymisé, systématiquement généralisés en fonctionnalités configurables.
@@ -88,7 +88,7 @@ Toute documentation produite doit explicitement distinguer :
 
 ### 3. Architecture & Technical Design Document
 - **Chemin :** [`docs/architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md`](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md)
-- **Statut :** `en cours` *(v0.4 consolidé — prêt pour validation finale)*
+- **Statut :** `validé` *(v0.4)*
 - **Dépendances :**
   - Document 1 — Product Vision & Product Charter.
   - Document 2 — Product Requirements Document (PRD).
@@ -113,7 +113,7 @@ Toute documentation produite doit explicitement distinguer :
 
 ### 4. Domain Model & Database Design
 - **Chemin :** [`docs/architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md`](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md)
-- **Statut :** `en cours` *(v0.4 consolidé — prêt pour validation finale)*
+- **Statut :** `validé` *(v0.4)*
 - **Dépendances :**
   - Document 2 — Product Requirements Document (PRD).
   - Document 3 — Architecture & Technical Design Document.
@@ -133,7 +133,7 @@ Toute documentation produite doit explicitement distinguer :
 
 ### 5. Business Rules & Workflow Specifications
 - **Chemin :** [`docs/product/BUSINESS_RULES_AND_WORKFLOWS.md`](./BUSINESS_RULES_AND_WORKFLOWS.md)
-- **Statut :** `en cours` *(v0.3 consolidé — prêt pour validation finale)*
+- **Statut :** `validé` *(v0.3)*
 - **Dépendances :**
   - Document 2 — Product Requirements Document (PRD).
   - Document 3 — Architecture & Technical Design Document.
@@ -157,7 +157,7 @@ Toute documentation produite doit explicitement distinguer :
 
 ### 6. UX/UI Specification
 - **Chemin :** [`docs/ux/UX_UI_SPECIFICATION.md`](../ux/UX_UI_SPECIFICATION.md)
-- **Statut :** `en cours` *(v0.3 consolidé — prêt pour validation finale)*
+- **Statut :** `validé` *(v0.3)*
 - **Dépendances :**
   - Document 2 — Product Requirements Document (PRD).
   - Document 5 — Business Rules & Workflow Specifications.
@@ -179,7 +179,7 @@ Toute documentation produite doit explicitement distinguer :
 
 ### 7. Product Backlog & Implementation Roadmap
 - **Chemin :** [`docs/product/BACKLOG_AND_IMPLEMENTATION_ROADMAP.md`](./BACKLOG_AND_IMPLEMENTATION_ROADMAP.md)
-- **Statut :** `en cours` *(v1.1 consolidé — prêt pour validation finale)*
+- **Statut :** `validé` *(v1.1)*
 - **Dépendances :**
   - Document 2 — Product Requirements Document (PRD).
   - Document 3 — Architecture & Technical Design Document.
@@ -197,7 +197,7 @@ Toute documentation produite doit explicitement distinguer :
 
 ### 8. QA, Security & Deployment Plan
 - **Chemin :** [`docs/qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md`](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md)
-- **Statut :** `en cours` *(v1.0 consolidé — prêt pour validation finale)*
+- **Statut :** `validé` *(v1.0)*
 - **Dépendances :**
   - Document 2 — Product Requirements Document (PRD).
   - Document 3 — Architecture & Technical Design Document.
@@ -265,3 +265,4 @@ Les éléments suivants, observés dans les intrants terrain d'un déploiement p
 | **1.4** | 21 décembre 2026 | Rétablissement définitif de **Tchoply** dans tout le référentiel, anonymisation complète des documents `docs/`, normalisation des statuts (`validé`, `en cours`, `à produire`), liens directs vers les Docs 01–06 consolidés et ajout des `ADR-0010` (SSE) et `ADR-0011` (sessions PostgreSQL). |
 | **1.5** | 22 décembre 2026 | Ajout du Document 7 ([BACKLOG_AND_IMPLEMENTATION_ROADMAP.md](./BACKLOG_AND_IMPLEMENTATION_ROADMAP.md) v1.0) et mise à jour des statuts de la feuille de route avant production du Document 8 (QA, Security & Deployment Plan). |
 | **1.6** | 26 décembre 2026 | Publication du Document 8 ([QA_SECURITY_AND_DEPLOYMENT_PLAN.md](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md) v1.0), complétion de ses dépendances (`Doc 2` et `Doc 6`), intégration de l'ensemble des corrections d'audit sur les Docs 02–07 (`PRD v1.4`, `Architecture v0.4`, `Domain Model v0.4`, `Workflows v0.3`, `UX/UI v0.3`, `Backlog v1.1`) et enregistrement de la clôture des arbitrages socle préalables (`DEC-001`–`003`, `010`, `013`–`016`). |
+| **1.7** | 26 décembre 2026 | Validation officielle des Documents 02 à 08 par le propriétaire du produit : passage en statut `validé` de l'intégralité du dossier de conception (Documents 1 à 8 + `ADR-0001` à `ADR-0011`), autorisant le lancement du jalon `J0` (`EP-01`). |

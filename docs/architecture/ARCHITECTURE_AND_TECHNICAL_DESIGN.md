@@ -5,12 +5,12 @@
 | **Produit** | Tchoply |
 | **Document** | Architecture & Technical Design Document |
 | **Version** | 0.4 |
-| **Statut** | Conception consolidée — prête pour validation finale |
+| **Statut** | Validé — Référence technique officielle |
 | **Date** | 26 décembre 2026 |
 | **Niveau documentaire** | Niveau 3 — Architecture et conception technique |
 | **Référence produit** | [Product Vision & Product Charter v1.3](../product/PRODUCT_VISION_AND_CHARTER.md) |
-| **Spécifications fonctionnelles** | [PRD v1.4 consolidé](../product/PRD.md) |
-| **Cadre documentaire** | [Product Documentation Roadmap v1.6](../product/PRODUCT_DOCUMENTATION_ROADMAP.md) |
+| **Spécifications fonctionnelles** | [PRD v1.4 validé](../product/PRD.md) |
+| **Cadre documentaire** | [Product Documentation Roadmap v1.7](../product/PRODUCT_DOCUMENTATION_ROADMAP.md) |
 | **Intrant terrain** | Déploiement pilote anonymisé *(référence terrain)* |
 
 ---
@@ -589,13 +589,13 @@ Les décisions structurantes sont enregistrées dans des ADR séparés (`docs/ad
 ### Documents Tchoply
 
 - [Product Vision & Product Charter v1.3](../product/PRODUCT_VISION_AND_CHARTER.md)
-- [Product Documentation Roadmap v1.6](../product/PRODUCT_DOCUMENTATION_ROADMAP.md)
-- [PRD v1.4 consolidé](../product/PRD.md)
-- [Domain Model & Database Design v0.4 consolidé](./DOMAIN_MODEL_AND_DATABASE_DESIGN.md)
-- [Business Rules & Workflow Specifications v0.3 consolidé](../product/BUSINESS_RULES_AND_WORKFLOWS.md)
-- [UX/UI Specification v0.3 consolidé](../ux/UX_UI_SPECIFICATION.md)
-- [Product Backlog & Implementation Roadmap v1.1 consolidé](../product/BACKLOG_AND_IMPLEMENTATION_ROADMAP.md)
-- [QA, Security & Deployment Plan v1.0 consolidé](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md)
+- [Product Documentation Roadmap v1.7](../product/PRODUCT_DOCUMENTATION_ROADMAP.md)
+- [PRD v1.4 validé](../product/PRD.md)
+- [Domain Model & Database Design v0.4 validé](./DOMAIN_MODEL_AND_DATABASE_DESIGN.md)
+- [Business Rules & Workflow Specifications v0.3 validé](../product/BUSINESS_RULES_AND_WORKFLOWS.md)
+- [UX/UI Specification v0.3 validé](../ux/UX_UI_SPECIFICATION.md)
+- [Product Backlog & Implementation Roadmap v1.1 validé](../product/BACKLOG_AND_IMPLEMENTATION_ROADMAP.md)
+- [QA, Security & Deployment Plan v1.0 validé](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md)
 
 ### Documentation technique officielle
 
@@ -617,4 +617,4 @@ Les références officielles précisent les interfaces des fournisseurs et frame
 | 0.3 | 21 décembre 2026 | Rétablissement de **Tchoply** (et du monorepo `tchoply/`), anonymisation complète, complétude des contrats API `/api/v1`, arbitrage temps réel SSE (`ADR-0010`) et sessions PostgreSQL (`ADR-0011`), ajout de `docs/ux/` et passage en statut accepté des ADR-0001 à ADR-0011. |
 | 0.4 | 26 décembre 2026 | Corrections d’audit : ajout du flux `JOB <--> META` dans le schéma §4, ajout des codes modules `M01`–`M15` en §6, généralisation des mentions Mobile Money (§8.4), intégration des deux paliers de disponibilité et RPO/RTO (§15.1, §17) et alignement des références sur la Roadmap v1.6, le Backlog v1.1 et le Doc 08. |
 
-**Statut : conception consolidée (v0.4) — prête pour validation finale.** Les ADR-0001 à ADR-0011 et les paliers d’exploitation fixent la base technique ; seuls les choix de fournisseurs d’hébergement et d’IA restent à confirmer par instance.
+**Statut : validé (v0.4) — référence technique officielle (validé le 26 décembre 2026).** Les ADR-0001 à ADR-0011 et les paliers d’exploitation fixent la base technique ; seuls les choix de fournisseurs d’hébergement et d’IA restent à confirmer par instance.

@@ -5,13 +5,13 @@
 | **Produit** | Tchoply |
 | **Document** | 06 — UX/UI Specification |
 | **Version** | 0.3 |
-| **Statut** | Spécification consolidée — prête pour validation finale |
+| **Statut** | Validé — Référence UX/UI officielle |
 | **Date** | 26 décembre 2026 |
 | **Niveau documentaire** | Niveau 2 — Expérience et interfaces |
-| **PRD** | [PRD v1.4 consolidé](../product/PRD.md) |
-| **Comportements métier** | [Business Rules & Workflow Specifications v0.3 consolidé](../product/BUSINESS_RULES_AND_WORKFLOWS.md) |
-| **Modèle de données** | [Domain Model & Database Design v0.4 consolidé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
-| **Architecture** | [Architecture & Technical Design Document v0.4 consolidé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
+| **PRD** | [PRD v1.4 validé](../product/PRD.md) |
+| **Comportements métier** | [Business Rules & Workflow Specifications v0.3 validé](../product/BUSINESS_RULES_AND_WORKFLOWS.md) |
+| **Modèle de données** | [Domain Model & Database Design v0.4 validé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
+| **Architecture** | [Architecture & Technical Design Document v0.4 validé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
 | **Vision produit** | [Product Vision & Product Charter v1.3](../product/PRODUCT_VISION_AND_CHARTER.md) |
 
 ---
@@ -536,4 +536,4 @@ Ces points ne bloquent pas la structure de navigation ni le premier prototype de
 | 0.2 | 21 décembre 2026 | Rétablissement de **Tchoply**, anonymisation complète, ajout des modules **Imports et exports** (§5.12) et **Rapports** (§5.11) dans l’arborescence et les routes, harmonisation de la PWA livreur (`Aujourd’hui` / `À venir` / `Terminées`, déclaration de remise de caisse et continuité session `ADR-0011`), enrichissement de Discussions (lecteur vocal/transcription/fallback, création directe de commande, état SSE `ADR-0010`) et détail de l’administration IA/plafonds (§5.10). |
 | 0.3 | 26 décembre 2026 | Alignement terminologique des statuts financiers sur Domain Model v0.4 (`validated_with_discrepancy`) et actualisation des références croisées (PRD v1.4, Workflows v0.3, Architecture/Domain Model v0.4, Backlog v1.1, QA v1.0). |
 
-**Statut : spécification consolidée (v0.3) — prête pour validation finale.** Les seuils responsive et tokens visuels sont des valeurs de départ ; l’identité de marque finale et les points de section 11 restent configurables avant la réalisation.
+**Statut : validé (v0.3) — référence UX/UI officielle (validé le 26 décembre 2026).** Les seuils responsive et tokens visuels sont des valeurs de départ ; l’identité de marque finale et les points de section 11 restent configurables avant la réalisation.

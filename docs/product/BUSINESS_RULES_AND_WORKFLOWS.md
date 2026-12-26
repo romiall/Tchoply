@@ -5,12 +5,12 @@
 | **Produit** | Tchoply |
 | **Document** | 05 — Business Rules & Workflow Specifications |
 | **Version** | 0.3 |
-| **Statut** | Spécification consolidée — prête pour validation finale |
+| **Statut** | Validé — Référence métier officielle |
 | **Date** | 26 décembre 2026 |
 | **Niveau documentaire** | Niveau 2 — Règles métier et processus |
-| **PRD** | [PRD v1.4 consolidé](./PRD.md) |
-| **Architecture** | [Architecture & Technical Design Document v0.4 consolidé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
-| **Modèle de données** | [Domain Model & Database Design v0.4 consolidé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
+| **PRD** | [PRD v1.4 validé](./PRD.md) |
+| **Architecture** | [Architecture & Technical Design Document v0.4 validé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
+| **Modèle de données** | [Domain Model & Database Design v0.4 validé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
 | **Vision produit** | [Product Vision & Product Charter v1.3](./PRODUCT_VISION_AND_CHARTER.md) |
 | **Intrant terrain** | Déploiement pilote anonymisé *(référence terrain)* |
 
@@ -536,4 +536,4 @@ Les scénarios suivants servent à préparer la recette fonctionnelle. Chaque sc
 | 0.2 | 21 décembre 2026 | Rétablissement de **Tchoply**, anonymisation complète, alignement exact avec Domain Model v0.3 (`order_status`, `order_return`, `delivery_mission_line`, `cash_discrepancy`), ajout des 8 codes canoniques de mission (`planned`..`cancelled`), règle par défaut de maintien de réservation sur échec/report (`ADR-0009`), articulation sessions/révocation PWA (`ADR-0011`), ajout des workflows manquants (§10 : fusion doublons/opt-out, tarifs/promotions/archivage, inventaires/pertes, imports staging) et couverture complète PRD (§13.1). |
 | 0.3 | 26 décembre 2026 | Corrections d’audit : correction de la coquille `ADR-011` → `ADR-0011` (§12), clarification du mécanisme de confirmation autonome client via outil serveur contrôlé `confirm_order_from_customer_approval` (§4.3, §8.5), clarification de la politique sans expiration silencieuse de réservation (§12) et alignement des versions (PRD v1.4, Architecture/Domain Model v0.4, UX/UI v0.3, Backlog v1.1, QA v1.0). |
 
-**Statut : spécification consolidée (v0.3) — prête pour validation finale.** Les paramètres d’instance listés en section 12 restent configurables par entreprise sans remettre en cause les invariants du socle.
+**Statut : validé (v0.3) — référence métier officielle (validé le 26 décembre 2026).** Les paramètres d’instance listés en section 12 restent configurables par entreprise sans remettre en cause les invariants du socle.
