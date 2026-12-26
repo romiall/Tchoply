@@ -4,13 +4,13 @@
 | --- | --- |
 | **Produit** | Tchoply |
 | **Document** | 05 — Business Rules & Workflow Specifications |
-| **Version** | 0.2 |
+| **Version** | 0.3 |
 | **Statut** | Spécification consolidée — prête pour validation finale |
-| **Date** | 21 décembre 2026 |
+| **Date** | 26 décembre 2026 |
 | **Niveau documentaire** | Niveau 2 — Règles métier et processus |
-| **PRD** | [PRD v1.3 consolidé](./PRD.md) |
-| **Architecture** | [Architecture & Technical Design Document v0.3 consolidé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
-| **Modèle de données** | [Domain Model & Database Design v0.3 consolidé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
+| **PRD** | [PRD v1.4 consolidé](./PRD.md) |
+| **Architecture** | [Architecture & Technical Design Document v0.4 consolidé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
+| **Modèle de données** | [Domain Model & Database Design v0.4 consolidé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
 | **Vision produit** | [Product Vision & Product Charter v1.3](./PRODUCT_VISION_AND_CHARTER.md) |
 | **Intrant terrain** | Déploiement pilote anonymisé *(référence terrain)* |
 
@@ -105,7 +105,7 @@ La préparation d’une commande ne garantit ni le prix final ni le stock. La co
 | `delivered` | Livraison acceptée et sortie de stock faite une fois | état d’exécution final; tout retour post-livraison crée un dossier `order_return` et met à jour `sales_order.return_status` (`none \| partial \| full`) |
 | `cancelled` | Commande abandonnée ou annulée de façon autorisée | état final; nouvelle vente créée séparément |
 
-Ces neuf codes de domaine (`order_status`) sont identiques à ceux du [Domain Model v0.3 §6.1](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md). L’instance peut ajuster les libellés visibles et configurer certains états intermédiaires d’affichage, mais ne peut pas autoriser une transition qui contourne la confirmation, la réservation ou les contrôles de livraison.
+Ces neuf codes de domaine (`order_status`) sont identiques à ceux du [Domain Model v0.4 §6.1](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md). L’instance peut ajuster les libellés visibles et configurer certains états intermédiaires d’affichage, mais ne peut pas autoriser une transition qui contourne la confirmation, la réservation ou les contrôles de livraison.
 
 ### 4.2. Création et préparation du récapitulatif
 
@@ -120,7 +120,9 @@ Un devis formel, sa durée de validité et sa conversion sont hors du flux minim
 
 ### 4.3. Confirmation et réservation atomiques
 
-Une confirmation est acceptée si les droits sont valides, le contact et les lignes sont complets, le client a confirmé le récapitulatif courant (ou l’utilisateur possède le droit de confirmer manuellement), les prix et frais sont valides et la politique de stock autorise l’allocation.
+Une confirmation est acceptée si les droits sont valides, le contact et les lignes sont complets, le client a confirmé la révision courante du récapitulatif (ou un utilisateur autorisé confirme manuellement), les prix et frais sont valides et la politique de stock autorise l’allocation.
+
+Lorsque l’instance active la **confirmation client autonome sur WhatsApp**, celle-ci s’effectue exclusivement via un outil serveur dédié (`confirm_order_from_customer_approval`) lié à l’identifiant et à la révision exacte du récapitulatif présenté (ou à un bouton interactif WhatsApp) ; cet outil applique l’intégralité de la transaction atomique ci-dessous sans jamais permettre à l’IA de forcer un prix, une remise ou une dérogation hors stock. Par défaut, si cette option n’est pas activée sur l’instance, la confirmation finale requiert un clic commercial autorisé.
 
 Dans une même transaction serveur, Tchoply :
 
@@ -170,7 +172,7 @@ Le responsable logistique affecte une mission à un livreur actif et autorisé. 
 
 ### 5.2. Transitions de mission
 
-Les huit codes de domaine canoniques (`mission_status`), alignés avec le [Domain Model v0.3 §6.2](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md), sont : `planned`, `assigned`, `in_transit`, `arrived`, `delivered`, `failed`, `rescheduled` et `cancelled`.
+Les huit codes de domaine canoniques (`mission_status`), alignés avec le [Domain Model v0.4 §6.2](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md), sont : `planned`, `assigned`, `in_transit`, `arrived`, `delivered`, `failed`, `rescheduled` et `cancelled`.
 
 | Transition canonique | Conditions | Effets |
 | --- | --- | --- |
@@ -370,7 +372,7 @@ Seul un utilisateur ayant la permission peut réactiver l’IA. Le système vér
 
 ### 8.5. Actions métier proposées par l’IA
 
-L’assistant peut consulter le catalogue, les prix applicables, le stock disponible et le contexte de contact autorisé; il peut qualifier un prospect, proposer une réponse, remplir un brouillon et demander une confirmation. Toute action passe par un service métier serveur.
+L’assistant peut consulter le catalogue, les prix applicables, le stock disponible et le contexte de contact autorisé ; il peut qualifier un prospect, proposer une réponse, remplir un brouillon, soumettre un récapitulatif et — uniquement si l’option d’instance est activée et après approbation explicite du client sur la révision courante — solliciter l’outil serveur `confirm_order_from_customer_approval`. Toute action passe par un service métier serveur.
 
 L’IA ne peut pas :
 
@@ -457,14 +459,14 @@ Les notifications sont produites par événement après validation métier. Une 
 
 | Sujet | Invariant du socle | Valeur ou décision à confirmer |
 | --- | --- | --- |
-| RBAC | Toute action est autorisée côté serveur et auditée | Presets, séparation des tâches, droits de dérogation et mapping des rôles (`DEC-001`, `DEC-002`) |
-| Emplacements | Réservation et sortie sont cohérentes par emplacement | Nombre d’emplacements actifs au V1 (`DEC-003`) |
-| Confirmation commande | Révision confirmée, prix recalculé, réservation atomique | Confirmation par client, par commercial autorisé ou les deux selon le canal; délais de réservation |
+| RBAC | Toute action est autorisée côté serveur et auditée ; 8 presets livrés (`DEC-001`, `DEC-002` actés socle) | Adaptation des rôles et séparation des tâches par instance |
+| Emplacements | Réservation et sortie cohérentes par emplacement (`DEC-003` acté socle : 1 emplacement par défaut + emplacements simples configurables) | Nombre d’emplacements activés au provisionnement de chaque instance |
+| Confirmation commande et délai de suivi | Aucune réservation sur brouillon ; réservation créée à `confirmed` sans expiration silencieuse ; confirmation par commercial ou via `confirm_order_from_customer_approval` si activé | Activation de la confirmation client autonome par canal ; seuil d’alerte opérationnelle (en jours) sur commande confirmée non livrée pour arbitrage manuel |
 | Hors stock | Blocage normal; dérogation permissionnée et tracée | Comportement de préparation et d’approvisionnement après dérogation |
 | Modifications après confirmation | Delta de stock et snapshots traités atomiquement | Champs modifiables par rôle et politique de revalidation client |
 | Livraison | 8 codes canoniques (`planned`..`cancelled`), contrôles, preuves configurées et réservation maintenue par défaut sur échec/report | Libellés d’affichage mobiles et motifs d’échec/report par instance |
-| Livraison partielle | Quantités réellement remises et restantes sont séparées (`delivery_mission_line`) | Activation et effet sur commande, réservation, encaissement et nouvelle mission |
-| Hors-ligne | UUID stable, validation serveur, conflit explicite, aucune confirmation locale (`ADR-0006`, `ADR-011`) | Missions et types d’opération autorisés, expiration de cache et règle de résolution (`DEC-009`) |
+| Livraison partielle | Quantités réellement remises et restantes sont séparées (`delivery_mission_line`) | Activation et effet sur commande, réservation, encaissement et nouvelle mission (à trancher avant `J4`) |
+| Hors-ligne | UUID stable, validation serveur, conflit explicite, aucune confirmation locale (`ADR-0006`, `ADR-0011`) | Extensions éventuelles des opérations autorisées hors-ligne et expiration de cache (`DEC-009`) |
 | Paiement déclaré | Séparé du paiement vérifié, du remboursement (`refund`) et de la remise de caisse | Rôles, pièces justificatives, seuils et éventuelle validation distincte selon méthode |
 | Relance | Revalidation pré-envoi, consentement, idempotence, arrêt à la réponse | Délais, plages horaires, nombre d’essais, ton et règles par étape |
 | Campagne | Approbation humaine, contrôles individuels au moment d’envoyer | Activation dans l’offre/instance, volume, quotas et recette (`DEC-006`) |
@@ -519,9 +521,9 @@ Les scénarios suivants servent à préparer la recette fonctionnelle. Chaque sc
 
 ## 14. Documents suivants
 
-- **UX/UI Specification** (v0.2) traduit ces règles en écrans, actions par rôle, erreurs, confirmations et états de synchronisation.
-- **Product Backlog & Implementation Roadmap** transformera les règles en capacités livrables, dépendances et critères de démonstration.
-- **QA, Security & Deployment Plan** définira les tests fonctionnels, concurrence, rejeu, sécurité, interruption réseau et reprise.
+- [UX/UI Specification v0.3](../ux/UX_UI_SPECIFICATION.md) traduit ces règles en écrans, actions par rôle, erreurs, confirmations et états de synchronisation.
+- [Product Backlog & Implementation Roadmap v1.1](./BACKLOG_AND_IMPLEMENTATION_ROADMAP.md) transforme ces règles en capacités livrables, dépendances et critères de démonstration.
+- [QA, Security & Deployment Plan v1.0](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md) définit les tests fonctionnels, concurrence, rejeu, sécurité, interruption réseau et reprise.
 - Les arbitrages de périmètre ou choix structurants sont consignés dans le PRD et les ADR (`ADR-0001` à `ADR-0011`).
 
 ---
@@ -532,5 +534,6 @@ Les scénarios suivants servent à préparer la recette fonctionnelle. Chaque sc
 | --- | --- | --- |
 | 0.1 | 20 décembre 2026 | Première spécification candidate des comportements et workflows, alignée sur le PRD, la conception technique et le modèle de données. |
 | 0.2 | 21 décembre 2026 | Rétablissement de **Tchoply**, anonymisation complète, alignement exact avec Domain Model v0.3 (`order_status`, `order_return`, `delivery_mission_line`, `cash_discrepancy`), ajout des 8 codes canoniques de mission (`planned`..`cancelled`), règle par défaut de maintien de réservation sur échec/report (`ADR-0009`), articulation sessions/révocation PWA (`ADR-0011`), ajout des workflows manquants (§10 : fusion doublons/opt-out, tarifs/promotions/archivage, inventaires/pertes, imports staging) et couverture complète PRD (§13.1). |
+| 0.3 | 26 décembre 2026 | Corrections d’audit : correction de la coquille `ADR-011` → `ADR-0011` (§12), clarification du mécanisme de confirmation autonome client via outil serveur contrôlé `confirm_order_from_customer_approval` (§4.3, §8.5), clarification de la politique sans expiration silencieuse de réservation (§12) et alignement des versions (PRD v1.4, Architecture/Domain Model v0.4, UX/UI v0.3, Backlog v1.1, QA v1.0). |
 
-**Statut : spécification consolidée (v0.2) — prête pour validation finale.** Les paramètres d’instance listés en section 12 restent configurables par entreprise sans remettre en cause les invariants du socle.
+**Statut : spécification consolidée (v0.3) — prête pour validation finale.** Les paramètres d’instance listés en section 12 restent configurables par entreprise sans remettre en cause les invariants du socle.

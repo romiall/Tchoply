@@ -4,14 +4,14 @@
 | --- | --- |
 | **Produit** | Tchoply |
 | **Document** | 04 — Modélisation des données / Domain Model & Database Design |
-| **Version** | 0.3 |
+| **Version** | 0.4 |
 | **Statut** | Modèle consolidé — prêt pour validation finale |
-| **Date** | 21 décembre 2026 |
+| **Date** | 26 décembre 2026 |
 | **Niveau documentaire** | Niveau 3 — Modèle métier et données |
-| **Référence produit** | [PRD v1.3 consolidé](../product/PRD.md) |
-| **Architecture** | [Architecture & Technical Design Document v0.3 consolidé](./ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
+| **Référence produit** | [PRD v1.4 consolidé](../product/PRD.md) |
+| **Architecture** | [Architecture & Technical Design Document v0.4 consolidé](./ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
 | **Vision produit** | [Product Vision & Product Charter v1.3](../product/PRODUCT_VISION_AND_CHARTER.md) |
-| **Comportements métier** | [Business Rules & Workflow Specifications v0.2 consolidé](../product/BUSINESS_RULES_AND_WORKFLOWS.md) |
+| **Comportements métier** | [Business Rules & Workflow Specifications v0.3 consolidé](../product/BUSINESS_RULES_AND_WORKFLOWS.md) |
 | **Intrant terrain** | Déploiement pilote anonymisé *(référence terrain)* |
 
 ---
@@ -20,7 +20,7 @@
 
 Ce document propose le modèle de domaine et le schéma relationnel logique de Tchoply. Il précise les objets métier, leurs relations, les données qui font autorité, les états, l’historique et les transactions qui protègent les opérations critiques.
 
-Le modèle est consolidé pour validation finale. Il traduit le PRD v1.3, l’architecture v0.3 et les règles métier v0.2 tout en laissant paramétrables les décisions marquées ouvertes dans le PRD (`DEC-001` à `DEC-018`), notamment les emplacements de stock, les variantes, le périmètre hors-ligne et certaines capacités d’instance.
+Le modèle est consolidé pour validation finale. Il traduit le PRD v1.4, l’architecture v0.4 et les règles métier v0.3, en intégrant les arbitrages socle actés (`DEC-001`–`003`, `DEC-010`, `DEC-013`–`016`) tout en laissant paramétrables les options d’instance et de fournisseurs externes.
 
 Ce document ne définit pas les écrans, les payloads complets de l’API ni les scripts SQL finaux. Les champs ci-dessous forment le contrat de données logique; les migrations préciseront types, index, contraintes SQL et compatibilité au moment de l’implémentation.
 
@@ -28,7 +28,7 @@ Ce document ne définit pas les écrans, les payloads complets de l’API ni les
 
 - Le PRD définit les exigences, priorités et critères d’acceptation.
 - Le Charter définit la source de vérité, le déploiement par instance, la propriété du socle et les principes d’intégrité.
-- La conception technique v0.3 fixe PostgreSQL par instance, un monolithe modulaire, des sessions PostgreSQL, un temps réel SSE et une PWA synchronisable.
+- La conception technique v0.4 fixe PostgreSQL par instance, un monolithe modulaire, des sessions PostgreSQL, un temps réel SSE et une PWA synchronisable.
 - Les intrants d’un déploiement pilote illustrent un parcours terrain. Les valeurs propres à une entreprise — devise, téléphone, zones, frais, rôles, modes de paiement, preuves et données importées — relèvent exclusivement de la configuration ou de la migration de son instance.
 
 ---
@@ -127,7 +127,7 @@ erDiagram
 | **module_activation** | module, activation, origine licence/configuration | Désactiver un module masque ses fonctions sans effacer ses données |
 | **numbering_rule** | type de document, préfixe, format, période, prochain numéro | Séquence verrouillée en transaction; aucun calcul par maximum existant |
 | **delivery_zone** | code, nom, parent, état, frais et règle de calcul | Hiérarchie configurable; la commande conserve les frais appliqués |
-| **payment_method** | code, libellé, type, état, mode de confirmation | Un mode MoMo configuré ne signifie pas qu’une API de paiement est connectée |
+| **payment_method** | code, libellé, type, état, mode de confirmation | Un mode de transfert mobile configuré ne signifie pas qu’une API de paiement externe est connectée |
 | **pipeline_stage** | code, libellé, ordre, catégorie de résultat | Les libellés sont configurables; les codes de résultat restent interprétables |
 | **delivery_status_definition** | code stable, libellé, ordre, terminal, transitions permises | Libellés configurables; graphe d’états contrôlé |
 | **proof_requirement** | type, obligation par état de mission, périmètre | Photo, code ou commentaire sont des types configurables |
@@ -229,7 +229,10 @@ La disponibilité est calculée selon le PRD : quantité physique moins quantit�
 | **order_transition** | commande, ancien/nouvel état, acteur/processus, motif, date, version | Journal append-only et contrôle des transitions |
 | **order_return** | commande, état (`requested \| inspected \| restocked \| rejected`), motif, créateur, validateur, dates | Dossier de retour post-livraison ; ne supprime jamais la commande ni la sortie initiale |
 | **order_return_line** | retour, ligne de commande, variante, quantité retournée, état du bien, décision remise en stock, lien `stock_movement` | Mouvement physique positif écrit uniquement après validation de l’état du bien |
-| **numbering_rule** | type, préfixe, période, format, compteur | Compteur atomique par type/période |
+| **quote** *(V1 Extended)* | contact, numéro dédié, état (`draft \| sent \| accepted \| expired \| converted \| cancelled`), date de validité, devise, totaux | Cycle formel de devis dédié (`FR-CMD-011`) ; la conversion en commande relit tarifs et stocks courants si expiré |
+| **quote_line** *(V1 Extended)* | devis, variante, quantité, prix proposé, remise, total | Lignes rattachées à un devis formel |
+
+> **Numérotation :** les séquences atomiques de commandes, retours et devis s’appuient sur l’entité `numbering_rule` définie en §5.1 (module `M02` Configuration d’instance).
 
 Le récapitulatif préparatoire peut être enregistré en brouillon (`draft` / `awaiting_confirmation`). Le cycle formel de devis dédié (`quote` / `quote_line`) relève du V1 Extended (`FR-CMD-011`). La commande conserve prix, remises, frais, adresse et devise appliqués à la confirmation. Une modification après confirmation crée une transition et recalcule les réservations dans la même transaction.
 
@@ -246,7 +249,7 @@ Les formats `ORD-2026-000001`, les périodes et les préfixes sont des paramètr
 | **delivery_proof** | mission, type, média ou valeur de code, auteur, capture/upload, validation | Respecte les preuves configurées |
 | **delivery_incident** | mission, motif, description, acteur, date, résolution | Un échec maintient la réservation par défaut jusqu’à décision explicite |
 
-Les huit codes de domaine de mission (`planned`, `assigned`, `in_transit`, `arrived`, `delivered`, `failed`, `rescheduled`, `cancelled`) et leurs transitions sont contrôlés par la machine d’état (alignés avec Business Rules & Workflows v0.2 §5.2). Les libellés mobiles affichés restent configurables par instance.
+Les huit codes de domaine de mission (`planned`, `assigned`, `in_transit`, `arrived`, `delivered`, `failed`, `rescheduled`, `cancelled`) et leurs transitions sont contrôlés par la machine d’état (alignés avec Business Rules & Workflows v0.3 §5.2). Les libellés mobiles affichés restent configurables par instance.
 
 ### 5.8. Encaissements, remises, remboursements et dépenses
 
@@ -296,7 +299,7 @@ Le payload externe brut d’un webhook n’est pas une donnée de domaine. Il pe
 
 ## 6. États et transitions
 
-Les machines ci-dessous décrivent le socle et sont alignées sur [Business Rules & Workflow Specifications v0.2](../product/BUSINESS_RULES_AND_WORKFLOWS.md). Les libellés visibles peuvent être configurés. Une configuration ne peut pas ajouter une transition qui contourne le stock, les droits ou une validation.
+Les machines ci-dessous décrivent le socle et sont alignées sur [Business Rules & Workflow Specifications v0.3](../product/BUSINESS_RULES_AND_WORKFLOWS.md). Les libellés visibles peuvent être configurés. Une configuration ne peut pas ajouter une transition qui contourne le stock, les droits ou une validation.
 
 ### 6.1. Commande et réservation
 
@@ -333,7 +336,7 @@ Le statut de stock n’est pas déduit du seul statut de commande. La transition
 
 ### 6.2. Mission de livraison
 
-Le modèle utilise les huit codes de domaine canoniques alignés avec Business Rules & Workflows v0.2 : `planned`, `assigned`, `in_transit`, `arrived`, `delivered`, `failed`, `rescheduled` et `cancelled`. Les libellés mobiles affichés peuvent varier par instance, mais les codes et transitions permises restent contrôlés côté serveur.
+Le modèle utilise les huit codes de domaine canoniques alignés avec Business Rules & Workflows v0.3 : `planned`, `assigned`, `in_transit`, `arrived`, `delivered`, `failed`, `rescheduled` et `cancelled`. Les libellés mobiles affichés peuvent varier par instance, mais les codes et transitions permises restent contrôlés côté serveur.
 
 | Transition | Préconditions | Effets atomiques |
 | --- | --- | --- |
@@ -360,24 +363,24 @@ Le cycle et le mode de prise en charge sont deux dimensions.
 
 À la reprise humaine, le backend incrémente la version de prise en charge. Tout job IA porte la version observée au démarrage. Avant envoi, le worker relit la conversation et compare mode/version; une réponse périmée est annulée, même si le fournisseur a déjà répondu.
 
-### 6.4. Paiement et remise
+### 6.4. Paiement, remise et dépense
 
-| Objet | États proposés | Règle |
+| Objet | Codes canoniques (`snake_case`) et libellés | Règle |
 | --- | --- | --- |
-| Paiement déclaré | Déclaré, vérifié, rejeté, annulé par écriture compensatoire | La déclaration terrain n’est pas la validation financière finale |
-| Remise de caisse | Brouillon, soumise, en vérification, validée, écartée, rejetée | Un acteur autorisé vérifie; l’écart garde montant déclaré et montant vérifié |
-| Dépense | Brouillon, validée, annulée par compensation | Activée si le périmètre est retenu |
+| Paiement (`payment`) | `declared` (déclaré), `verified` (vérifié), `rejected` (rejeté), `compensated` (annulé par écriture compensatoire) | La déclaration terrain n’est pas la validation financière finale |
+| Remise de caisse (`cash_remittance`) | `draft` (brouillon), `submitted` (soumise), `under_review` (en vérification), `validated` (validée), `validated_with_discrepancy` (validée avec écart), `rejected` (rejetée) | Un acteur autorisé vérifie ; un écart crée une entrée `cash_discrepancy` (`open \| resolved`) conservant montant attendu et montant constaté |
+| Dépense (`expense`) | `draft` (brouillon), `validated` (validée), `compensated` (annulée par compensation) | Activée si le périmètre V1 Extended est retenu |
 
 Les règles peuvent interdire au livreur de valider sa remise. Un paiement déclaré ne peut pas être alloué à plusieurs remises au-delà du montant enregistré.
 
-### 6.5. Import, automatisation et campagne
+### 6.5. Import, automatisation, campagne et IA
 
-| Objet | États proposés |
+| Objet | Codes canoniques (`snake_case`) et libellés |
 | --- | --- |
-| Import | Créé, prévisualisé, validé, en traitement, terminé, terminé avec rejets, échoué, annulé |
-| Exécution d’automatisation | En attente, en cours, réussie, réessayable, échec définitif, annulée |
-| Campagne | Brouillon, audience préparée, en approbation, approuvée, en envoi, terminée, suspendue, annulée |
-| Interaction IA | Demandée, en cours, terminée, fallback, échouée, annulée par reprise humaine |
+| Import (`import_batch`) | `created` (créé), `previewed` (prévisualisé), `validated` (validé), `processing` (en traitement), `completed` (terminé), `completed_with_rejections` (terminé avec rejets), `failed` (échoué), `cancelled` (annulé) |
+| Exécution d’automatisation (`automation_execution`) | `pending` (en attente), `running` (en cours), `succeeded` (réussie), `skipped` (ignorée avec motif), `retryable` (réessayable), `failed` (échec définitif), `cancelled` (annulée) |
+| Campagne (`campaign`) | `draft` (brouillon), `audience_ready` (audience préparée), `pending_approval` (en approbation), `approved` (approuvée), `sending` (en envoi), `completed` (terminée), `paused` (suspendue), `cancelled` (annulée) |
+| Interaction IA (`ai_interaction`) | `requested` (demandée), `running` (en cours), `completed` (terminée), `fallback` (mode dégradé), `failed` (échouée), `cancelled_by_takeover` (annulée par reprise humaine) |
 
 L’approbation de campagne conserve approbateur et date. Le worker vérifie consentement et désinscription actuelle avant chaque envoi.
 
@@ -584,14 +587,14 @@ Les migrations d’import client sont distinctes des migrations du schéma. Le m
 
 | ID | Décision | Proposition du modèle | Confirmation attendue |
 | --- | --- | --- | --- |
-| DEC-003 | Emplacements de stock | Modèle multi-emplacement disponible; un seul emplacement peut être activé au démarrage | Déterminer le nombre d’emplacements actifs au démarrage d’un déploiement |
-| DEC-004 | Vocal | Média audio obligatoire et consultable; transcription via IA conditionnée | Valider fournisseur, qualité, rétention et critère de recette |
+| DEC-003 | Emplacements de stock | **Acté (socle) :** modèle multi-emplacement actif dès le V1 Core (`stock_location`) avec 1 emplacement par défaut et activation simple d’emplacements supplémentaires sans transferts complexes | Paramétrage par instance au provisionnement |
+| DEC-004 | Vocal | Média audio obligatoire et consultable; transcription via IA conditionnée | Valider fournisseur, qualité, rétention et critère de recette avant `J3` |
 | DEC-005 | Image | Média reçu et consultable; analyse sémantique facultative | Définir l’usage attendu pour les images lors d’un déploiement |
 | DEC-006 | Campagnes | Campagne, destinataires, approbation et recontrôle du consentement modélisés | Confirmer calendrier d’activation V1 Extended |
 | DEC-007 | Dépenses/marges | Entités séparées des paiements; calcul basé sur coûts renseignés | Confirmer profondeur du périmètre activé |
 | DEC-008 | Exports | Modèle d’export asynchrone, format configurable | Confirmer Excel/PDF et rapports activés |
-| DEC-009 | Hors-ligne | UUID, révision mission, opérations idempotentes et résolution par conflit | Fixer opérations et règles de réessai |
-| DEC-016 | Variantes | Produit parent et variante stockable; attributs simples configurables | Confirmer profondeur des variantes V1 |
+| DEC-009 | Hors-ligne | UUID, révision mission, opérations idempotentes et résolution par conflit | Confirmer extensions offline éventuelles avant `J4` |
+| DEC-016 | Variantes | **Acté (socle) :** produit parent + variantes simples à 1 niveau d’attributs JSONB + SKU/prix/stock par variante (variante par défaut transparente) | Aucune refonte requise pour le V1 |
 | DEC-017 | Import | Batch staging générique avec mapping | Fixer formats d’import source et normalisation sans code client permanent |
 
 ### 14.1. Décisions de stockage actées (ADR)
@@ -630,10 +633,10 @@ Le modèle sera prêt à guider le développement lorsque :
 
 ## 16. Documents suivants
 
-- Business Rules & Workflows précisera transitions exactes et règles de stock, livraison, paiement, consentement et reprise IA.
-- UX/UI Specification précisera données visibles, actions offline et résolution des conflits.
-- Product Backlog & Implementation Roadmap convertira les entités et invariants en lots.
-- QA, Security & Deployment Plan définira tests de concurrence, idempotence, isolation et restauration.
+- [Business Rules & Workflow Specifications v0.3](../product/BUSINESS_RULES_AND_WORKFLOWS.md) précise les transitions exactes et règles de stock, livraison, paiement, consentement et reprise IA.
+- [UX/UI Specification v0.3](../ux/UX_UI_SPECIFICATION.md) précise les données visibles, actions offline et résolution des conflits.
+- [Product Backlog & Implementation Roadmap v1.1](../product/BACKLOG_AND_IMPLEMENTATION_ROADMAP.md) convertit les entités et invariants en épics, stories et jalons.
+- [QA, Security & Deployment Plan v1.0](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md) définit les tests de concurrence, idempotence, isolation, mise à jour et restauration.
 
 ---
 
@@ -644,5 +647,6 @@ Le modèle sera prêt à guider le développement lorsque :
 | 0.1 | 20 décembre 2026 | Première version candidate du modèle métier et relationnel alignée sur le PRD v1.1, le Charter et la conception technique v0.1. |
 | 0.2 | 20 décembre 2026 | Généralisation des références terrain et lien avec l’ADR-0009. |
 | 0.3 | 21 décembre 2026 | Rétablissement de **Tchoply**, anonymisation complète (retrait de toute référence géographique ou logicielle spécifique), alignement exact de la machine à états commande (§6.1) et des 8 codes mission (§6.2) sur Business Rules & Workflows v0.2, ajout des entités manquantes (`user_session`, `delivery_mission_line`, `order_return`/`order_return_line`, `refund`, `cash_discrepancy`, `ai_prompt_profile`) et intégration des ADR-0010 et ADR-0011. |
+| 0.4 | 26 décembre 2026 | Corrections d’audit : déduplication de `numbering_rule` (§5.1/§5.6), ajout des lignes `quote` et `quote_line` *(V1 Extended)* en §5.6, ajout de l’état `skipped` (`ignorée`) sur `automation_execution` (§6.5), clarification `validated_with_discrepancy` (`validée avec écart`) sur `cash_remittance` (§6.4), standardisation en codes `snake_case` de §6.4–§6.5, généralisation de `payment_method` (§5.1), clôture socle `DEC-003`/`DEC-016` et actualisation au présent de §16. |
 
-**Statut : modèle consolidé (v0.3) — prêt pour validation finale.** Les types physiques SQL et migrations Prisma finales seront générés lors de l’initialisation technique après validation des phases 01 à 06.
+**Statut : modèle consolidé (v0.4) — prêt pour validation finale.** Les types physiques SQL et migrations Prisma finales seront générés lors de l’initialisation technique (`J0`).

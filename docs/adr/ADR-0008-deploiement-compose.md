@@ -25,5 +25,6 @@ Construire des images OCI versionnées pour le web, l’API et le worker. Exécu
 ## Références
 
 - Product Vision & Product Charter v1.3, §5.4.
-- PRD v1.3, NFR-MNT, NFR-BCK et NFR-REL.
-- Architecture & Technical Design Document v0.3, §15.
+- PRD v1.4, NFR-MNT, NFR-BCK et NFR-REL.
+- Architecture & Technical Design Document v0.4, §15.
+- QA, Security & Deployment Plan v1.0, §6 et §7.

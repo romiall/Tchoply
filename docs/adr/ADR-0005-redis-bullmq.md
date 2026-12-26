@@ -24,5 +24,5 @@ Utiliser Redis et BullMQ via l’intégration NestJS pour les jobs du V1. Les do
 
 ## Références
 
-- PRD v1.3, NFR-PERF, NFR-REL et NFR-OBS.
-- Architecture & Technical Design Document v0.3, §5.4 et §8.
+- PRD v1.4, NFR-PERF, NFR-REL et NFR-OBS.
+- Architecture & Technical Design Document v0.4, §5.4 et §8.

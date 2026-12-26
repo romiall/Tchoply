@@ -25,4 +25,5 @@ Déployer une instance indépendante par entreprise. Chaque instance est connect
 ## Références
 
 - Product Vision & Product Charter v1.3, §5.4.
-- Architecture & Technical Design Document v0.3, §3 et §15.
+- Architecture & Technical Design Document v0.4, §3 et §15.
+- QA, Security & Deployment Plan v1.0, §6.1 à §6.4.

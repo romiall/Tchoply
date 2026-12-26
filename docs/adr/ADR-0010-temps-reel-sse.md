@@ -26,6 +26,7 @@ Utiliser **Server-Sent Events (SSE)** via un point d’entrée authentifié déd
 
 ## Références
 
-- PRD v1.3, FR-CONV-001 à FR-CONV-009, FR-WHA-002, NFR-PERF et NFR-OFF.
-- Architecture & Technical Design Document v0.3, §5.4, §9 et §14.
-- UX/UI Specification v0.2, §5.2 et §5.6.
+- PRD v1.4, FR-CONV-001 à FR-CONV-009, FR-WHA-002, NFR-PERF et NFR-OFF.
+- Architecture & Technical Design Document v0.4, §5.4, §9 et §14.
+- UX/UI Specification v0.3, §5.2 et §5.6.
+- QA, Security & Deployment Plan v1.0, §5.1 et §6.1.

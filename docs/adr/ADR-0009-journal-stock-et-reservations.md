@@ -21,12 +21,13 @@ La confirmation d’une commande verrouille les soldes concernés et crée les r
 - Les mutations directes de quantité sans mouvement ne sont pas permises.
 - Les événements rejoués exigent une clé d’idempotence unique.
 - Une dérogation au blocage hors-stock garde l’identité de l’approbateur et le motif.
-- Le modèle supporte plusieurs emplacements; leur activation en V1 reste le DEC-003 du PRD.
-- Les événements d’échec ou de report maintiennent par défaut la réservation jusqu’à réaffectation ou annulation explicite de la commande (règle formalisée dans Business Rules & Workflows v0.2).
+- Le modèle supporte plusieurs emplacements (DEC-003 acté dans le PRD v1.4 : 1 emplacement par défaut + emplacements simples configurables).
+- Les événements d’échec ou de report maintiennent par défaut la réservation jusqu’à réaffectation ou annulation explicite de la commande (règle formalisée dans Business Rules & Workflows v0.3).
 
 ## Références
 
-- PRD v1.3, FR-STK-001 à FR-STK-012, FR-CMD et NFR-REL-004.
-- Architecture & Technical Design Document v0.3, §7 et §8.
-- Domain Model & Database Design v0.3, §5.5, §6.1, §8.1 et §10.
-- Business Rules & Workflow Specifications v0.2, §4 et §5.
+- PRD v1.4, FR-STK-001 à FR-STK-012, FR-CMD et NFR-REL-004.
+- Architecture & Technical Design Document v0.4, §7 et §8.
+- Domain Model & Database Design v0.4, §5.5, §6.1, §8.1 et §10.
+- Business Rules & Workflow Specifications v0.3, §4 et §5.
+- QA, Security & Deployment Plan v1.0, §2.3 et §6.4.

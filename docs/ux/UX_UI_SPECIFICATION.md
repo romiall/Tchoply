@@ -4,14 +4,14 @@
 | --- | --- |
 | **Produit** | Tchoply |
 | **Document** | 06 — UX/UI Specification |
-| **Version** | 0.2 |
+| **Version** | 0.3 |
 | **Statut** | Spécification consolidée — prête pour validation finale |
-| **Date** | 21 décembre 2026 |
+| **Date** | 26 décembre 2026 |
 | **Niveau documentaire** | Niveau 2 — Expérience et interfaces |
-| **PRD** | [PRD v1.3 consolidé](../product/PRD.md) |
-| **Comportements métier** | [Business Rules & Workflow Specifications v0.2 consolidé](../product/BUSINESS_RULES_AND_WORKFLOWS.md) |
-| **Modèle de données** | [Domain Model & Database Design v0.3 consolidé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
-| **Architecture** | [Architecture & Technical Design Document v0.3 consolidé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
+| **PRD** | [PRD v1.4 consolidé](../product/PRD.md) |
+| **Comportements métier** | [Business Rules & Workflow Specifications v0.3 consolidé](../product/BUSINESS_RULES_AND_WORKFLOWS.md) |
+| **Modèle de données** | [Domain Model & Database Design v0.4 consolidé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
+| **Architecture** | [Architecture & Technical Design Document v0.4 consolidé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
 | **Vision produit** | [Product Vision & Product Charter v1.3](../product/PRODUCT_VISION_AND_CHARTER.md) |
 
 ---
@@ -326,7 +326,7 @@ Si la session expire pendant une tournée hors-ligne, la PWA conserve la file lo
 
 ### 5.8. Finances et remises
 
-Les écrans financiers séparent visuellement : montant dû, paiement déclaré, paiement vérifié, montant à remettre, remise soumise, remise validée et écart. Les totaux sont filtrables et expliquent les statuts inclus.
+Les écrans financiers séparent visuellement : montant dû, paiement déclaré (`declared`), paiement vérifié (`verified`), montant à remettre, remise soumise (`submitted`), remise validée (`validated`), remise validée avec écart (`validated_with_discrepancy`) et écart ouvert/résolu (`cash_discrepancy`). Les totaux sont filtrables et expliquent les statuts inclus.
 
 La liste des remises affiche déclarant, période, méthodes, total attendu, total déclaré, différence, statut et validateur. Le détail présente les encaissements affectés, l’historique et les motifs. Un validateur voit une comparaison côte à côte; il valide ou enregistre un écart sans modifier le paiement source.
 
@@ -522,9 +522,9 @@ Ces points ne bloquent pas la structure de navigation ni le premier prototype de
 
 ## 12. Documents suivants
 
-- **Product Backlog & Implementation Roadmap** transformera les écrans et composants en lots de réalisation.
-- **QA, Security & Deployment Plan** vérifiera les parcours par rôle, responsive, accessibilité, mode offline, erreurs et conflits.
-- Les prototypes visuels et tests utilisateurs préciseront l’accent de marque, la densité des listes et la priorité des widgets; ils ne remplaceront pas les règles métier déjà définies.
+- [Product Backlog & Implementation Roadmap v1.1](../product/BACKLOG_AND_IMPLEMENTATION_ROADMAP.md) transforme ces écrans et composants en lots de réalisation.
+- [QA, Security & Deployment Plan v1.0](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md) vérifie les parcours par rôle, responsive, accessibilité, mode offline, erreurs et conflits.
+- Les prototypes visuels et tests utilisateurs préciseront l’accent de marque, la densité des listes et la priorité des widgets ; ils ne remplaceront pas les règles métier déjà définies.
 
 ---
 
@@ -534,5 +534,6 @@ Ces points ne bloquent pas la structure de navigation ni le premier prototype de
 | --- | --- | --- |
 | 0.1 | 20 décembre 2026 | Première spécification UX/UI candidate couvrant l’arborescence, la navigation, les écrans principaux, la PWA livreur, Discussions et le design system. |
 | 0.2 | 21 décembre 2026 | Rétablissement de **Tchoply**, anonymisation complète, ajout des modules **Imports et exports** (§5.12) et **Rapports** (§5.11) dans l’arborescence et les routes, harmonisation de la PWA livreur (`Aujourd’hui` / `À venir` / `Terminées`, déclaration de remise de caisse et continuité session `ADR-0011`), enrichissement de Discussions (lecteur vocal/transcription/fallback, création directe de commande, état SSE `ADR-0010`) et détail de l’administration IA/plafonds (§5.10). |
+| 0.3 | 26 décembre 2026 | Alignement terminologique des statuts financiers sur Domain Model v0.4 (`validated_with_discrepancy`) et actualisation des références croisées (PRD v1.4, Workflows v0.3, Architecture/Domain Model v0.4, Backlog v1.1, QA v1.0). |
 
-**Statut : spécification consolidée (v0.2) — prête pour validation finale.** Les seuils responsive et tokens visuels sont des valeurs de départ ; l’identité de marque finale et les points de section 11 restent configurables avant la réalisation.
+**Statut : spécification consolidée (v0.3) — prête pour validation finale.** Les seuils responsive et tokens visuels sont des valeurs de départ ; l’identité de marque finale et les points de section 11 restent configurables avant la réalisation.

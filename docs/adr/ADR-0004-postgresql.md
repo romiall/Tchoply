@@ -19,10 +19,10 @@ Utiliser PostgreSQL avec une base exclusive à chaque instance et Prisma comme c
 - Les confirmations concurrentes peuvent être arbitrées transactionnellement.
 - Les migrations exigent une procédure de sauvegarde et de compatibilité.
 - Les rapports lisent le même référentiel que les opérations.
-- Le document Domain Model v0.3 précise les entités, contraintes, index et transactions critiques.
+- Le document Domain Model v0.4 précise les entités, contraintes, index et transactions critiques.
 
 ## Références
 
-- PRD v1.3, FR-STK, FR-CMD, FR-FIN, NFR-REL et NFR-MNT.
-- Architecture & Technical Design Document v0.3, §5.3, §7 et §8.
-- Domain Model & Database Design v0.3.
+- PRD v1.4, FR-STK, FR-CMD, FR-FIN, NFR-REL et NFR-MNT.
+- Architecture & Technical Design Document v0.4, §5.3, §7 et §8.
+- Domain Model & Database Design v0.4.

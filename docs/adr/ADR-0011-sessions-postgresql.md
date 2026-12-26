@@ -27,7 +27,8 @@ Concernant la **PWA hors-ligne** :
 
 ## Références
 
-- PRD v1.3, FR-AUTH-001 à FR-AUTH-004, FR-LIV-008 à FR-LIV-010, NFR-SEC-006 et NFR-OFF.
-- Architecture & Technical Design Document v0.3, §4.2, §5.1, §9 et §13.2.
-- Domain Model & Database Design v0.3, §5.1.
-- Business Rules & Workflow Specifications v0.2, §5.4 et §9.
+- PRD v1.4, FR-AUTH-001 à FR-AUTH-004, FR-LIV-008 à FR-LIV-010, NFR-SEC-006 et NFR-OFF.
+- Architecture & Technical Design Document v0.4, §4.2, §5.1, §9 et §13.2.
+- Domain Model & Database Design v0.4, §5.1.
+- Business Rules & Workflow Specifications v0.3, §5.4 et §9.
+- QA, Security & Deployment Plan v1.0, §2.3 (QA-WF-17) et §4.2.

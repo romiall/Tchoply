@@ -24,5 +24,6 @@ Définir des interfaces applicatives internes et un adaptateur par fournisseur. 
 ## Références
 
 - Product Vision & Product Charter v1.3, §8.
-- PRD v1.3, modules WhatsApp et IA, NFR-IA.
-- Architecture & Technical Design Document v0.3, §10 et §11.
+- PRD v1.4, modules WhatsApp et IA, NFR-IA.
+- Architecture & Technical Design Document v0.4, §10 et §11.
+- QA, Security & Deployment Plan v1.0, §3 et §4.3–§4.4.

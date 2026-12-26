@@ -24,4 +24,4 @@ Structurer les règles métier en modules applicatifs explicites dans un même s
 ## Références
 
 - Product Vision & Product Charter v1.3, §12.
-- Architecture & Technical Design Document v0.3, §5 et §6.
+- Architecture & Technical Design Document v0.4, §5 et §6.

@@ -4,13 +4,13 @@
 | --- | --- |
 | **Produit** | Tchoply |
 | **Document** | Architecture & Technical Design Document |
-| **Version** | 0.3 |
+| **Version** | 0.4 |
 | **Statut** | Conception consolidée — prête pour validation finale |
-| **Date** | 21 décembre 2026 |
+| **Date** | 26 décembre 2026 |
 | **Niveau documentaire** | Niveau 3 — Architecture et conception technique |
 | **Référence produit** | [Product Vision & Product Charter v1.3](../product/PRODUCT_VISION_AND_CHARTER.md) |
-| **Spécifications fonctionnelles** | [PRD v1.3 consolidé](../product/PRD.md) |
-| **Cadre documentaire** | [Product Documentation Roadmap v1.4](../product/PRODUCT_DOCUMENTATION_ROADMAP.md) |
+| **Spécifications fonctionnelles** | [PRD v1.4 consolidé](../product/PRD.md) |
+| **Cadre documentaire** | [Product Documentation Roadmap v1.6](../product/PRODUCT_DOCUMENTATION_ROADMAP.md) |
 | **Intrant terrain** | Déploiement pilote anonymisé *(référence terrain)* |
 
 ---
@@ -78,7 +78,7 @@ L’architecture doit préserver les décisions suivantes.
 | Les capacités IA varient par fournisseur et instance | Passerelle IA et adaptateurs configurables par catégorie de traitement |
 | Les instances doivent être provisionnées et mises à jour de façon reproductible | Images versionnées, migrations, sauvegardes préalables et vérifications post-déploiement |
 
-Le PRD v1.3 reste soumis à validation finale sur certains arbitrages d’instance (`DEC-001` à `DEC-018`). Les limites fonctionnelles à confirmer restent paramétrables et ne deviennent pas une dépendance structurelle du socle.
+Le PRD v1.4 arrête les arbitrages socle préalables à `J0`/`J1` (`DEC-001`–`003`, `DEC-010`, `DEC-013`–`016`). Les choix de fournisseurs tiers et d’options d’instance (`DEC-004`–`008`, `DEC-011`–`012`, `DEC-017`) restent paramétrables sans créer de dépendance structurelle dans le socle.
 
 ---
 
@@ -109,6 +109,7 @@ flowchart LR
     end
 
     META["WhatsApp Business Platform / Cloud API"] <--> API
+    JOB <--> META
     JOB <--> AIG
     AIG --> AIP["Fournisseurs IA configurés"]
     API --> EXT["Autres intégrations autorisées"]
@@ -211,23 +212,23 @@ Les contrats partagés sont générés depuis OpenAPI. Le front-end ne réimplé
 
 ## 6. Modules applicatifs et frontières
 
-| Module | Propriétaire fonctionnel | Responsabilité technique |
-| --- | --- | --- |
-| Identité et accès | Administration | Sessions, utilisateurs, rôles et décisions d’accès |
-| Configuration d’instance | Administration | Identité, devise, séquences, zones, modules activés, modes et paramètres |
-| CRM | Commercial | Contacts, prospects, affectations et historique |
-| Catalogue | Commercial / stock | Produits, variantes configurées, tarifs et médias associés |
-| Stocks | Gestionnaire de stock | Mouvements, réservations, inventaires, retours et alertes |
-| Commandes | Commercial | Devis activé, commandes, lignes, frais et transitions |
-| Conversations | Commercial | Fil unifié, affectation, notes internes et prise en main humaine |
-| Connecteur WhatsApp | Intégration | Webhooks, envoi, templates, états et erreurs Meta |
-| Gouvernance IA | Administration / commercial | Passerelle, capacités, quotas, instructions et journalisation |
-| Automatisations | Responsable commercial | Règles événementielles, relances et campagnes autorisées |
-| Livraisons | Logistique | Missions, affectation, statuts, preuves et incidents |
-| Finances opérationnelles | Comptable / responsable autorisé | Encaissements déclarés, remises, soldes et écarts |
-| Reporting | Direction | Indicateurs calculés depuis le référentiel métier |
-| Imports et exports | Administration | Import générique, prévisualisation, validation et portabilité |
-| Audit et opérations | Administration | Actions sensibles, traitements en erreur et événements techniques |
+| Code | Module | Propriétaire fonctionnel | Responsabilité technique |
+| :---: | --- | --- | --- |
+| `M01` | Identité et accès | Administration | Sessions (`user_session`), utilisateurs, rôles et décisions d’accès |
+| `M02` | Configuration d’instance | Administration | Identité, devise, séquences, zones, modules activés, modes et paramètres |
+| `M03` | CRM | Commercial | Contacts, prospects, affectations, fusion et historique |
+| `M04` | Catalogue | Commercial / stock | Produits, variantes configurées, tarifs, promotions et médias associés |
+| `M05` | Stocks | Gestionnaire de stock | Mouvements, réservations, inventaires, retours et alertes |
+| `M06` | Commandes | Commercial | Devis activé, commandes, lignes, frais, retours et transitions |
+| `M07` | Conversations | Commercial | Fil unifié, temps réel SSE, affectation, notes internes et prise en main humaine |
+| `M08` | Connecteur WhatsApp | Intégration | Webhooks signés, envoi, templates, médias, opt-out, états et erreurs Meta |
+| `M09` | Gouvernance IA | Administration / commercial | Passerelle, capacités, consignes, quotas, fallbacks et journalisation |
+| `M10` | Automatisations | Responsable commercial | Règles événementielles, relances et campagnes autorisées |
+| `M11` | Livraisons | Logistique | Missions, affectation, 8 statuts, preuves, incidents et sync PWA |
+| `M12` | Finances opérationnelles | Comptable / responsable autorisé | Encaissements déclarés/vérifiés, remboursements, remises, soldes et écarts |
+| `M13` | Reporting | Direction | Indicateurs calculés depuis le référentiel métier |
+| `M14` | Imports et exports | Administration | Import générique, prévisualisation, validation et portabilité |
+| `M15` | Audit et opérations | Administration | Actions sensibles, traitements en erreur et événements techniques |
 
 Les événements comme CommandeConfirmée, StockRéservé, MissionAffectée, LivraisonDéclarée ou RemiseSoumise sont émis après validation du cas d’usage. L’outbox transactionnelle enregistre l’événement avec la mutation métier; un worker le publie ensuite. Ce mécanisme évite qu’une transaction réussie perde sa notification ou son automatisation si Redis est indisponible.
 
@@ -315,7 +316,7 @@ Le modèle exact de stock physique, réservé et disponible est défini dans le 
 
 ### 8.4. Argent et caisse
 
-Les paiements reçus et les montants déclarés par les livreurs sont des faits distincts. Une déclaration peut être saisie hors-ligne puis confirmée par le serveur; une remise de caisse possède un cycle de soumission, vérification, validation ou écart. Les appels automatiques aux APIs MTN MoMo, Orange Money ou agrégateurs restent hors du V1.
+Les paiements reçus et les montants déclarés par les livreurs sont des faits distincts. Une déclaration peut être saisie hors-ligne puis confirmée par le serveur ; une remise de caisse possède un cycle de soumission, vérification, validation, validation avec écart ou rejet. Les appels automatiques aux APIs d’opérateurs Mobile Money ou d’agrégateurs de paiement restent hors du V1.
 
 ---
 
@@ -490,7 +491,7 @@ Le déploiement initial utilise des images OCI versionnées exécutées par Dock
 
 La proposition commerciale pilote prévoit un serveur dédié. Cette forme d’hébergement peut être utilisée pour son instance. Le socle reste déployable sur d’autres environnements dédiés compatibles avec les mêmes images. Le fournisseur et le dimensionnement restent des décisions d’exploitation et de contrat.
 
-La cible PRD de disponibilité mensuelle de 99,5 % est une cible proposée. Un déploiement sur un seul serveur ne suffit pas à la garantir en cas de panne matérielle ou de maintenance. Le niveau de redondance et l’engagement de service doivent être choisis avec l’offre d’hébergement. Les RPO et RTO restent à fixer.
+Les cibles de disponibilité et de reprise sont structurées en deux paliers (`NFR-REL-001`, `NFR-BCK-004`, détaillés dans [QA, Security & Deployment Plan](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md)) : **Palier Standard** mono-serveur Docker Compose (`99,0 %`, `RPO ≤ 24 h`, `RTO ≤ 4 h`) et **Palier Haute Disponibilité** avec services PostgreSQL/Redis managés (`99,5 %`, `RPO ≤ 15 min`, `RTO ≤ 1 h`). Chaque contrat d’instance sélectionne explicitement son palier.
 
 ### 15.2. Provisionnement en six étapes
 
@@ -549,9 +550,8 @@ Le plan QA ultérieur détaillera les cas de test et la recette. L’architectur
 | Sujet | Conception actuelle | Décision requise |
 | --- | --- | --- |
 | Fournisseur d’hébergement | Environnement dédié, Compose pour le premier déploiement | Choisir fournisseur, région, contrat, redondance et responsabilités de support |
-| Disponibilité | Cible PRD proposée de 99,5 % | Confirmer l’offre et le budget d’exploitation |
-| RPO/RTO | Sauvegarde séparée et restauration testée | Fixer les objectifs et la fréquence |
-| PostgreSQL et Redis | Services isolés par instance | Arbitrer services gérés ou hébergés avec l’application |
+| Disponibilité & RPO/RTO | Deux paliers actés (`99,0 %` / `RPO ≤ 24 h` / `RTO ≤ 4 h` Standard ; `99,5 %` / `RPO ≤ 15 min` / `RTO ≤ 1 h` HA) | Sélectionner le palier par contrat d’instance et confirmer l’hébergeur |
+| PostgreSQL et Redis | Services isolés par instance | Choisir auto-hébergé (Palier Standard) ou managé (Palier HA) selon l’offre d’instance |
 | Fournisseurs IA | Adaptateurs par capacité, aucun fournisseur imposé | Comparer texte, vocal, image, confidentialité, langue, coût et fallback |
 | WhatsApp | Cloud API officielle, compte et numéro par entreprise | Valider les accès Meta, templates, versions et quotas au lancement |
 | Médias | Stockage objet privé compatible S3 | Choisir fournisseur, région, rétention et coûts |
@@ -589,11 +589,13 @@ Les décisions structurantes sont enregistrées dans des ADR séparés (`docs/ad
 ### Documents Tchoply
 
 - [Product Vision & Product Charter v1.3](../product/PRODUCT_VISION_AND_CHARTER.md)
-- [Product Documentation Roadmap v1.4](../product/PRODUCT_DOCUMENTATION_ROADMAP.md)
-- [PRD v1.3 consolidé](../product/PRD.md)
-- [Domain Model & Database Design v0.3 consolidé](./DOMAIN_MODEL_AND_DATABASE_DESIGN.md)
-- [Business Rules & Workflow Specifications v0.2 consolidé](../product/BUSINESS_RULES_AND_WORKFLOWS.md)
-- [UX/UI Specification v0.2 consolidé](../ux/UX_UI_SPECIFICATION.md)
+- [Product Documentation Roadmap v1.6](../product/PRODUCT_DOCUMENTATION_ROADMAP.md)
+- [PRD v1.4 consolidé](../product/PRD.md)
+- [Domain Model & Database Design v0.4 consolidé](./DOMAIN_MODEL_AND_DATABASE_DESIGN.md)
+- [Business Rules & Workflow Specifications v0.3 consolidé](../product/BUSINESS_RULES_AND_WORKFLOWS.md)
+- [UX/UI Specification v0.3 consolidé](../ux/UX_UI_SPECIFICATION.md)
+- [Product Backlog & Implementation Roadmap v1.1 consolidé](../product/BACKLOG_AND_IMPLEMENTATION_ROADMAP.md)
+- [QA, Security & Deployment Plan v1.0 consolidé](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md)
 
 ### Documentation technique officielle
 
@@ -613,5 +615,6 @@ Les références officielles précisent les interfaces des fournisseurs et frame
 | 0.1 | 20 décembre 2026 | Première conception candidate alignée sur le Charter, le PRD v1.1 et le cas terrain client pilote. Proposition d’un monolithe modulaire, d’une stack, des flux critiques, des intégrations, de la sécurité et du cycle de vie des instances. |
 | 0.2 | 20 décembre 2026 | Généralisation des références terrain, ajout du lien vers le modèle de données et de l’ADR-0009. |
 | 0.3 | 21 décembre 2026 | Rétablissement de **Tchoply** (et du monorepo `tchoply/`), anonymisation complète, complétude des contrats API `/api/v1`, arbitrage temps réel SSE (`ADR-0010`) et sessions PostgreSQL (`ADR-0011`), ajout de `docs/ux/` et passage en statut accepté des ADR-0001 à ADR-0011. |
+| 0.4 | 26 décembre 2026 | Corrections d’audit : ajout du flux `JOB <--> META` dans le schéma §4, ajout des codes modules `M01`–`M15` en §6, généralisation des mentions Mobile Money (§8.4), intégration des deux paliers de disponibilité et RPO/RTO (§15.1, §17) et alignement des références sur la Roadmap v1.6, le Backlog v1.1 et le Doc 08. |
 
-**Statut : conception consolidée (v0.3) — prête pour validation finale.** Les ADR-0001 à ADR-0011 fixent la base technique ; seuls les choix de fournisseurs d’hébergement, IA et RPO/RTO restent à confirmer avant mise en production.
+**Statut : conception consolidée (v0.4) — prête pour validation finale.** Les ADR-0001 à ADR-0011 et les paliers d’exploitation fixent la base technique ; seuls les choix de fournisseurs d’hébergement et d’IA restent à confirmer par instance.

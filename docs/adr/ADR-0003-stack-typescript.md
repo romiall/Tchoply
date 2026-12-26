@@ -27,6 +27,6 @@ Tchoply demande un back-office web, une PWA terrain, une API métier, des traite
 
 ## Références
 
-- PRD v1.3, NFR-PERF, NFR-UX et NFR-OFF.
-- Architecture & Technical Design Document v0.3, §5.
+- PRD v1.4, NFR-PERF, NFR-UX et NFR-OFF.
+- Architecture & Technical Design Document v0.4, §5.
 - Documentation officielle Next.js et NestJS.

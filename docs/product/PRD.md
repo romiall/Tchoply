@@ -4,12 +4,12 @@
 | ------------------------- | ----------------------------------------- |
 | **Produit**               | Tchoply                                   |
 | **Document**              | Product Requirements Document             |
-| **Version**               | 1.3                                       |
+| **Version**               | 1.4                                       |
 | **Statut**                | Version consolidée — Prêt pour validation finale |
-| **Date**                  | 21 décembre 2026                          |
+| **Date**                  | 26 décembre 2026                          |
 | **Niveau documentaire**   | Niveau 2 — Spécifications produit         |
 | **Document parent**       | Product Vision & Product Charter — v1.3   |
-| **Cadre documentaire**    | Product Documentation Roadmap — v1.4      |
+| **Cadre documentaire**    | Product Documentation Roadmap — v1.6      |
 | **Intrant terrain**       | Déploiement pilote anonymisé *(référence terrain)* |
 
 ---
@@ -38,7 +38,7 @@ Il précise notamment :
 
 ### 1.2. Références documentaires
 
-Le PRD applique la vision et les règles de gouvernance du [Product Vision & Product Charter v1.3](./PRODUCT_VISION_AND_CHARTER.md), ainsi que la séparation des niveaux documentaires décrite dans la [Product Documentation Roadmap v1.4](./PRODUCT_DOCUMENTATION_ROADMAP.md).
+Le PRD applique la vision et les règles de gouvernance du [Product Vision & Product Charter v1.3](./PRODUCT_VISION_AND_CHARTER.md), ainsi que la séparation des niveaux documentaires décrite dans la [Product Documentation Roadmap v1.6](./PRODUCT_DOCUMENTATION_ROADMAP.md).
 
 Les intrants métier issus d'une proposition commerciale pilote anonymisée servent uniquement de validation terrain : ils illustrent un cas d'usage concret, mais leurs détails doivent rester configurables et ne deviennent jamais des règles codées en dur dans le socle générique.
 
@@ -447,7 +447,7 @@ Légende : `G` = Gestion complète (`manage`) • `V` = Consultation globale (`v
 | **CRM & Contacts** | V | G | V / E / Assign | V* / E* | — | V* *(livraison)* | V* *(mission)* | V *(client lié)* |
 | **Catalogue produits** | V | G | V | V | V / E *(hors prix)* | V | — | V *(coûts/prix)* |
 | **Stocks & Inventaires** | V | G | V *(dispo)* | V *(dispo)* | G / Val* | V *(dispo)* | — | V |
-| **Commandes** | V / Val | G | V / E / Val | V* / E* | V *(prépa)* | V *(à livrer)* | V* *(mission)* | V |
+| **Commandes** | V / Val | G | V / E / Val | V* / E* | V / E* *(prépa)* | V *(à livrer)* | V* *(mission)* | V |
 | **WhatsApp & Conversations** | V | G *(config)* | V / Assign / Pause IA | V* / E* / Pause IA | — | — | — | — |
 | **IA & Consignes / Plafonds** | V | G | V / E *(consignes)* | — | — | — | — | V *(coûts)* |
 | **Automatisations & Campagnes** | V / Val | G | E / Val* | E* *(relance indiv.)* | — | — | — | — |
@@ -2046,9 +2046,10 @@ La capacité cible exacte reste à définir.
 
 **NFR-REL-001 — Disponibilité** `[SHOULD | V1 Core]`
 
-Cible initiale proposée : disponibilité mensuelle de 99,5 %, hors maintenance planifiée et indisponibilités des fournisseurs externes.
+Deux paliers de disponibilité mensuelle (hors maintenance planifiée et indisponibilités des fournisseurs externes Meta/IA) sont définis selon la topologie d'hébergement retenue pour l'instance (`DEC-014`) :
 
-Cette cible doit être confirmée selon l'infrastructure retenue et le niveau de service commercialisé.
+- **Palier Standard (mono-serveur dédié Docker Compose, défaut initial) :** cible réaliste de **99,0 %** par mois.
+- **Palier Haute Disponibilité (services PostgreSQL/Redis managés et réplicas applicatifs) :** cible de **99,5 %** par mois.
 
 **NFR-REL-002 — Résilience** `[MUST | V1 Core]`
 
@@ -2192,7 +2193,10 @@ La restauration doit être testée régulièrement selon le plan d'exploitation.
 
 **NFR-BCK-004 — Objectifs de reprise** `[SHOULD | V1 Core]`
 
-Les objectifs RPO et RTO devront être définis selon les offres de service et les coûts d'infrastructure (`DEC-015`).
+Les objectifs par défaut de reprise après sinistre (`DEC-015`, détaillés dans `QA_SECURITY_AND_DEPLOYMENT_PLAN.md`) sont :
+
+- **Palier Standard (mono-serveur dédié) :** `RPO ≤ 24 h` (sauvegarde quotidienne chiffrée externalisée ; option archivage horaire permettant `RPO ≤ 1 h`) et `RTO ≤ 4 h`.
+- **Palier Haute Disponibilité :** `RPO ≤ 15 min` (réplication / PITR managé) et `RTO ≤ 1 h`.
 
 ### 9.8. Observabilité
 
@@ -2449,24 +2453,24 @@ Les décisions ci-dessous ne doivent pas être supposées tranchées lorsque le 
 
 | ID | Sujet | Cadrage actuel | Statut |
 | --- | --- | --- | --- |
-| DEC-001 | Rôles standards initiaux | Huit profils standards sont proposés dans le PRD; le pilote présente sept rôles. Valider les presets livrés et le mapping dirigeant/administrateur. | À valider |
-| DEC-002 | Permissions | RBAC configurable par module et périmètre de données ; matrice cible initiale posée en §4.3, règles fines par écran et transition à détailler dans `BUSINESS_RULES_AND_WORKFLOWS.md` et `UX_UI_SPECIFICATION.md`. | À détailler |
-| DEC-003 | Stocks multi-emplacements | Prévoir le concept d'emplacement; confirmer si plusieurs emplacements opérationnels sont requis au V1 Core. Le multi-entrepôt complexe reste en Phase 2. | Ouvert |
-| DEC-004 | Transcription vocale | Capacité conditionnée par le fournisseur dans le socle. La proposition pilote la demande explicitement et en fait un jalon. | À confirmer pour le pilote |
-| DEC-005 | Analyse d'images | Non obligatoire dans le socle V1 Core. La proposition mentionne les photos sans définir précisément l'analyse attendue. | À préciser |
-| DEC-006 | Campagnes ciblées | V1 Extended dans le socle; la proposition les inclut dans le périmètre pilote V1. | À confirmer pour le pilote |
-| DEC-007 | Dépenses et marges | Suivi de caisse simple en V1 Core; dépenses et marges enrichies en V1 Extended. La proposition pilote inclut dépenses et marges. | À confirmer pour le pilote |
-| DEC-008 | Exports Excel/PDF | Exports avancés en V1 Extended; inclus dans la proposition pilote. | À confirmer pour le pilote |
-| DEC-009 | Mode hors-ligne PWA | Le V1 Core permet la saisie locale ciblée et la synchronisation idempotente. Préciser les états, preuves, conflits et validations différées. | À détailler |
-| DEC-010 | Cibles mobiles | PWA compatible avec les navigateurs mobiles; Android est prioritaire dans la proposition pilote. Aucun APK natif n'est exigé en V1. | À valider |
-| DEC-011 | Notifications de secours | Définir les notifications alternatives nécessaires si le navigateur mobile ne reçoit pas les alertes en arrière-plan. | Ouvert |
-| DEC-012 | Fournisseurs IA | Choisir et vérifier les fournisseurs par capacité (texte, vocal, image), leur coût, leur disponibilité et les solutions de repli. | Ouvert |
-| DEC-013 | Objectifs de performance | Les cibles proposées doivent être confirmées avec l'architecture et les conditions d'exploitation. | À valider |
-| DEC-014 | Disponibilité | La cible initiale proposée est de 99,5 % par mois, hors maintenance planifiée et indisponibilités externes; confirmer selon l'offre. | À valider |
-| DEC-015 | RPO/RTO | Définir les objectifs de sauvegarde et de reprise selon l'offre d'exploitation. | Ouvert |
-| DEC-016 | Variantes produit | Déterminer le niveau de gestion des variantes nécessaire au V1. | Ouvert |
-| DEC-017 | Import pilote | Le socle prévoit un import générique CSV/Excel ; définir les formats, règles de mapping et limites de préparation des fichiers issus d'un logiciel historique lors d'un déploiement pilote. | À détailler |
-| DEC-018 | Code source et licence pilote | Le Charter interdit la cession du socle commun et prévaut sur la proposition commerciale. Aligner le document contractuel avant signature. | Décision produit actée; action contractuelle requise |
+| DEC-001 | Rôles standards initiaux | **Arbitrage socle arrêté :** 8 rôles standards livrés au seed initial (matrice §4.3), entièrement modifiables/réductibles (ex. 7 rôles) par configuration d'instance. | **Acté (socle)** |
+| DEC-002 | Permissions | **Arbitrage socle arrêté :** RBAC configurable par module, action et portée (`all` / `assigned_only`), matrice initiale §4.3 consolidée (y compris `Gest. stock = V / E* (prépa)` sur Commandes). | **Acté (socle)** |
+| DEC-003 | Stocks multi-emplacements | **Arbitrage socle arrêté :** entité `stock_location` active dès le V1 Core avec **1 emplacement par défaut** à l'initialisation et possibilité d'activer des emplacements simples supplémentaires sans transferts complexes (multi-entrepôt complexe en Phase 2). | **Acté (socle)** |
+| DEC-004 | Transcription vocale | Capacité conditionnée par le fournisseur dans le socle ; activable par instance. Choix fournisseur/coût à confirmer avant `J3`. | Arbitrage déploiement (`J3`) |
+| DEC-005 | Analyse d'images | Non obligatoire dans le socle V1 Core (V1 Extended conditionné fournisseur). Usage exact à préciser avant `J3`/`J5`. | Arbitrage déploiement (`J3`) |
+| DEC-006 | Campagnes ciblées | V1 Extended (`EP-14`) activable par `module_activation` sans fork. Calendrier d'activation à confirmer par instance avant `J5`. | Arbitrage déploiement (`J5`) |
+| DEC-007 | Dépenses et marges | Suivi de caisse en V1 Core (`EP-12`) ; dépenses et marges en V1 Extended (`EP-15`) activables par instance. | Arbitrage déploiement (`J5`) |
+| DEC-008 | Exports Excel/PDF | Portabilité de base en V1 Core (`EP-13`) ; exports analytiques Excel/PDF en V1 Extended (`EP-15`) activables par instance. | Arbitrage déploiement (`J5`) |
+| DEC-009 | Mode hors-ligne PWA | V1 Core arrêté sur missions assignées, statuts, preuves, déclaration d'encaissement, file IndexedDB et synchronisation idempotente (`ADR-0006`, `ADR-0011`). Extensions offline éventuelles à confirmer avant `J4`. | Acté V1 Core / Affinage `J4` |
+| DEC-010 | Cibles mobiles | **Arbitrage socle arrêté :** PWA responsive standard (Android prioritaire, compatible navigateurs mobiles standards), aucun APK natif en V1. | **Acté (socle)** |
+| DEC-011 | Notifications de secours | Canal de notification alternatif configurable (V1 Extended `US-15.03`) si l'arrière-plan mobile est restreint. À confirmer par instance avant `J5`. | Arbitrage déploiement (`J5`) |
+| DEC-012 | Fournisseurs IA | Couche `AiGateway` (`ADR-0007`) actée ; sélection des fournisseurs réels (texte, vocal, image), coûts et confidentialité à valider avant `J3`. | Arbitrage fournisseur (`J3`) |
+| DEC-013 | Objectifs de performance | **Arbitrage socle arrêté :** cible confirmée `p95 ≤ 2 s` sur opérations CRUD courantes (hors appels externes/jobs), vérifiée par tests de charge en staging (Doc 08). | **Acté (socle)** |
+| DEC-014 | Disponibilité | **Arbitrage socle arrêté :** deux paliers documentés en `NFR-REL-001` (`99,0 %` Standard mono-serveur ; `99,5 %` Haute Disponibilité managée), choix du palier par contrat d'instance. | **Acté (paliers)** |
+| DEC-015 | RPO/RTO | **Arbitrage socle arrêté :** deux paliers documentés en `NFR-BCK-004` et Doc 08 (`RPO ≤ 24 h / RTO ≤ 4 h` Standard ; `RPO ≤ 15 min / RTO ≤ 1 h` HA). | **Acté (paliers)** |
+| DEC-016 | Variantes produit | **Arbitrage socle arrêté :** produit parent + variantes simples à 1 niveau d'attributs JSONB + SKU/prix/stock par variante (variante par défaut transparente pour produit simple ; matrices multi-axes/lots/séries hors V1). | **Acté (socle)** |
+| DEC-017 | Import pilote | Le socle livre l'import générique CSV/Excel 5 étapes (`US-13.02`) ; le mapping propre aux fichiers d'un logiciel historique reste dans `EP-16` avant `J4`/`J6`. | Arbitrage déploiement (`J4`) |
+| DEC-018 | Code source et licence pilote | Le Charter interdit la cession du socle commun et prévaut sur toute proposition commerciale antérieure. Retrait contractuel obligatoire avant signature. | **Acté (produit)** ; action contractuelle avant `J6` |
 
 ### 14.1. Arbitrages techniques traités en Architecture et ADR
 
@@ -2486,30 +2490,29 @@ Restent à confirmer au moment de la mise en œuvre opérationnelle : le fournis
 
 ## 15. Dépendances avec les documents suivants
 
-Le PRD constitue la base des documents spécialisés.
+Le PRD constitue la base fonctionnelle des six documents spécialisés du référentiel, désormais tous produits et alignés :
 
-### 15.1. Architecture & Technical Design
+### 15.1. Architecture & Technical Design ([`ARCHITECTURE_AND_TECHNICAL_DESIGN.md`](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md))
 
-Devra traduire les exigences du PRD en architecture logicielle :
+Traduit les exigences du PRD en architecture logicielle :
 
-- Modules applicatifs.
+- Modules applicatifs (`M01`–`M15`).
 - Responsabilités backend.
 - Interfaces frontend.
-- API.
-- Événements.
+- API (`/api/v1` + SSE).
+- Événements et outbox.
 - Traitements asynchrones.
 - Connecteurs externes.
 - Cycle de vie des instances.
 - Sécurité et observabilité.
 
-### 15.2. Domain Model & Database Design
+### 15.2. Domain Model & Database Design ([`DOMAIN_MODEL_AND_DATABASE_DESIGN.md`](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md))
 
-Devra définir :
+Définit :
 
-- Les entités.
-- Les relations.
+- Les entités et relations.
 - Les contraintes d'intégrité.
-- Les états.
+- Les états et transitions.
 - Les clés d'idempotence.
 - Les configurations d'instance.
 - Les historiques.
@@ -2517,9 +2520,9 @@ Devra définir :
 - Les données de synchronisation.
 - Les règles de portabilité.
 
-### 15.3. Business Rules & Workflow Specifications
+### 15.3. Business Rules & Workflow Specifications ([`BUSINESS_RULES_AND_WORKFLOWS.md`](./BUSINESS_RULES_AND_WORKFLOWS.md))
 
-Devra formaliser :
+Formalise :
 
 - Les machines à états.
 - Les transitions.
@@ -2533,9 +2536,9 @@ Devra formaliser :
 - Les règles de conformité WhatsApp.
 - Les cas d'erreur et de reprise.
 
-### 15.4. UX/UI Specification
+### 15.4. UX/UI Specification ([`UX_UI_SPECIFICATION.md`](../ux/UX_UI_SPECIFICATION.md))
 
-Devra préciser :
+Précise :
 
 - L'architecture de navigation.
 - Les écrans.
@@ -2547,22 +2550,22 @@ Devra préciser :
 - Les indicateurs de synchronisation.
 - Les interactions avec l'IA.
 
-### 15.5. Product Backlog & Implementation Roadmap
+### 15.5. Product Backlog & Implementation Roadmap ([`BACKLOG_AND_IMPLEMENTATION_ROADMAP.md`](./BACKLOG_AND_IMPLEMENTATION_ROADMAP.md))
 
-Devra convertir le PRD en :
+Convertit le PRD en :
 
-- Épics.
-- Modules.
-- User stories.
+- Épics (`EP-01`–`EP-16`).
+- Modules (`M00`–`M15`).
+- User stories (`59` stories).
 - Tâches techniques.
 - Dépendances.
-- Jalons.
-- Critères de recette.
+- Jalons (`J0`–`J6`).
+- Critères de recette et porte V1 Core.
 - Ordre de livraison V1 Core puis V1 Extended.
 
-### 15.6. QA, Security & Deployment Plan
+### 15.6. QA, Security & Deployment Plan ([`QA_SECURITY_AND_DEPLOYMENT_PLAN.md`](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md))
 
-Devra transformer les exigences en :
+Transforme les exigences en :
 
 - Tests unitaires.
 - Tests d'intégration.
@@ -2610,6 +2613,7 @@ Les évolutions qui modifient les principes fondateurs doivent être soumises à
 | **1.1** | 20 décembre 2026 | Revue et mise en conformité complète vis-à-vis du Charter v1.1 et de la Roadmap v1.1 : application systématique des étiquettes `[Priorité MoSCoW | Niveau]` sur l'ensemble des `FR-*` et `NFR-*` ; correction de la ligne *Dépenses opérationnelles* dans §3.4 ; ajout de la matrice cible initiale RBAC (§4.3) ; ajout de la matrice de qualification des 4 catégories IA (`obligatoire / optionnelle / conditionnée`) et de l'assistance interne (§5.8) ; ajout des exigences manquantes (promotions, déstockage définitif/retours/hors stock, devis, médias/opt-out/attribution Meta, priorité conversations, dépenses/marges/exports V1 Extended, signature webhooks et cycle de vie des instances `NFR-MNT-006..008`) ; alignement des chemins de documents aval. |
 | **1.2** | 20 décembre 2026 | Généralisation des références terrain et mise à jour des dépendances documentaires sans modifier le périmètre fonctionnel ni les exigences du socle. |
 | **1.3** | 21 décembre 2026 | Rétablissement définitif de la dénomination officielle **Tchoply**, anonymisation complète (retrait des dernières références au logiciel historique et au nom de fichier client pilote), actualisation des références Charter v1.3 / Roadmap v1.4 et alignement sur les arbitrages techniques acceptés (`ADR-0001` à `ADR-0011`). |
+| **1.4** | 26 décembre 2026 | Corrections d'audit et fermeture des arbitrages socle préalables à `J0`/`J1` : précision RBAC `Commandes × Gest. stock = V / E* (prépa)` (§4.3), définition des deux paliers de disponibilité et RPO/RTO (`NFR-REL-001`, `NFR-BCK-004`), clôture socle de `DEC-001`–`003`, `DEC-010`, `DEC-013`–`016`, actualisation au présent de §15 et alignement sur la Roadmap v1.6 et le Doc 08. |
 
 ---
 
@@ -2629,8 +2633,8 @@ Il pose également les limites fondamentales du produit :
 - Une intelligence artificielle encadrée.
 - Un V1 Core centré sur un parcours opérationnel complet.
 
-**Statut actuel : version consolidée (v1.3) — prête pour validation finale.**
+**Statut actuel : version consolidée (v1.4) — prête pour validation finale.**
 
-Les arbitrages d'exploitation et de périmètre d'instance listés en section 14 (`DEC-001` à `DEC-018`) devront être confirmés avant la recette ou l'activation sur un déploiement pilote, sans remettre en cause la cohérence du socle produit.
+Les arbitrages socle préalables à `J0`/`J1` sont arrêtés ; seuls les choix de fournisseurs tiers et d'activation par déploiement (`DEC-004`–`008`, `DEC-011`–`012`, `DEC-017`–`018`) restent à confirmer aux jalons `J3`–`J6`.
 
 **Fin du document.**

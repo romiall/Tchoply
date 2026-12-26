@@ -19,11 +19,12 @@ Utiliser le service worker pour le shell applicatif et IndexedDB pour les missio
 - L’interface différencie l’état local en attente de l’état validé.
 - Les données locales sont minimisées et purgées après synchronisation ou révocation.
 - La saisie de preuve peut rester en attente, mais le stock et la caisse ne sont pas modifiés définitivement par le navigateur.
-- Le détail des opérations, conflits et écrans est précisé dans les documents Business Rules & Workflows v0.2 et UX/UI Specification v0.2.
+- Le détail des opérations, conflits et écrans est précisé dans les documents Business Rules & Workflows v0.3 et UX/UI Specification v0.3.
 
 ## Références
 
-- PRD v1.3, FR-LIV-008 à FR-LIV-010 et NFR-OFF.
-- Architecture & Technical Design Document v0.3, §5.1 et §7.3.
-- Business Rules & Workflow Specifications v0.2, §5.4.
+- PRD v1.4, FR-LIV-008 à FR-LIV-010 et NFR-OFF.
+- Architecture & Technical Design Document v0.4, §5.1 et §7.3.
+- Business Rules & Workflow Specifications v0.3, §5.4.
+- QA, Security & Deployment Plan v1.0, §5.2.
 - ADR-0011 (articulation sessions et file hors-ligne).

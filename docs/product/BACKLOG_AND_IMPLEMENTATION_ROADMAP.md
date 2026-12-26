@@ -4,17 +4,18 @@
 | :--- | :--- |
 | **Produit** | **Tchoply** |
 | **Document** | 07 — Product Backlog & Implementation Roadmap |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Statut** | Version consolidée — Prêt pour validation finale |
-| **Date** | 22 décembre 2026 |
+| **Date** | 26 décembre 2026 |
 | **Niveau documentaire** | Niveaux 2 & 3 — Planification produit et exécution technique |
 | **Vision produit** | [Product Vision & Product Charter v1.3](./PRODUCT_VISION_AND_CHARTER.md) |
-| **Spécifications fonctionnelles** | [PRD v1.3 consolidé](./PRD.md) |
-| **Architecture** | [Architecture & Technical Design Document v0.3 consolidé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
-| **Modèle de données** | [Domain Model & Database Design v0.3 consolidé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
-| **Comportements métier** | [Business Rules & Workflow Specifications v0.2 consolidé](./BUSINESS_RULES_AND_WORKFLOWS.md) |
-| **Expérience utilisateur** | [UX/UI Specification v0.2 consolidé](../ux/UX_UI_SPECIFICATION.md) |
-| **Cadre documentaire** | [Product Documentation Roadmap v1.5](./PRODUCT_DOCUMENTATION_ROADMAP.md) |
+| **Spécifications fonctionnelles** | [PRD v1.4 consolidé](./PRD.md) |
+| **Architecture** | [Architecture & Technical Design Document v0.4 consolidé](../architecture/ARCHITECTURE_AND_TECHNICAL_DESIGN.md) |
+| **Modèle de données** | [Domain Model & Database Design v0.4 consolidé](../architecture/DOMAIN_MODEL_AND_DATABASE_DESIGN.md) |
+| **Comportements métier** | [Business Rules & Workflow Specifications v0.3 consolidé](./BUSINESS_RULES_AND_WORKFLOWS.md) |
+| **Expérience utilisateur** | [UX/UI Specification v0.3 consolidé](../ux/UX_UI_SPECIFICATION.md) |
+| **Qualité & Exploitation** | [QA, Security & Deployment Plan v1.0 consolidé](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md) |
+| **Cadre documentaire** | [Product Documentation Roadmap v1.6](./PRODUCT_DOCUMENTATION_ROADMAP.md) |
 | **ADR applicables** | `ADR-0001` à `ADR-0011` (`docs/adr/`, tous acceptés) |
 
 ---
@@ -28,7 +29,7 @@ Ce document transforme les spécifications des Phases 01 à 06 en un **backlog d
 Il définit :
 
 - Le découpage en **modules applicatifs**, **épics**, **user stories** et **tâches techniques**.
-- Les **priorités**, **dépendances** et la **traçabilité complète** vers les 182 exigences (`FR-*` / `NFR-*`) du PRD v1.3 et les 11 ADR acceptés.
+- Les **priorités**, **dépendances** et la **traçabilité complète** vers les 182 exigences (`FR-*` / `NFR-*`) du PRD v1.4 et les 11 ADR acceptés.
 - L'ordre strict de livraison : validation intégrale du **V1 Core (`EP-01` à `EP-13`)** et franchissement de sa **porte de sortie** avant l'ouverture des lots **V1 Extended (`EP-14` et `EP-15`)**.
 - La séparation nette entre le **socle produit Tchoply** (générique, versionné, zéro branche client) et les **lots d'onboarding / déploiement d'une instance cliente (`EP-16`)**.
 - Les **jalons vérifiables (`J0` à `J6`)**, leurs critères d'acceptation et la gestion des risques planning.
@@ -37,7 +38,7 @@ Il définit :
 
 | Préfixe | Signification | Exemple |
 | :--- | :--- | :--- |
-| `M00`–`M15` | Modules applicatifs et socle (alignés avec Architecture v0.3 §6) | `M05` (Stocks) |
+| `M00`–`M15` | Modules applicatifs et socle (alignés avec Architecture v0.4 §6) | `M05` (Stocks) |
 | `EP-01`–`EP-16` | Épics fonctionnels, techniques ou d'onboarding d'instance | `EP-06` (Commandes) |
 | `US-XX.YY` | User story rattachée à l'épic `EP-XX` | `US-06.02` |
 | `[DB]` `[BE]` `[WK]` `[FE]` `[PWA]` `[INFRA]` `[QA]` | Couche technique concernée par une tâche | `[BE]` API NestJS |
@@ -57,7 +58,7 @@ Une user story est **terminée (DoD)** uniquement lorsque :
 3. le contrat OpenAPI (`packages/api-contracts`) est régénéré et typé de bout en bout ;
 4. les contrôles RBAC côté serveur, l'idempotence (si écriture critique) et l'audit log sont vérifiés ;
 5. les tests automatisés attendus (unitaires, intégration transactionnelle/permissions et E2E critiques) passent en CI ;
-6. les états d'interface (chargement, vide, erreur métier, accès refusé, synchronisation) sont vérifiés conformément à UX/UI v0.2 ;
+6. les états d'interface (chargement, vide, erreur métier, accès refusé, synchronisation) sont vérifiés conformément à UX/UI v0.3 ;
 7. aucun secret n'est journalisé ni exposé au client.
 
 ---
@@ -66,7 +67,7 @@ Une user story est **terminée (DoD)** uniquement lorsque :
 
 | Épic | Intitulé | Module(s) | Périmètre | Priorité | Exigences PRD couvertes | ADR liés | Jalon | Taille |
 | :---: | :--- | :--- | :---: | :---: | :--- | :--- | :---: | :---: |
-| **EP-01** | Socle Monorepo, CI, Persistance, S3 & Cycle de vie d'instance | `M00` Infra & Socle | **V1 Core** | MUST | `NFR-PERF-002`, `NFR-REL-003`, `NFR-SEC-002..004`, `NFR-MNT-001..008`, `NFR-BCK-001..004`, `NFR-OBS-001..004` | `0001`–`0005`, `0007`, `0008` | `J0` | XL |
+| **EP-01** | Socle Monorepo, CI, Persistance, S3 & Cycle de vie d'instance | `M00` Infra & Socle | **V1 Core** | MUST | `NFR-PERF-002`, `NFR-REL-001`, `NFR-REL-003`, `NFR-SEC-002..004`, `NFR-MNT-001..008`, `NFR-BCK-001..004`, `NFR-OBS-001..004` | `0001`–`0005`, `0007`, `0008` | `J0` | XL |
 | **EP-02** | Authentification, Sessions PostgreSQL, RBAC & Administration d'instance | `M01`, `M02`, `M15` | **V1 Core** | MUST | `FR-AUTH-001..004`, `FR-ADM-001..005`, `NFR-SEC-001`, `005`, `006`, `NFR-UX-001`, `002`, `004`, `005` | `0001`, `0003`, `0004`, `0011` | `J1` | L |
 | **EP-03** | Catalogue Produits, Variantes & Tarification Serveur | `M04` | **V1 Core** | MUST | `FR-CAT-001..007`, `NFR-PERF-001` | `0004`, `0007` | `J1` | M |
 | **EP-04** | Stocks Append-Only, Emplacements & Inventaires | `M05` | **V1 Core** | MUST | `FR-STK-001..012`, `NFR-REL-004` | `0004`, `0009` | `J1` | L |
@@ -78,10 +79,10 @@ Une user story est **terminée (DoD)** uniquement lorsque :
 | **EP-10** | Automatisations Commerciales Essentielles & Notifications | `M10` | **V1 Core** | MUST | `FR-AUTO-001..008`, `NFR-REL-003` | `0005`, `0007` | `J3` | M |
 | **EP-11** | Livraisons Back-Office & PWA Livreur Hors-Ligne | `M11` | **V1 Core** | MUST | `FR-LIV-001..010`, `NFR-UX-003`, `NFR-OFF-001..005` | `0006`, `0007`, `0009`, `0011` | `J4` | XL |
 | **EP-12** | Finances Opérationnelles, Caisse Livreurs & Remises | `M12` | **V1 Core** | MUST | `FR-FIN-001..009`, `NFR-REL-004` | `0004`, `0006`, `0011` | `J4` | L |
-| **EP-13** | Reporting Essentiel, Imports Génériques & Portabilité | `M13`, `M14` | **V1 Core** | MUST | `FR-REP-001..004`, `FR-IMP-001..006`, `NFR-DATA-001..004`, `NFR-SEC-007`, `NFR-PERF-003`, `NFR-REL-001` | `0004`, `0005`, `0007` | `J4` | L |
+| **EP-13** | Reporting Essentiel, Imports Génériques & Portabilité | `M13`, `M14` | **V1 Core** | MUST | `FR-REP-001..004`, `FR-IMP-001..006`, `NFR-DATA-001..004`, `NFR-SEC-007`, `NFR-PERF-003` | `0004`, `0005`, `0007` | `J4` | L |
 | **EP-14** | Campagnes Ciblées, Automatisations Avancées, IA Étendue & Devis | `M06`, `M09`, `M10` | **V1 Extended** | MUST / COULD | `FR-AUTO-009`, `FR-IA-011`, `FR-IA-023`, `FR-CMD-011` *(devis formel)* | `0005`, `0007` | `J5` | L |
 | **EP-15** | Finances Enrichies, Exports Analytiques & Extensions Terrain | `M11`, `M12`, `M13`, `M14` | **V1 Extended** | SHOULD | `FR-FIN-010`, `FR-FIN-011`, `FR-REP-005`, `FR-IMP-007` | `0005`, `0006`, `0007` | `J5` | M |
-| **EP-16** | Onboarding, Migration Externe & Déploiement d'une Instance Cliente | Hors socle *(Exploitation)* | **Instance** | MUST | `NFR-MNT-004..008`, `NFR-BCK-001..003`, `NFR-SEC-002` | `0001`, `0008` | `J6` | M |
+| **EP-16** | Onboarding, Migration Externe & Déploiement d'une Instance Cliente | Hors socle *(Exploitation)* | **Instance** | MUST | `NFR-REL-001`, `NFR-MNT-004..008`, `NFR-BCK-001..004`, `NFR-SEC-002` | `0001`, `0008` | `J6` | M |
 
 > **Hors backlog V1 (Phase 2 — Charter §7.3 & PRD §12) :** comptabilité générale réglementaire, achats/fournisseurs avancés, multi-entrepôts complexe, optimisation algorithmique des tournées, apps mobiles natives, IA prédictive, analyse avancée Meta Ads, connecteurs API Mobile Money / paiement automatique, connecteurs ERP tiers, multi-pays/multi-devises consolidé, marketplace d'extensions et portail centralisé avancé de gestion de parc.
 
@@ -133,8 +134,8 @@ Une user story est **terminée (DoD)** uniquement lorsque :
   - Aucun objet S3 n'est accessible publiquement sans autorisation API préalable.
 
 #### `US-01.04` — Packaging OCI, Docker Compose dédié, Provisionnement, Sauvegardes & Rollback `[MUST | V1 Core | L]`
-*En tant qu'exploitant, je peux provisionner, mettre à jour, sauvegarder, restaurer et revenir en arrière sur une instance dédiée Tchoply de manière reproductible.*
-- **Exigences :** `NFR-SEC-002`, `NFR-SEC-004`, `NFR-MNT-003..007`, `NFR-BCK-001..004`.
+*En tant qu'exploitant, je peux provisionner, mettre à jour, sauvegarder, restaurer et revenir en arrière sur une instance dédiée Tchoply de manière reproductible, conformément au palier de disponibilité et RPO/RTO retenu.*
+- **Exigences :** `NFR-REL-001`, `NFR-SEC-002`, `NFR-SEC-004`, `NFR-MNT-003..007`, `NFR-BCK-001..004`.
 - **Tâches techniques :**
   - `[INFRA]` Rédiger les Dockerfiles multi-stages OCI (`web`, `api`, `worker`), le template `infra/compose/` (réseaux privés PostgreSQL/Redis, reverse proxy TLS, limites de taille/débit) et le script de provisionnement en 6 étapes (Architecture §15.2).
   - `[INFRA]` Écrire les scripts `infra/operations/` : sauvegarde chiffrée PostgreSQL + manifeste S3 externalisée, restauration d'essai vérifiée, procédure de montée de version (sauvegarde préalable → migration → smoke tests) et rollback vers release compatible.
@@ -490,8 +491,8 @@ Une user story est **terminée (DoD)** uniquement lorsque :
 *En tant que prospect sur WhatsApp, l'assistant comprend ma demande, consulte les vrais produits, prix, frais et stocks, qualifie mon besoin, prépare un brouillon de commande ou transfère vers un conseiller humain.*
 - **Exigences :** `FR-IA-001..006`, `FR-IA-013..017`.
 - **Tâches techniques :**
-  - `[WK]` `[BE]` Implémenter le pipeline conversationnel textuel et le registre strict des **7 outils serveur autorisés** : `search_products`, `check_stock`, `calculate_delivery_fee`, `prepare_order_draft`, `propose_contact_qualification`, `suggest_follow_up`, `escalate_to_human`.
-  - `[BE]` Imposer que chaque outil invoque exclusivement les services domaine existants avec vérification des permissions, refus d'écriture critique directe (prix, stock, validation financière, confirmation sans consentement/règle) et vérification de `control_version` avant toute réponse.
+  - `[WK]` `[BE]` Implémenter le pipeline conversationnel textuel et le registre strict des outils serveur autorisés : `search_products`, `check_stock`, `calculate_delivery_fee`, `prepare_order_draft`, `propose_contact_qualification`, `suggest_follow_up`, `escalate_to_human`, ainsi que l'outil optionnel activable par instance `confirm_order_from_customer_approval` (lié à la révision exacte du récapitulatif approuvé par le client ou à un bouton interactif WhatsApp, exécutant la transaction atomique complète de Workflows §4.3).
+  - `[BE]` Imposer que chaque outil invoque exclusivement les services domaine existants avec vérification des permissions, refus d'écriture critique directe (prix, remise exceptionnelle, dérogation hors stock, validation financière) et vérification de `control_version` avant toute réponse.
 - **Critères de validation :**
   - L'IA ne peut pas modifier un prix, créer une commande confirmée sans passer par la transaction serveur ni contourner un blocage hors stock.
   - Toute demande ambiguë, litige ou demande explicite d'un humain déclenche `escalate_to_human` et passe la conversation en attente humaine visible.
@@ -528,7 +529,8 @@ Une user story est **terminée (DoD)** uniquement lorsque :
 *En tant que responsable autorisé, j'active ou je suspends des règles événementielles contrôlées dont chaque exécution est idempotente et historisée.*
 - **Exigences :** `FR-AUTO-001..003`, `005..007`, `NFR-REL-003`.
 - **Tâches techniques :**
-  - `[DB]` Créer `automation_definition` (événement, conditions versionnées, action du catalogue borné, état actif/pause) et `automation_execution` (unicité définition/version/événement/action).
+  - `[DB]` Créer `automation_definition` (événement, conditions versionnées, action du catalogue borné, état actif/pause) et `automation_execution` (unicité définition/version/événement/action, incluant le statut `skipped`).
+  - `[BE]` Exposer `/api/v1/automations/*` (gestion des règles événementielles actif/pause, consultation de l'historique d'exécution et filtres d'erreurs).
   - `[WK]` Consommer les événements métier d'outbox (`order.confirmed`, `order.cancelled`, `mission.in_transit`, `mission.delivered`, `mission.failed`, etc.), évaluer les conditions et exécuter l'action de façon idempotente sans boucles de retry infinies.
 - **Critères de validation :**
   - Rejouer le même événement métier ne déclenche pas deux notifications identiques.
@@ -680,13 +682,13 @@ Une user story est **terminée (DoD)** uniquement lorsque :
 
 ## 4. Porte de validation du V1 Core (Gate obligatoire avant V1 Extended)
 
-Conformément au Charter v1.3 (§7), au PRD v1.3 (§10) et à la Roadmap v1.5, **aucun lot V1 Extended (`EP-14` / `EP-15`) n'est ouvert en livraison production avant validation complète de la porte V1 Core** :
+Conformément au Charter v1.3 (§7), au PRD v1.4 (§10) et à la Roadmap v1.6, **aucun lot V1 Extended (`EP-14` / `EP-15`) n'est ouvert en livraison production avant validation complète de la porte V1 Core** :
 
 | Axe | Critères vérifiables de franchissement | Référence |
 | :--- | :--- | :--- |
 | **Parcours E2E complet** | Un message WhatsApp entrant aboutit à un contact, une qualification (IA ou humaine), une commande confirmée avec réservation atomique, une préparation, une livraison PWA (avec coupure réseau simulée), une déclaration d'encaissement, une remise validée et un indicateur cohérent au tableau de bord. | PRD §10.1 |
-| **18 scénarios métier** | Les 18 scénarios de recette de Business Rules & Workflows v0.2 §13 (concurrence dernier article, changement de prix, annulation/libération, livraison idempotente, conflit offline, preuve manquante, déclaration vs vérification, double remise impossible, écart tracé, double webhook, opt-out en file, reprise humaine pendant génération IA, refus valeur IA inventée, template manquant, échec notification post-confirmation, fusion avec priorité opt-out, révocation livreur offline, approbation inventaire) passent à 100 %. | Workflows §13 |
-| **12 critères UX/UI** | Les 12 critères de recette de UX/UI Specification v0.2 §10 (permissions/URL directe, Discussions 3 zones/mobile, notes internes, pause IA, récapitulatif, erreurs stock ligne à ligne, états PWA, capture preuves, séparation financière, résolution conflits/écarts, accessibilité clavier/contraste, formats d'instance) sont validés. | UX/UI §10 |
+| **18 scénarios métier** | Les 18 scénarios de recette de Business Rules & Workflows v0.3 §13 (concurrence dernier article, changement de prix, annulation/libération, livraison idempotente, conflit offline, preuve manquante, déclaration vs vérification, double remise impossible, écart tracé, double webhook, opt-out en file, reprise humaine pendant génération IA, refus valeur IA inventée, template manquant, échec notification post-confirmation, fusion avec priorité opt-out, révocation livreur offline, approbation inventaire) passent à 100 %. | Workflows §13 |
+| **12 critères UX/UI** | Les 12 critères de recette de UX/UI Specification v0.3 §10 (permissions/URL directe, Discussions 3 zones/mobile, notes internes, pause IA, récapitulatif, erreurs stock ligne à ligne, états PWA, capture preuves, séparation financière, résolution conflits/écarts, accessibilité clavier/contraste, formats d'instance) sont validés. | UX/UI §10 |
 | **Sécurité & Isolation** | Contrôles RBAC API vérifiés sur chaque module, zéro secret exposé, signature webhooks Meta vérifiée, test d'isolation entre deux instances déployées (DB, Redis, S3, logs, webhooks). | PRD §10.3 |
 | **Exploitation & Cycle de vie** | Provisionnement vierge reproductible en 6 étapes exécuté, migrations versionnées testées, sauvegarde chiffrée et restauration complète vérifiées, procédure de rollback testée. | PRD §10.4 |
 
@@ -789,11 +791,43 @@ Conformément aux principes directeurs du Charter v1.3 (§4.2, §4.4, §5.4) et 
 | **Migration depuis outil historique** | Module générique d'import CSV/Excel (`US-13.02`) avec prévisualisation et rapport. | Extraction des fichiers du logiciel historique du client, nettoyage/normalisation hors socle vers le format CSV/Excel générique, contrôle de cohérence et bascule. |
 | **Validation & Adoption** | Suites de tests automatisés et cahier de recette générique (Doc 08). | Recette sur les terminaux mobiles réels du client, test de restauration sur l'instance de production, formation par profil et mise en ligne. |
 
-### Stories opérationnelles de `EP-16` (exécutées à chaque nouveau déploiement client)
-- **`US-16.01` — Préparation environnement, domaine, S3, secrets et comptes tiers** *(à lancer dès `J0`/`J1` pour anticiper les délais Meta Business)*.
-- **`US-16.02` — Provisionnement en 6 étapes et paramétrage métier complet de l'instance** (identité, RBAC, zones, frais, modes, templates, IA, modules actifs).
-- **`US-16.03` — Préparation, nettoyage et import initial des données client** (mapping externe → `US-13.02` → contrôle conjoint quantités/prix/contacts).
-- **`US-16.04` — Recette terrain, test de restauration, formation par rôle et bascule en production**.
+### Stories opérationnelles détaillées de `EP-16` (exécutées à chaque nouveau déploiement client)
+
+#### `US-16.01` — Préparation environnement, domaine, S3, secrets et comptes tiers `[MUST | Instance | S]`
+*En tant qu'exploitant, je prépare l'environnement dédié du client (hébergement selon le palier retenu, DNS/TLS, stockage objet S3, sauvegarde externalisée et démarches comptes Meta Business/IA) en amont pour ne pas bloquer le déploiement.*
+- **Exigences :** `NFR-REL-001`, `NFR-SEC-002`, `NFR-BCK-001`, `NFR-BCK-004`.
+- **Tâches techniques :**
+  - `[INFRA]` Provisionner serveur/VPS (Palier Standard) ou services managés (Palier HA), DNS, certificats TLS, bucket S3 privé dédié, destination de sauvegarde chiffrée et coffre de secrets propre à l'instance.
+  - `[INFRA]` Accompagner la vérification du compte Meta Business du client, le rattachement du numéro WhatsApp dédié, la soumission des templates et la création des clés API IA propres au client (piste lancée dès `J0`).
+- **Critères de validation :**
+  - Tous les secrets, domaines et comptes externes sont isolés et rattachés à l'instance cliente ; aucun compte partagé entre deux clients.
+
+#### `US-16.02` — Provisionnement en 6 étapes et paramétrage métier complet `[MUST | Instance | S]`
+*En tant qu'exploitant, j'installe une release OCI signée de Tchoply en suivant le runbook en 6 étapes puis je configure l'ensemble des référentiels métier du client sans aucune modification de code.*
+- **Exigences :** `NFR-MNT-004..008`, `FR-ADM-001..004`.
+- **Tâches techniques :**
+  - `[INFRA]` Exécuter les 6 étapes de provisionnement (Architecture §15.2 et Doc 08 §6.2) : déploiement OCI Compose, migrations Prisma, seed RBAC initial, contrôle `/health/ready`.
+  - `[QA]` Paramétrer profil entreprise, devise, indicatif, préfixes de commande, zones/frais, modes de paiement, rôles, `module_activation`, consignes IA/plafonds et preuves de livraison obligatoires.
+- **Critères de validation :**
+  - L'instance passe 100 % des smoke tests automatisés et de la vérification d'isolation (Doc 08 §6.1–6.2).
+
+#### `US-16.03` — Préparation, nettoyage et import initial des données client `[MUST | Instance | M]`
+*En tant qu'équipe d'onboarding, je nettoie et convertis les fichiers issus du logiciel historique du client vers le format CSV/Excel générique de Tchoply afin d'injecter catalogue, stocks initiaux et contacts sans corrompre la base.*
+- **Exigences :** `FR-IMP-001..004`, `FR-IMP-006`, `DEC-017`.
+- **Tâches techniques :**
+  - `[INFRA]` Auditer les exports source hors socle, normaliser les numéros, SKU, catégories et stocks de départ via un script ponctuel d'instance (hors code Tchoply).
+  - `[QA]` Exécuter l'assistant 5 étapes `US-13.02` (prévisualisation, résolution des rejets/doublons, contrôle conjoint quantités/tarifs/fiches clés).
+- **Critères de validation :**
+  - Le rapport d'import est archivé, les totaux de stock et tarifs importés concordent à 100 % avec le contrôle conjoint client.
+
+#### `US-16.04` — Recette terrain, test de restauration, formation et bascule production `[MUST | Instance | M]`
+*En tant que responsable de déploiement, je valide la plateforme sur les terminaux mobiles réels du client, je teste une restauration complète de sauvegarde et je forme chaque profil avant l'ouverture en production.*
+- **Exigences :** `NFR-BCK-002`, `NFR-BCK-003`, `NFR-OFF-001..005`, `DEC-018`.
+- **Tâches techniques :**
+  - `[QA]` Exécuter la checklist Go/No-Go de mise en production (Doc 08 §8), y compris tests hors-ligne PWA sur téléphones réels, vérification Meta/IA, sauvegarde chiffrée et restauration sur base de test.
+  - `[QA]` Réaliser les sessions de formation par rôle (direction, commerciaux, stock, logistique, livreurs, comptabilité) avec guides pratiques, vérifier l'alignement contractuel PI (`DEC-018`) et prononcer la bascule.
+- **Critères de validation :**
+  - PV de recette signé sur 100 % des vérifications obligatoires et restauration d'essai prouvée avant bascule.
 
 ---
 
@@ -845,9 +879,9 @@ flowchart TD
 
 ---
 
-## 8. Matrice de traçabilité complète PRD v1.3 → Épics → Jalons
+## 8. Matrice de traçabilité complète PRD v1.4 → Épics → Jalons
 
-Cette matrice garantit que **100 % des 182 exigences du PRD v1.3** sont allouées au backlog sans exigence orpheline.
+Cette matrice garantit que **100 % des 182 exigences du PRD v1.4** sont allouées au backlog et directement portées par au moins une user story (`182 / 182`).
 
 | Groupe PRD | Quantité | Exigences | Épic(s) | Jalon(s) |
 | :--- | :---: | :--- | :--- | :---: |
@@ -866,7 +900,7 @@ Cette matrice garantit que **100 % des 182 exigences du PRD v1.3** sont allouée
 | **Reporting** | 5 | `FR-REP-001..004` *(Core)* ; `FR-REP-005` *(Extended)* | `EP-13` *(Core)*, `EP-15` *(Extended)* | `J4`, `J5` |
 | **Imports / Exports** | 7 | `FR-IMP-001..006` *(Core)* ; `FR-IMP-007` *(Extended)* | `EP-13` *(Core)*, `EP-15` *(Extended)* | `J4`, `J5` |
 | **NFR Performance** | 3 | `NFR-PERF-001` à `NFR-PERF-003` | `EP-01`, `EP-03`, `EP-08`, `EP-13` | `J0`–`J4` |
-| **NFR Fiabilité** | 4 | `NFR-REL-001` à `NFR-REL-004` | `EP-01`, `EP-04`, `EP-06`, `EP-07`, `EP-11`, `EP-12`, `EP-13` | `J0`–`J4` |
+| **NFR Fiabilité** | 4 | `NFR-REL-001` *(Infra/Instance)* ; `NFR-REL-002` à `NFR-REL-004` | `EP-01`, `EP-04`, `EP-06`, `EP-07`, `EP-11`, `EP-12`, `EP-16` | `J0`–`J4`, `J6` |
 | **NFR Sécurité** | 8 | `NFR-SEC-001` à `NFR-SEC-008` | `EP-01`, `EP-02`, `EP-07`, `EP-13`, `EP-16` | `J0`–`J4`, `J6` |
 | **NFR UX** | 5 | `NFR-UX-001` à `NFR-UX-005` | `EP-02`, `EP-08`, `EP-11` *(et tous les écrans)* | `J1`–`J4` |
 | **NFR Hors-ligne** | 5 | `NFR-OFF-001` à `NFR-OFF-005` | `EP-08`, `EP-11` | `J3`, `J4` |
@@ -894,26 +928,26 @@ Cette matrice garantit que **100 % des 182 exigences du PRD v1.3** sont allouée
 
 ### 9.2. Échéancier limite d'arbitrage des décisions PRD (`DEC-001` à `DEC-018`)
 
-Chaque décision ouverte du PRD v1.3 (§14) dispose d'un **jalon limite de confirmation** pour ne jamais bloquer le développement :
+Les arbitrages socle préalables à `J0`/`J1` sont désormais **actés** dans le PRD v1.4 (`DEC-001`–`003`, `DEC-010`, `DEC-013`–`016`). Les décisions restantes relèvent exclusivement du choix de fournisseurs tiers ou du paramétrage d'un déploiement client donné :
 
-| Jalon limite | Décisions à confirmer avant entrée dans le jalon | Impact si non confirmée à temps |
+| Statut / Jalon limite | Décisions concernées | Implications |
 | :--- | :--- | :--- |
-| **Avant `J0`** | Fournisseur d'hébergement & S3 initial, stratégie RPO/RTO (`DEC-015`), cibles perf/disponibilité (`DEC-013`, `DEC-014`). | Retarde la mise en place de l'environnement de staging et des sauvegardes automatisées. |
-| **Avant `J1`** | Presets de rôles (`DEC-001`, `DEC-002`), activation mono ou multi-emplacements stock (`DEC-003`), profondeur des variantes produit (`DEC-016`). | Retarde le seed initial RBAC et l'ergonomie des écrans Catalogue/Stocks. |
-| **Avant `J3`** | Choix fournisseurs IA texte/vocal/image (`DEC-012`), engagement vocal d'instance (`DEC-004`) et usage image (`DEC-005`). | Retarde l'implémentation des adaptateurs fournisseurs réels (la passerelle et les mocks restent développables). |
-| **Avant `J4`** | Périmètre exact des opérations hors-ligne (`DEC-009`), parc mobile cible (`DEC-010`), format source d'import d'instance (`DEC-017`). | Retarde la finalisation des tests terrain PWA et de la migration d'instance. |
-| **Avant `J5` / `J6`** | Activation par instance des modules Extended : campagnes (`DEC-006`), dépenses/marges (`DEC-007`), exports Excel/PDF (`DEC-008`), notifications de secours (`DEC-011`) ; mise en conformité contractuelle PI (`DEC-018`). | Empêche le passage en production commerciale conforme au Charter v1.3. |
+| **Actés socle (prêts pour `J0`–`J1`)** | `DEC-001`–`002` (8 presets RBAC configurables), `DEC-003` (multi-emplacement actif avec 1 défaut), `DEC-010` (PWA standard sans APK), `DEC-013` (`p95 ≤ 2 s`), `DEC-014`–`015` (2 paliers SLA & RPO/RTO Standard/HA), `DEC-016` (variantes 1 niveau + défaut). | Aucun blocage pour démarrer `J0`, `J1` et `J2`. |
+| **Avant `J0` (exploitation)** | Sélection du fournisseur d'hébergement & S3 initial et choix du palier (Standard vs HA) pour le staging. | Nécessaire pour provisionner le staging dès la fin de `J0`. |
+| **Avant `J3`** | Choix des fournisseurs IA texte/vocal/image (`DEC-012`), engagement vocal d'instance (`DEC-004`) et usage image (`DEC-005`). | Conditionne les adaptateurs fournisseurs réels (la passerelle et les mocks restent développables). |
+| **Avant `J4`** | Affinage des extensions offline (`DEC-009`), règles de livraison partielle (Workflows §12) et format source d'import client (`DEC-017`). | Conditionne la recette terrain PWA et la préparation d'import `US-16.03`. |
+| **Avant `J5` / `J6`** | Activation par instance des modules Extended : campagnes (`DEC-006`), dépenses/marges (`DEC-007`), exports Excel/PDF (`DEC-008`), notifications de secours (`DEC-011`) ; mise en conformité contractuelle PI (`DEC-018`). | Conditionne l'ouverture commerciale conforme au Charter v1.3. |
 
 ---
 
 ## 10. Lien avec le Document 08 et historique des versions
 
-### 10.1. Articulation avec le Document 08 (`QA, Security & Deployment Plan`)
+### 10.1. Articulation avec le Document 08 ([`QA_SECURITY_AND_DEPLOYMENT_PLAN.md`](../qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md))
 
-Le prochain document de la feuille de route (`docs/qa/QA_SECURITY_AND_DEPLOYMENT_PLAN.md`) traduira directement ce backlog en :
+Le Document 08 (`v1.0`) traduit directement ce backlog en :
 - suite de tests automatisés rattachée à chaque jalon (`J0` à `J5`) ;
-- protocole de recette de la **Gate V1 Core** (18 scénarios métier + 12 critères UX/UI + tests de sécurité/isolation) ;
-- plan de tests de gouvernance IA (plafonds, fallback, refus d'écriture critique) ;
+- protocole de recette de la **Gate V1 Core** (18 scénarios métier + 12 critères UX/UI + 9 vérifications obligatoires + tests de sécurité/isolation) ;
+- plan de tests de gouvernance IA (plafonds, fallback, refus d'écriture critique, `confirm_order_from_customer_approval`) ;
 - runbook détaillé de provisionnement, mise à jour, rollback, sauvegarde et restauration pour `EP-01` et `EP-16`.
 
 ### 10.2. Historique des versions
@@ -921,5 +955,6 @@ Le prochain document de la feuille de route (`docs/qa/QA_SECURITY_AND_DEPLOYMENT
 | Version | Date | Changements |
 | :---: | :--- | :--- |
 | **1.0** | 22 décembre 2026 | Création initiale du Product Backlog & Implementation Roadmap de **Tchoply** : découpage en 16 épics (`EP-01` à `EP-13` V1 Core, `EP-14` à `EP-15` V1 Extended, `EP-16` Onboarding d'instance), 59 user stories (48 V1 Core, 7 V1 Extended, 4 Onboarding d'instance) et tâches techniques par couche, porte de sortie V1 Core, jalons `J0` à `J6`, matrice de traçabilité complète des 182 exigences du PRD v1.3, gestion des risques et calendrier d'arbitrage `DEC-001` à `DEC-018`. |
+| **1.1** | 26 décembre 2026 | Corrections d'audit : réaffectation de `NFR-REL-001` de `EP-13` vers `EP-01` (`US-01.04`) et `EP-16` (`US-16.01`) portant la couverture directe US à `182 / 182` ; ajout de l'outil optionnel `confirm_order_from_customer_approval` dans `US-09.02` ; mention explicite de `/api/v1/automations/*` et du statut `skipped` dans `US-10.01` ; rédaction complète des 4 stories `US-16.01`–`US-16.04` ; mise à jour de §9.2 avec les arbitrages socle actés et lien direct vers le Doc 08 (`v1.0`). |
 
-**Statut : version consolidée (v1.0) — prête pour validation finale.**
+**Statut : version consolidée (v1.1) — prête pour validation finale.**
