@@ -1,0 +1,15 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--tchoply-surface-canvas);
+  color: var(--tchoply-ink-primary);
+  font-family: var(--tchoply-font-sans);
+  line-height: 1.5;
+}

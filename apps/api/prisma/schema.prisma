@@ -1,0 +1,127 @@
+// Tchoply — Schéma relationnel PostgreSQL d'une instance dédiée (ADR-0001 / ADR-0004)
+// Jalon J0 (EP-01) : tables socles techniques (outbox_event, idempotency_record, audit_event, media_asset).
+// Les modules métier (EP-02 à EP-15) enrichissent ce schéma par migrations expand/contract versionnées.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OutboxStatus {
+  pending
+  processing
+  published
+  failed
+}
+
+enum IdempotencyStatus {
+  in_progress
+  completed
+  failed
+}
+
+enum AuditActorType {
+  user
+  system
+  worker
+  integration
+  ai
+}
+
+enum MediaCategory {
+  product
+  whatsapp
+  delivery_proof
+  expense
+  import_file
+  export_file
+}
+
+enum MediaAssetStatus {
+  pending_upload
+  ready
+  expired
+  deleted
+}
+
+model OutboxEvent {
+  id            String       @id @default(uuid()) @db.Uuid
+  aggregateType String       @map("aggregate_type") @db.VarChar(80)
+  aggregateId   String       @map("aggregate_id") @db.VarChar(128)
+  eventType     String       @map("event_type") @db.VarChar(120)
+  schemaVersion Int          @default(1) @map("schema_version")
+  payload       Json
+  correlationId String       @map("correlation_id") @db.VarChar(128)
+  status        OutboxStatus @default(pending)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  lastError     String?      @map("last_error")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  publishedAt   DateTime?    @map("published_at") @db.Timestamptz(6)
+
+  @@index([status, nextAttemptAt], map: "idx_outbox_event_status_next_attempt")
+  @@index([aggregateType, aggregateId], map: "idx_outbox_event_aggregate")
+  @@map("outbox_event")
+}
+
+model IdempotencyRecord {
+  id             String            @id @default(uuid()) @db.Uuid
+  scope          String            @db.VarChar(120)
+  idempotencyKey String            @map("idempotency_key") @db.VarChar(160)
+  requestHash    String            @map("request_hash") @db.Char(64)
+  status         IdempotencyStatus @default(in_progress)
+  responseStatus Int?              @map("response_status")
+  responseBody   Json?             @map("response_body")
+  expiresAt      DateTime          @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([scope, idempotencyKey], map: "uq_idempotency_scope_key")
+  @@index([expiresAt], map: "idx_idempotency_expires_at")
+  @@map("idempotency_record")
+}
+
+model AuditEvent {
+  id            String         @id @default(uuid()) @db.Uuid
+  actorType     AuditActorType @map("actor_type")
+  actorId       String?        @map("actor_id") @db.VarChar(128)
+  action        String         @db.VarChar(120)
+  entityType    String         @map("entity_type") @db.VarChar(80)
+  entityId      String         @map("entity_id") @db.VarChar(128)
+  beforeState   Json?          @map("before_state")
+  afterState    Json?          @map("after_state")
+  reason        String?        @db.VarChar(500)
+  correlationId String         @map("correlation_id") @db.VarChar(128)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([entityType, entityId], map: "idx_audit_event_entity")
+  @@index([createdAt], map: "idx_audit_event_created_at")
+  @@index([correlationId], map: "idx_audit_event_correlation")
+  @@map("audit_event")
+}
+
+model MediaAsset {
+  id               String           @id @default(uuid()) @db.Uuid
+  objectKey        String           @unique @map("object_key") @db.VarChar(255)
+  originalFilename String           @map("original_filename") @db.VarChar(255)
+  mimeType         String           @map("mime_type") @db.VarChar(120)
+  sizeBytes        Int              @map("size_bytes")
+  sha256           String           @db.Char(64)
+  category         MediaCategory
+  status           MediaAssetStatus @default(ready)
+  ownerEntityType  String?          @map("owner_entity_type") @db.VarChar(80)
+  ownerEntityId    String?          @map("owner_entity_id") @db.VarChar(128)
+  uploadedById     String?          @map("uploaded_by_id") @db.VarChar(128)
+  retentionUntil   DateTime?        @map("retention_until") @db.Timestamptz(6)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([ownerEntityType, ownerEntityId], map: "idx_media_asset_owner")
+  @@index([category, status], map: "idx_media_asset_category_status")
+  @@index([retentionUntil], map: "idx_media_asset_retention")
+  @@map("media_asset")
+}

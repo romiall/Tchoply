@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+**/node_modules
+**/dist
+**/.next
+**/coverage
+.env
+.env.*
+docs
+Proposition_Commerciale_*
+*.log
+*.md
+!packages/api-contracts/openapi.json

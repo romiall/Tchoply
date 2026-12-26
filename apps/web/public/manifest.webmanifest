@@ -1,0 +1,11 @@
+{
+  "name": "Tchoply",
+  "short_name": "Tchoply",
+  "description": "Plateforme métier modulaire déployée en instance dédiée — back-office et opérations terrain",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "lang": "fr",
+  "icons": []
+}

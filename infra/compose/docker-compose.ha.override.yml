@@ -1,0 +1,26 @@
+# Tchoply — Surcharge Palier Haute Disponibilité (99,5 %, RPO <= 15 min, RTO <= 1 h — NFR-REL-001 / NFR-BCK-004)
+# Utilisation : docker compose -f docker-compose.base.yml -f docker-compose.ha.override.yml up -d
+# Bascule PostgreSQL et Redis vers des services managés externes (PITR/réplication) et réplique API/Worker.
+
+services:
+  postgres:
+    profiles: ["disabled-in-ha"]
+
+  redis:
+    profiles: ["disabled-in-ha"]
+
+  api:
+    depends_on: []
+    environment:
+      DATABASE_URL: ${EXTERNAL_DATABASE_URL:?EXTERNAL_DATABASE_URL est obligatoire en mode HA}
+      REDIS_URL: ${EXTERNAL_REDIS_URL:?EXTERNAL_REDIS_URL est obligatoire en mode HA}
+    deploy:
+      replicas: 2
+
+  worker:
+    depends_on: []
+    environment:
+      DATABASE_URL: ${EXTERNAL_DATABASE_URL:?EXTERNAL_DATABASE_URL est obligatoire en mode HA}
+      REDIS_URL: ${EXTERNAL_REDIS_URL:?EXTERNAL_REDIS_URL est obligatoire en mode HA}
+    deploy:
+      replicas: 2

@@ -1,0 +1,137 @@
+# Tchoply — Modèle Docker Compose d'instance dédiée (Palier Standard — ADR-0001 / ADR-0008)
+# PostgreSQL et Redis résident exclusivement sur le réseau privé interne (aucun port exposé à l'hôte).
+
+name: tchoply-${INSTANCE_ID:-instance}
+
+services:
+  reverse-proxy:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN est obligatoire}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks:
+      - tchoply_edge
+
+  web:
+    image: ${TCHOP_REGISTRY:-ghcr.io/tchoply}/tchoply-web:${TCHOP_RELEASE_TAG:?TCHOP_RELEASE_TAG est obligatoire}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_BASE_URL: https://${APP_DOMAIN}
+      NEXT_PUBLIC_APP_NAME: ${APP_PUBLIC_NAME:-Tchoply}
+    networks:
+      - tchoply_edge
+
+  api:
+    image: ${TCHOP_REGISTRY:-ghcr.io/tchoply}/tchoply-api:${TCHOP_RELEASE_TAG:?TCHOP_RELEASE_TAG est obligatoire}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      INSTANCE_ID: ${INSTANCE_ID:?INSTANCE_ID est obligatoire}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      API_PORT: 4000
+      API_HOST: 0.0.0.0
+      CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET est obligatoire}
+      CSRF_SECRET: ${CSRF_SECRET:?CSRF_SECRET est obligatoire}
+      ENABLE_SWAGGER_DOCS: "false"
+      S3_DRIVER: s3
+      S3_ENDPOINT: ${S3_ENDPOINT:?S3_ENDPOINT est obligatoire}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET est obligatoire}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID est obligatoire}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY est obligatoire}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      S3_SIGNED_URL_TTL_SECONDS: ${S3_SIGNED_URL_TTL_SECONDS:-180}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - tchoply_edge
+      - tchoply_internal
+
+  worker:
+    image: ${TCHOP_REGISTRY:-ghcr.io/tchoply}/tchoply-worker:${TCHOP_RELEASE_TAG:?TCHOP_RELEASE_TAG est obligatoire}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      INSTANCE_ID: ${INSTANCE_ID:?INSTANCE_ID est obligatoire}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-5}
+      WORKER_HEALTH_PORT: 4010
+      S3_DRIVER: s3
+      S3_ENDPOINT: ${S3_ENDPOINT:?S3_ENDPOINT est obligatoire}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET est obligatoire}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID est obligatoire}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY est obligatoire}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - tchoply_internal
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB est obligatoire}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER est obligatoire}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est obligatoire}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tchoply_internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD est obligatoire}"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD} ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tchoply_internal
+
+networks:
+  tchoply_edge:
+    driver: bridge
+  tchoply_internal:
+    driver: bridge
+    internal: true
+
+volumes:
+  pg_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

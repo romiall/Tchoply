@@ -1,0 +1,35 @@
+{
+  "name": "tchoply",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tchoply — Plateforme logicielle métier modulaire déployable en instance dédiée",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@tchoply/api",
+    "dev:worker": "npm run dev --workspace=@tchoply/worker",
+    "dev:web": "npm run dev --workspace=@tchoply/web",
+    "prisma:validate": "npm run prisma:validate --workspace=@tchoply/api",
+    "prisma:generate": "npm run prisma:generate --workspace=@tchoply/api",
+    "openapi:generate": "npm run openapi:export --workspace=@tchoply/api && npm run generate --workspace=@tchoply/api-contracts",
+    "build": "npm run build --workspace=@tchoply/config && npm run build --workspace=@tchoply/api-contracts && npm run build --workspace=@tchoply/ui && npm run build --workspace=@tchoply/api && npm run build --workspace=@tchoply/worker && npm run build --workspace=@tchoply/web",
+    "typecheck": "npm run typecheck --workspace=@tchoply/config && npm run typecheck --workspace=@tchoply/api-contracts && npm run typecheck --workspace=@tchoply/ui && npm run typecheck --workspace=@tchoply/api && npm run typecheck --workspace=@tchoply/worker && npm run typecheck --workspace=@tchoply/web",
+    "lint": "eslint .",
+    "test": "npm run test --workspace=@tchoply/config && npm run test --workspace=@tchoply/api && npm run test --workspace=@tchoply/worker",
+    "ci:check": "npm run prisma:validate && npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "globals": "^16.0.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1",
+    "vitest": "^3.0.9"
+  }
+}

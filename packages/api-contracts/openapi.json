@@ -1,0 +1,417 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/media/upload": {
+      "post": {
+        "operationId": "MediaController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadMediaMetadataDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAssetResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Téléverser un média privé validé (MIME, taille, octets magiques)",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/{id}/signed-url": {
+      "get": {
+        "operationId": "MediaController_getSignedUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedMediaUrlResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Obtenir une URL temporaire signée pour un média privé autorisé",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "HealthController_getLiveness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sonde de vivacité du processus API",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "HealthController_getReadiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sonde de disponibilité des dépendances (PostgreSQL, Redis, S3)",
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Tchoply API",
+    "description": "API métier modulaire de Tchoply déployée en instance dédiée (/api/v1). Contrats OpenAPI faisant autorité pour le back-office Web et la PWA terrain.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "tchoply_session"
+      }
+    },
+    "schemas": {
+      "UploadMediaMetadataDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "product",
+              "whatsapp",
+              "delivery_proof",
+              "expense",
+              "import_file",
+              "export_file"
+            ]
+          },
+          "ownerEntityType": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "ownerEntityId": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "category"
+        ]
+      },
+      "MediaAssetResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originalFilename": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "product",
+              "whatsapp",
+              "delivery_proof",
+              "expense",
+              "import_file",
+              "export_file"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "originalFilename",
+          "mimeType",
+          "sizeBytes",
+          "sha256",
+          "category",
+          "status",
+          "createdAt"
+        ]
+      },
+      "ErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Code métier ou technique stable exploitable par les clients.",
+            "example": "VALIDATION_ERROR"
+          },
+          "message": {
+            "type": "string",
+            "description": "Message compréhensible sans exposition de secret ni trace interne.",
+            "example": "Les paramètres transmis sont invalides."
+          },
+          "correlationId": {
+            "type": "string",
+            "description": "Identifiant de corrélation de la requête pour le diagnostic.",
+            "example": "c57f7bc0-0e61-4d4a-94dc-52f8c74a4f38"
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "Horodatage UTC ISO-8601.",
+            "example": "2026-12-26T18:00:00.000Z"
+          },
+          "details": {
+            "type": "object",
+            "description": "Détails structurés non sensibles (ex. champs invalides).",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "correlationId",
+          "timestamp"
+        ]
+      },
+      "SignedMediaUrlResponseDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "description": "URL temporaire signée à courte durée de validité."
+          },
+          "expiresInSeconds": {
+            "type": "number",
+            "description": "Durée de validité en secondes (<= 300 s)."
+          }
+        },
+        "required": [
+          "mediaId",
+          "url",
+          "expiresInSeconds"
+        ]
+      },
+      "LivenessResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "service": {
+            "type": "string",
+            "example": "tchoply-api"
+          },
+          "version": {
+            "type": "string",
+            "example": "0.1.0"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-12-26T18:00:00.000Z"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version",
+          "timestamp"
+        ]
+      },
+      "DependencyHealthDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "latencyMs": {
+            "type": "number",
+            "example": 4
+          },
+          "error": {
+            "type": "string",
+            "example": "ECONNREFUSED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ReadinessChecksDto": {
+        "type": "object",
+        "properties": {
+          "postgres": {
+            "$ref": "#/components/schemas/DependencyHealthDto"
+          },
+          "redis": {
+            "$ref": "#/components/schemas/DependencyHealthDto"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/DependencyHealthDto"
+          }
+        },
+        "required": [
+          "postgres",
+          "redis",
+          "storage"
+        ]
+      },
+      "ReadinessResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "degraded"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-12-26T18:00:00.000Z"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/ReadinessChecksDto"
+          }
+        },
+        "required": [
+          "status",
+          "timestamp",
+          "checks"
+        ]
+      }
+    }
+  }
+}
