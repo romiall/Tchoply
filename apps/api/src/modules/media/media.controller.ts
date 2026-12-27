@@ -7,7 +7,6 @@ import {
   ParseUUIDPipe,
   Post,
   Req,
-  UnauthorizedException,
   UploadedFile,
   UseInterceptors
 } from '@nestjs/common';
@@ -18,8 +17,9 @@ import {
   ApiResponse,
   ApiTags
 } from '@nestjs/swagger';
-import type { RequestWithCorrelation } from '../../common/observability/correlation-id.middleware';
 import { ErrorResponseDto } from '../../common/observability/error-response.dto';
+import { CurrentActor, RequirePermissions } from '../auth/auth.decorators';
+import type { AuthenticatedActor, RequestWithActor } from '../auth/auth.types';
 import {
   MediaAssetResponseDto,
   MediaCategoryDto,
@@ -28,17 +28,8 @@ import {
 } from './media.dto';
 import { MediaService } from './media.service';
 
-interface RequestWithActor extends RequestWithCorrelation {
-  actor?: {
-    userId: string;
-    permissions: string[];
-  };
-}
-
 /**
- * Contrôleur médias privés (US-01.03, Doc 08 §4.4).
- * Fail-closed par défaut : en attendant le module d'authentification/RBAC (EP-02),
- * toute requête non authentifiée est refusée afin qu'aucun média privé ne soit exposé publiquement.
+ * Contrôleur médias privés protégé par AuthGuard + PermissionGuard (US-01.03 / EP-02).
  */
 @ApiTags('media')
 @Controller('media')
@@ -46,6 +37,7 @@ export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
 
   @Post('upload')
+  @RequirePermissions('media:upload:all')
   @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Téléverser un média privé validé (MIME, taille, octets magiques)' })
@@ -55,14 +47,9 @@ export class MediaController {
   async upload(
     @UploadedFile() file: Express.Multer.File | undefined,
     @Body() metadata: UploadMediaMetadataDto,
+    @CurrentActor() actor: AuthenticatedActor,
     @Req() req: RequestWithActor
   ): Promise<MediaAssetResponseDto> {
-    if (!req.actor) {
-      throw new UnauthorizedException({
-        code: 'AUTHENTICATION_REQUIRED',
-        message: 'Une session authentifiée est requise pour téléverser un média.'
-      });
-    }
     if (!file) {
       throw new BadRequestException({
         code: 'MEDIA_FILE_REQUIRED',
@@ -79,7 +66,7 @@ export class MediaController {
       },
       ownerEntityType: metadata.ownerEntityType,
       ownerEntityId: metadata.ownerEntityId,
-      uploadedById: req.actor.userId,
+      uploadedById: actor.userId,
       correlationId: req.correlationId ?? 'unknown'
     });
 
@@ -96,6 +83,7 @@ export class MediaController {
   }
 
   @Get(':id/signed-url')
+  @RequirePermissions('media:view:all')
   @ApiOperation({ summary: 'Obtenir une URL temporaire signée pour un média privé autorisé' })
   @ApiResponse({ status: 200, type: SignedMediaUrlResponseDto })
   @ApiResponse({ status: 401, type: ErrorResponseDto })
@@ -103,18 +91,11 @@ export class MediaController {
   @ApiResponse({ status: 404, type: ErrorResponseDto })
   async getSignedUrl(
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Req() req: RequestWithActor
+    @CurrentActor() actor: AuthenticatedActor
   ): Promise<SignedMediaUrlResponseDto> {
-    if (!req.actor) {
-      throw new UnauthorizedException({
-        code: 'AUTHENTICATION_REQUIRED',
-        message: 'Une session authentifiée est requise pour consulter un média privé.'
-      });
-    }
-
-    const permissions = new Set(req.actor.permissions);
+    const permissions = new Set(actor.permissions);
     return this.mediaService.getSignedUrlForAsset(id, {
-      actorId: req.actor.userId,
+      actorId: actor.userId,
       hasPermission: (category) =>
         permissions.has('media:view:all') || permissions.has(`media:view:${category}`)
     });

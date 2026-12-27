@@ -1,6 +1,8 @@
 import '@tchoply/ui/tokens.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { parseWebConfig } from '@tchoply/config';
+import { SessionProvider } from '@/lib/session-provider';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -16,9 +18,19 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const webConfig = parseWebConfig({
+    NODE_ENV: process.env.NODE_ENV,
+    NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
+    NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME
+  });
+
   return (
     <html lang="fr">
-      <body>{children}</body>
+      <body>
+        <SessionProvider apiBaseUrl={webConfig.NEXT_PUBLIC_API_BASE_URL}>
+          {children}
+        </SessionProvider>
+      </body>
     </html>
   );
 }

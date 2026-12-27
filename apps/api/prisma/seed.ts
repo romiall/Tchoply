@@ -1,0 +1,256 @@
+import { randomBytes, scryptSync } from 'node:crypto';
+import { PrismaClient } from '@prisma/client';
+import { PERMISSION_CATALOG, STANDARD_ROLE_PRESETS } from '../src/modules/auth/rbac-preset';
+
+function hashPasswordSync(plain: string): string {
+  const salt = randomBytes(16).toString('hex');
+  const derived = scryptSync(plain, salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
+  return `scrypt$16384$8$1$${salt}$${derived}`;
+}
+
+async function seed(): Promise<void> {
+  const prisma = new PrismaClient();
+
+  try {
+    // 1. Permissions granulaires
+    const permissionByCode = new Map<string, string>();
+    for (const perm of PERMISSION_CATALOG) {
+      const record = await prisma.permission.upsert({
+        where: { code: perm.code },
+        create: {
+          code: perm.code,
+          module: perm.module,
+          action: perm.action,
+          scope: perm.scope,
+          description: perm.description
+        },
+        update: {
+          module: perm.module,
+          action: perm.action,
+          scope: perm.scope,
+          description: perm.description
+        }
+      });
+      permissionByCode.set(perm.code, record.id);
+    }
+
+    // 2. 8 rôles standards modifiables (DEC-001 / DEC-002)
+    const roleByCode = new Map<string, string>();
+    for (const preset of STANDARD_ROLE_PRESETS) {
+      const role = await prisma.role.upsert({
+        where: { code: preset.code },
+        create: {
+          code: preset.code,
+          label: preset.label,
+          description: preset.description,
+          isSystem: true,
+          status: 'active'
+        },
+        update: {
+          label: preset.label,
+          description: preset.description
+        }
+      });
+      roleByCode.set(preset.code, role.id);
+
+      for (const permCode of preset.permissions) {
+        const permissionId = permissionByCode.get(permCode);
+        if (!permissionId) continue;
+        await prisma.rolePermission.upsert({
+          where: { roleId_permissionId: { roleId: role.id, permissionId } },
+          create: { roleId: role.id, permissionId },
+          update: {}
+        });
+      }
+    }
+
+    // 3. Profil entreprise générique (100 % neutre, configurable via Back-Office)
+    await prisma.companyProfile.upsert({
+      where: { singletonKey: 'default' },
+      create: {
+        singletonKey: 'default',
+        displayName: 'Tchoply',
+        brandAccentColor: '#1d4ed8',
+        countryCode: 'XX',
+        phoneDialCode: '+000',
+        currencyCode: 'XXX',
+        currencyExponent: 0,
+        currencySymbol: '¤',
+        timezone: 'UTC',
+        locale: 'fr'
+      },
+      update: {}
+    });
+
+    // 4. Activation des modules (V1 Core actifs, V1 Extended désactivés par défaut)
+    const modules: Array<{
+      code: string;
+      label: string;
+      tier: 'v1_core' | 'v1_extended';
+      enabled: boolean;
+      isMandatory: boolean;
+    }> = [
+      { code: 'M01', label: 'Identité et accès', tier: 'v1_core', enabled: true, isMandatory: true },
+      { code: 'M02', label: 'Configuration d’instance', tier: 'v1_core', enabled: true, isMandatory: true },
+      { code: 'M03', label: 'CRM et contacts', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M04', label: 'Catalogue produits', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M05', label: 'Stocks et inventaires', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M06', label: 'Commandes', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M07', label: 'Conversations', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M08', label: 'WhatsApp Cloud API', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M09', label: 'Assistant IA', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M10', label: 'Automatisations essentielles', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M11', label: 'Livraisons et PWA', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M12', label: 'Finances opérationnelles', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M13', label: 'Reporting essentiel', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M14', label: 'Imports et portabilité', tier: 'v1_core', enabled: true, isMandatory: false },
+      { code: 'M15', label: 'Audit et opérations', tier: 'v1_core', enabled: true, isMandatory: true },
+      { code: 'M10_CAMPAIGNS', label: 'Campagnes ciblées (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false },
+      { code: 'M12_EXPENSES', label: 'Dépenses et marges (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false },
+      { code: 'M13_EXPORTS_ADV', label: 'Exports Excel/PDF (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false }
+    ];
+
+    for (const mod of modules) {
+      await prisma.moduleActivation.upsert({
+        where: { moduleCode: mod.code },
+        create: {
+          moduleCode: mod.code,
+          label: mod.label,
+          tier: mod.tier,
+          enabled: mod.enabled,
+          isMandatory: mod.isMandatory,
+          origin: 'default_core'
+        },
+        update: {}
+      });
+    }
+
+    // 5. Règles de numérotation atomiques génériques
+    const numberingDefaults = [
+      { documentType: 'sales_order', prefix: 'ORD', padLength: 6 },
+      { documentType: 'order_return', prefix: 'RET', padLength: 6 },
+      { documentType: 'quote', prefix: 'QUO', padLength: 6 },
+      { documentType: 'inventory_count', prefix: 'INV', padLength: 5 }
+    ];
+    for (const rule of numberingDefaults) {
+      await prisma.numberingRule.upsert({
+        where: { documentType: rule.documentType },
+        create: {
+          documentType: rule.documentType,
+          prefix: rule.prefix,
+          periodFormat: 'YYYY',
+          nextNumber: 1,
+          padLength: rule.padLength
+        },
+        update: {}
+      });
+    }
+
+    // 6. Emplacement de stock par défaut (DEC-003)
+    await prisma.stockLocation.upsert({
+      where: { code: 'MAIN' },
+      create: {
+        code: 'MAIN',
+        label: 'Stock principal',
+        locationType: 'warehouse',
+        isDefault: true,
+        status: 'active'
+      },
+      update: {}
+    });
+
+    // 7. 8 statuts canoniques de livraison (Workflows v0.3 §5.2)
+    const deliveryStatuses = [
+      { code: 'planned', label: 'Planifiée', sortOrder: 1, isTerminal: false, allowedNextCodes: ['assigned', 'cancelled'] },
+      { code: 'assigned', label: 'Affectée', sortOrder: 2, isTerminal: false, allowedNextCodes: ['in_transit', 'rescheduled', 'cancelled'] },
+      { code: 'in_transit', label: 'En tournée', sortOrder: 3, isTerminal: false, allowedNextCodes: ['arrived', 'failed', 'rescheduled'] },
+      { code: 'arrived', label: 'Arrivé sur place', sortOrder: 4, isTerminal: false, allowedNextCodes: ['delivered', 'failed', 'rescheduled'] },
+      { code: 'delivered', label: 'Livrée', sortOrder: 5, isTerminal: true, allowedNextCodes: [] },
+      { code: 'failed', label: 'Échec livraison', sortOrder: 6, isTerminal: false, allowedNextCodes: ['assigned', 'rescheduled', 'cancelled'] },
+      { code: 'rescheduled', label: 'Reportée', sortOrder: 7, isTerminal: false, allowedNextCodes: ['assigned', 'cancelled'] },
+      { code: 'cancelled', label: 'Annulée', sortOrder: 8, isTerminal: true, allowedNextCodes: [] }
+    ];
+    for (const st of deliveryStatuses) {
+      await prisma.deliveryStatusDefinition.upsert({
+        where: { code: st.code },
+        create: st,
+        update: {}
+      });
+    }
+
+    // 8. Étapes de pipeline par défaut (PRD §5.2)
+    const stages: Array<{ code: string; label: string; sortOrder: number; outcomeCategory: 'open' | 'won' | 'lost' }> = [
+      { code: 'new', label: 'Nouveau', sortOrder: 1, outcomeCategory: 'open' },
+      { code: 'to_qualify', label: 'À qualifier', sortOrder: 2, outcomeCategory: 'open' },
+      { code: 'qualified', label: 'Qualifié', sortOrder: 3, outcomeCategory: 'open' },
+      { code: 'negotiation', label: 'En négociation', sortOrder: 4, outcomeCategory: 'open' },
+      { code: 'follow_up', label: 'À relancer', sortOrder: 5, outcomeCategory: 'open' },
+      { code: 'won', label: 'Gagné', sortOrder: 6, outcomeCategory: 'won' },
+      { code: 'lost', label: 'Perdu', sortOrder: 7, outcomeCategory: 'lost' }
+    ];
+    for (const stage of stages) {
+      await prisma.pipelineStage.upsert({
+        where: { code: stage.code },
+        create: { ...stage, status: 'active' },
+        update: {}
+      });
+    }
+
+    // 9. Modes de paiement génériques initiaux
+    const methods: Array<{
+      code: string;
+      label: string;
+      methodType: 'cash' | 'mobile_transfer' | 'bank_transfer';
+      sortOrder: number;
+    }> = [
+      { code: 'cash', label: 'Espèces', methodType: 'cash', sortOrder: 1 },
+      { code: 'mobile_transfer', label: 'Transfert mobile', methodType: 'mobile_transfer', sortOrder: 2 },
+      { code: 'bank_transfer', label: 'Virement bancaire', methodType: 'bank_transfer', sortOrder: 3 }
+    ];
+    for (const m of methods) {
+      await prisma.paymentMethod.upsert({
+        where: { code: m.code },
+        create: { ...m, requiresVerification: true, status: 'active' },
+        update: {}
+      });
+    }
+
+    // 10. Politique hors-stock désactivée par défaut (FR-STK-012)
+    await prisma.instanceSetting.upsert({
+      where: { key: 'stocks.allow_backorder_override' },
+      create: { key: 'stocks.allow_backorder_override', value: false, version: 1 },
+      update: {}
+    });
+
+    // 11. Compte administrateur initial optionnel depuis variables d'environnement
+    const adminEmail = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
+    const adminPassword = process.env.BOOTSTRAP_ADMIN_PASSWORD;
+    if (adminEmail && adminPassword && adminPassword.length >= 12) {
+      const adminRoleId = roleByCode.get('admin');
+      const user = await prisma.user.upsert({
+        where: { email: adminEmail },
+        create: {
+          email: adminEmail,
+          fullName: process.env.BOOTSTRAP_ADMIN_NAME ?? 'Administrateur',
+          passwordHash: hashPasswordSync(adminPassword),
+          status: 'active'
+        },
+        update: {}
+      });
+      if (adminRoleId) {
+        await prisma.userRole.upsert({
+          where: { userId_roleId: { userId: user.id, roleId: adminRoleId } },
+          create: { userId: user.id, roleId: adminRoleId },
+          update: {}
+        });
+      }
+    }
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+seed().catch((err: unknown) => {
+  console.error('Échec seed Tchoply :', err);
+  process.exit(1);
+});

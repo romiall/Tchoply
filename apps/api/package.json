@@ -12,6 +12,7 @@
     "prisma:validate": "prisma validate --schema=prisma/schema.prisma",
     "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
     "prisma:migrate:deploy": "prisma migrate deploy --schema=prisma/schema.prisma",
+    "prisma:seed": "tsx prisma/seed.ts",
     "openapi:export": "tsc -p tsconfig.json && node dist/generate-openapi.js"
   },
   "dependencies": {

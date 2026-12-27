@@ -1,3 +1,11 @@
+export { AppShell, type AppShellProps, type NavItem } from './components/AppShell';
+export { ConfirmDialog, type ConfirmDialogProps } from './components/ConfirmDialog';
+export { DataTable, type DataTableColumn, type DataTableProps } from './components/DataTable';
+export { EmptyState, type EmptyStateProps } from './components/EmptyState';
+export { FilterBar, type FilterBarProps } from './components/FilterBar';
 export { InlineAlert, type InlineAlertProps } from './components/InlineAlert';
+export { PageHeader, type PageHeaderProps } from './components/PageHeader';
+export { PermissionGate, type PermissionGateProps } from './components/PermissionGate';
+export { ReasonField, type ReasonFieldProps } from './components/ReasonField';
 export { StatusBadge, type StatusBadgeProps, type StatusTone } from './components/StatusBadge';
 export { SurfaceCard, type SurfaceCardProps } from './components/SurfaceCard';

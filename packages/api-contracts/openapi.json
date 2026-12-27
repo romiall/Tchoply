@@ -1,6 +1,587 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ouvrir une session PostgreSQL authentifiée (cookie HttpOnly)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Révoquer la session courante et effacer le cookie",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActorProfileDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Consulter l’utilisateur courant, ses rôles et ses permissions",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/csrf": {
+      "get": {
+        "operationId": "AuthController_getCsrfToken",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsrfTokenResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Obtenir un jeton CSRF frais rattaché à la session courante",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/sessions/revoke": {
+      "post": {
+        "operationId": "AuthController_revokeSessions",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeUserSessionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Révoquer immédiatement toutes les sessions actives d’un utilisateur",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "operationId": "AdminController_listUsers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les utilisateurs de l’instance et leurs rôles",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "AdminController_createUser",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un compte utilisateur et affecter ses rôles",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}": {
+      "patch": {
+        "operationId": "AdminController_updateUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Modifier un utilisateur, ses rôles ou le désactiver (révocation immédiate)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/roles": {
+      "get": {
+        "operationId": "AdminController_listRoles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les rôles configurés et le catalogue de permissions",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "AdminController_createRole",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un nouveau rôle configurable",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/roles/{id}/permissions": {
+      "patch": {
+        "operationId": "AdminController_updateRolePermissions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRolePermissionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mettre à jour dynamiquement les permissions d’un rôle",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "operationId": "AdminController_listAudit",
+        "parameters": [
+          {
+            "name": "entityType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter le journal d’audit filtré selon les permissions",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/settings/bootstrap": {
+      "get": {
+        "operationId": "SettingsController_getBootstrap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lire l’identité visuelle minimale et les modules activés de l’instance",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/profile": {
+      "get": {
+        "operationId": "SettingsController_getProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter le profil entreprise complet de l’instance",
+        "tags": [
+          "settings"
+        ]
+      },
+      "patch": {
+        "operationId": "SettingsController_updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCompanyProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mettre à jour le profil entreprise (nom, devise, fuseau, accent)",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/modules": {
+      "get": {
+        "operationId": "SettingsController_listModules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister l’état d’activation de chaque module de l’instance",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/modules/{moduleCode}": {
+      "patch": {
+        "operationId": "SettingsController_toggleModule",
+        "parameters": [
+          {
+            "name": "moduleCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleModuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Activer ou désactiver un module non obligatoire sans supprimer les données",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/delivery-zones": {
+      "get": {
+        "operationId": "SettingsController_listDeliveryZones",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les zones et frais de livraison configurés",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "operationId": "SettingsController_upsertDeliveryZone",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertDeliveryZoneDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Créer ou mettre à jour une zone de livraison",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/payment-methods": {
+      "get": {
+        "operationId": "SettingsController_listPaymentMethods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les modes de paiement configurés",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "operationId": "SettingsController_upsertPaymentMethod",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertPaymentMethodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Créer ou mettre à jour un mode de paiement",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/numbering-rules": {
+      "get": {
+        "operationId": "SettingsController_listNumberingRules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter les règles de numérotation atomiques",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/numbering-rules/{documentType}": {
+      "patch": {
+        "operationId": "SettingsController_updateNumberingRule",
+        "parameters": [
+          {
+            "name": "documentType",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNumberingRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Configurer le préfixe et le format d’une séquence documentaire",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/values/{key}": {
+      "put": {
+        "operationId": "SettingsController_upsertSettingValue",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertSettingValueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Enregistrer un paramètre métier non secret",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/v1/media/upload": {
       "post": {
         "operationId": "MediaController_upload",
@@ -167,6 +748,646 @@
           "health"
         ]
       }
+    },
+    "/api/v1/catalog/categories": {
+      "get": {
+        "operationId": "CatalogController_listCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les catégories du catalogue",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogController_createCategory",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer une catégorie produit",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/products": {
+      "get": {
+        "operationId": "CatalogController_listProducts",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "active",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Rechercher les produits, variantes, tarifs autorisés et disponibilité indicative",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogController_createProduct",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un produit et sa variante par défaut stockable",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/products/{id}": {
+      "patch": {
+        "operationId": "CatalogController_updateProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Modifier les informations d’un produit",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/products/{id}/archive": {
+      "post": {
+        "operationId": "CatalogController_archiveProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Archiver un produit sans suppression physique",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/products/{id}/variants": {
+      "post": {
+        "operationId": "CatalogController_addVariant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVariantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Ajouter une variante stockable avec SKU unique",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/variants/{variantId}/prices": {
+      "post": {
+        "operationId": "CatalogController_addVariantPrice",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVariantPriceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Ajouter un tarif versionné (vente, promo ou coût) sans chevauchement",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/variants/{variantId}/effective-price": {
+      "get": {
+        "operationId": "CatalogController_getEffectivePrice",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Résoudre le tarif serveur applicable à l’instant UTC courant",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/stocks/locations": {
+      "get": {
+        "operationId": "StocksController_listLocations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les emplacements de stock de l’instance",
+        "tags": [
+          "stocks"
+        ]
+      },
+      "post": {
+        "operationId": "StocksController_createLocation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStockLocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un emplacement de stock simple",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/balances": {
+      "get": {
+        "operationId": "StocksController_listBalances",
+        "parameters": [
+          {
+            "name": "locationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter les quantités physique, réservée et disponible",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/movements": {
+      "get": {
+        "operationId": "StocksController_listMovements",
+        "parameters": [
+          {
+            "name": "locationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter le journal append-only des mouvements de stock",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/alerts": {
+      "get": {
+        "operationId": "StocksController_listAlerts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les variantes ayant atteint leur seuil minimal de stock",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/reconcile": {
+      "get": {
+        "operationId": "StocksController_reconcile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Vérifier la concordance exacte entre stock_movement et stock_balance",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/entries": {
+      "post": {
+        "operationId": "StocksController_recordEntry",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordStockMovementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Enregistrer une entrée de stock tracée",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/exits": {
+      "post": {
+        "operationId": "StocksController_recordExit",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordStockMovementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Enregistrer une sortie de stock motivée",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/losses": {
+      "post": {
+        "operationId": "StocksController_recordLoss",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordStockMovementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Déclarer une perte de stock avec motif obligatoire",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/adjustments": {
+      "post": {
+        "operationId": "StocksController_recordAdjustment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordStockAdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Enregistrer un ajustement de stock approuvé avec motif",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/inventories": {
+      "get": {
+        "operationId": "StocksController_listInventories",
+        "parameters": [
+          {
+            "name": "locationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les inventaires",
+        "tags": [
+          "stocks"
+        ]
+      },
+      "post": {
+        "operationId": "StocksController_createInventory",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInventoryCountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un brouillon d’inventaire sans modifier stock_balance",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/inventories/{id}/submit": {
+      "post": {
+        "operationId": "StocksController_submitInventory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Soumettre un inventaire pour approbation",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/inventories/{id}/approve": {
+      "post": {
+        "operationId": "StocksController_approveInventory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Approuver un inventaire et générer atomiquement les ajustements",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/inventories/{id}/reject": {
+      "post": {
+        "operationId": "StocksController_rejectInventory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectInventoryCountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Rejeter un inventaire soumis avec motif obligatoire",
+        "tags": [
+          "stocks"
+        ]
+      }
     }
   },
   "info": {
@@ -186,6 +1407,433 @@
       }
     },
     "schemas": {
+      "LoginRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "admin@exemple-entreprise.invalid"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8
+          },
+          "deviceContext": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "ActorProfileDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roleCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "userId",
+          "email",
+          "fullName",
+          "sessionId",
+          "roleCodes",
+          "permissions"
+        ]
+      },
+      "LoginResponseDto": {
+        "type": "object",
+        "properties": {
+          "actor": {
+            "$ref": "#/components/schemas/ActorProfileDto"
+          },
+          "csrfToken": {
+            "type": "string",
+            "description": "Jeton CSRF à transmettre dans l’en-tête X-CSRF-Token sur les mutations."
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor",
+          "csrfToken",
+          "expiresAt"
+        ]
+      },
+      "ErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Code métier ou technique stable exploitable par les clients.",
+            "example": "VALIDATION_ERROR"
+          },
+          "message": {
+            "type": "string",
+            "description": "Message compréhensible sans exposition de secret ni trace interne.",
+            "example": "Les paramètres transmis sont invalides."
+          },
+          "correlationId": {
+            "type": "string",
+            "description": "Identifiant de corrélation de la requête pour le diagnostic.",
+            "example": "c57f7bc0-0e61-4d4a-94dc-52f8c74a4f38"
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "Horodatage UTC ISO-8601.",
+            "example": "2026-12-26T18:00:00.000Z"
+          },
+          "details": {
+            "type": "object",
+            "description": "Détails structurés non sensibles (ex. champs invalides).",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "correlationId",
+          "timestamp"
+        ]
+      },
+      "CsrfTokenResponseDto": {
+        "type": "object",
+        "properties": {
+          "csrfToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "csrfToken"
+        ]
+      },
+      "RevokeUserSessionsDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "userId",
+          "reason"
+        ]
+      },
+      "CreateUserDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "password": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128
+          },
+          "roleCodes": {
+            "description": "Codes de rôles à affecter",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "email",
+          "fullName",
+          "password",
+          "roleCodes"
+        ]
+      },
+      "UpdateUserDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "roleCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 255
+          }
+        }
+      },
+      "CreateRoleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64
+          },
+          "label": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "permissionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "permissionCodes"
+        ]
+      },
+      "UpdateRolePermissionsDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "permissionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "permissionCodes"
+        ]
+      },
+      "UpdateCompanyProfileDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "legalName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "brandAccentColor": {
+            "type": "string",
+            "example": "#1d4ed8"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "countryCode": {
+            "type": "string",
+            "example": "XX"
+          },
+          "phoneDialCode": {
+            "type": "string",
+            "example": "+000"
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "USD"
+          },
+          "currencyExponent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "currencySymbol": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 16
+          }
+        }
+      },
+      "ToggleModuleDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "UpsertDeliveryZoneDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "defaultFeeMinor": {
+            "type": "number",
+            "minimum": 0
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "USD"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "defaultFeeMinor",
+          "currencyCode"
+        ]
+      },
+      "UpsertPaymentMethodDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "methodType": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "mobile_transfer",
+              "bank_transfer",
+              "card",
+              "other"
+            ]
+          },
+          "requiresVerification": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "methodType"
+        ]
+      },
+      "UpdateNumberingRuleDto": {
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "type": "string",
+            "maxLength": 24
+          },
+          "periodFormat": {
+            "type": "string",
+            "enum": [
+              "none",
+              "YYYY",
+              "YYYYMM"
+            ]
+          },
+          "padLength": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "prefix",
+          "periodFormat",
+          "padLength"
+        ]
+      },
+      "UpsertSettingValueDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "object",
+            "description": "Valeur JSON typée non secrète"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
       "UploadMediaMetadataDto": {
         "type": "object",
         "properties": {
@@ -259,42 +1907,6 @@
           "category",
           "status",
           "createdAt"
-        ]
-      },
-      "ErrorResponseDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "description": "Code métier ou technique stable exploitable par les clients.",
-            "example": "VALIDATION_ERROR"
-          },
-          "message": {
-            "type": "string",
-            "description": "Message compréhensible sans exposition de secret ni trace interne.",
-            "example": "Les paramètres transmis sont invalides."
-          },
-          "correlationId": {
-            "type": "string",
-            "description": "Identifiant de corrélation de la requête pour le diagnostic.",
-            "example": "c57f7bc0-0e61-4d4a-94dc-52f8c74a4f38"
-          },
-          "timestamp": {
-            "type": "string",
-            "description": "Horodatage UTC ISO-8601.",
-            "example": "2026-12-26T18:00:00.000Z"
-          },
-          "details": {
-            "type": "object",
-            "description": "Détails structurés non sensibles (ex. champs invalides).",
-            "additionalProperties": true
-          }
-        },
-        "required": [
-          "code",
-          "message",
-          "correlationId",
-          "timestamp"
         ]
       },
       "SignedMediaUrlResponseDto": {
@@ -410,6 +2022,321 @@
           "status",
           "timestamp",
           "checks"
+        ]
+      },
+      "CreateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sortOrder": {
+            "type": "number",
+            "default": 0
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "CreateProductDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attributes": {
+            "type": "object",
+            "description": "Attributs configurables JSONB (1 niveau — DEC-016)"
+          },
+          "defaultSku": {
+            "type": "string",
+            "description": "SKU de la variante par défaut (sinon = reference)"
+          },
+          "unitCode": {
+            "type": "string",
+            "default": "unit"
+          },
+          "isIndivisible": {
+            "type": "boolean",
+            "default": true
+          },
+          "lowStockThreshold": {
+            "type": "number",
+            "description": "Seuil minimal d’alerte stock"
+          }
+        },
+        "required": [
+          "reference",
+          "name"
+        ]
+      },
+      "UpdateProductDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attributes": {
+            "type": "object"
+          }
+        }
+      },
+      "CreateVariantDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "unitCode": {
+            "type": "string",
+            "default": "unit"
+          },
+          "isIndivisible": {
+            "type": "boolean",
+            "default": true
+          },
+          "attributes": {
+            "type": "object"
+          },
+          "lowStockThreshold": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sku",
+          "label"
+        ]
+      },
+      "CreateVariantPriceDto": {
+        "type": "object",
+        "properties": {
+          "priceType": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "promo",
+              "cost"
+            ]
+          },
+          "amountMinor": {
+            "type": "number",
+            "description": "Montant entier en unités mineures (>= 0)"
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "USD"
+          },
+          "currencyExponent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4,
+            "default": 0
+          },
+          "validFrom": {
+            "type": "string",
+            "description": "Début de validité UTC ISO-8601 (défaut maintenant)"
+          },
+          "validTo": {
+            "type": "string",
+            "description": "Fin de validité UTC ISO-8601 (obligatoire ou optionnelle)"
+          }
+        },
+        "required": [
+          "priceType",
+          "amountMinor",
+          "currencyCode"
+        ]
+      },
+      "CreateStockLocationDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "locationType": {
+            "type": "string",
+            "enum": [
+              "warehouse",
+              "store",
+              "vehicle",
+              "other"
+            ],
+            "default": "warehouse"
+          },
+          "deliveryZoneId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ]
+      },
+      "RecordStockMovementDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Quantité strictement positive"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "sourceId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 160
+          }
+        },
+        "required": [
+          "variantId",
+          "locationId",
+          "quantity",
+          "reason"
+        ]
+      },
+      "RecordStockAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deltaPhysical": {
+            "type": "number",
+            "description": "Variation physique positive ou négative (non nulle)"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 160
+          }
+        },
+        "required": [
+          "variantId",
+          "locationId",
+          "deltaPhysical",
+          "reason"
+        ]
+      },
+      "InventoryLineInputDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "countedQty": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "variantId",
+          "countedQty"
+        ]
+      },
+      "CreateInventoryCountDto": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InventoryLineInputDto"
+            }
+          }
+        },
+        "required": [
+          "locationId",
+          "lines"
+        ]
+      },
+      "RejectInventoryCountDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
         ]
       }
     }

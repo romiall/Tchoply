@@ -6,8 +6,12 @@ import { CorrelationIdMiddleware } from './common/observability/correlation-id.m
 import { ObservabilityModule } from './common/observability/observability.module';
 import { OutboxModule } from './common/outbox/outbox.module';
 import { PrismaModule } from './common/prisma/prisma.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { CatalogModule } from './modules/catalog/catalog.module';
 import { HealthModule } from './modules/health/health.module';
 import { MediaModule } from './modules/media/media.module';
+import { SettingsModule } from './modules/settings/settings.module';
+import { StocksModule } from './modules/stocks/stocks.module';
 
 @Module({
   imports: [
@@ -17,8 +21,12 @@ import { MediaModule } from './modules/media/media.module';
     OutboxModule,
     IdempotencyModule,
     AuditModule,
+    AuthModule,
+    SettingsModule,
     MediaModule,
-    HealthModule
+    HealthModule,
+    CatalogModule,
+    StocksModule
   ]
 })
 export class AppModule implements NestModule {
