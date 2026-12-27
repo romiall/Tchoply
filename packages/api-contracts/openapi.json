@@ -2670,7 +2670,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/ai/configurations": {
+    "/api/v1/ai/configurations": {
       "get": {
         "operationId": "AiAdminController_listConfigurations",
         "parameters": [],
@@ -2708,7 +2708,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/ai/prompts": {
+    "/api/v1/ai/prompts": {
       "get": {
         "operationId": "AiAdminController_listPromptProfiles",
         "parameters": [],
@@ -2746,7 +2746,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/ai/usage": {
+    "/api/v1/ai/usage": {
       "get": {
         "operationId": "AiAdminController_getUsageSummary",
         "parameters": [],
@@ -2761,7 +2761,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/ai/interactions": {
+    "/api/v1/ai/interactions": {
       "get": {
         "operationId": "AiAdminController_listInteractions",
         "parameters": [
@@ -2785,7 +2785,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/ai/conversations/{id}/process": {
+    "/api/v1/ai/conversations/{id}/process": {
       "post": {
         "operationId": "AiAdminController_processConversation",
         "parameters": [
@@ -2819,7 +2819,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/automations": {
+    "/api/v1/automations": {
       "get": {
         "operationId": "AutomationsController_listDefinitions",
         "parameters": [],
@@ -2857,7 +2857,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/automations/{id}/status": {
+    "/api/v1/automations/{id}/status": {
       "patch": {
         "operationId": "AutomationsController_updateStatus",
         "parameters": [
@@ -2891,7 +2891,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/automations/executions": {
+    "/api/v1/automations/executions": {
       "get": {
         "operationId": "AutomationsController_listExecutions",
         "parameters": [
@@ -2931,7 +2931,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/automations/follow-ups/schedule": {
+    "/api/v1/automations/follow-ups/schedule": {
       "post": {
         "operationId": "AutomationsController_scheduleFollowUp",
         "parameters": [],
@@ -2956,7 +2956,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/automations/executions/{id}/run": {
+    "/api/v1/automations/executions/{id}/run": {
       "post": {
         "operationId": "AutomationsController_executeScheduled",
         "parameters": [
@@ -2980,7 +2980,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/deliveries/missions": {
+    "/api/v1/deliveries/missions": {
       "get": {
         "operationId": "DeliveriesController_listMissions",
         "parameters": [],
@@ -3018,7 +3018,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/deliveries/missions/{id}": {
+    "/api/v1/deliveries/missions/{id}": {
       "get": {
         "operationId": "DeliveriesController_getMission",
         "parameters": [
@@ -3042,7 +3042,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/deliveries/missions/{id}/assign": {
+    "/api/v1/deliveries/missions/{id}/assign": {
       "post": {
         "operationId": "DeliveriesController_assignMission",
         "parameters": [
@@ -3076,7 +3076,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/deliveries/missions/{id}/transition": {
+    "/api/v1/deliveries/missions/{id}/transition": {
       "post": {
         "operationId": "DeliveriesController_transitionMission",
         "parameters": [
@@ -3110,7 +3110,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/deliveries/sync": {
+    "/api/v1/deliveries/sync": {
       "post": {
         "operationId": "DeliveriesController_syncOfflineBatch",
         "parameters": [],
@@ -3135,7 +3135,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/deliveries/conflicts": {
+    "/api/v1/deliveries/conflicts": {
       "get": {
         "operationId": "DeliveriesController_listConflicts",
         "parameters": [
@@ -3159,7 +3159,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/deliveries/conflicts/{id}/resolve": {
+    "/api/v1/deliveries/conflicts/{id}/resolve": {
       "post": {
         "operationId": "DeliveriesController_resolveConflict",
         "parameters": [
@@ -3193,7 +3193,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/payments": {
+    "/api/v1/payments": {
       "get": {
         "operationId": "FinancesController_listPayments",
         "parameters": [],
@@ -3231,7 +3231,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/payments/orders/{orderId}/summary": {
+    "/api/v1/payments/orders/{orderId}/summary": {
       "get": {
         "operationId": "FinancesController_getOrderSummary",
         "parameters": [
@@ -3255,7 +3255,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/payments/{id}/review": {
+    "/api/v1/payments/{id}/review": {
       "post": {
         "operationId": "FinancesController_reviewPayment",
         "parameters": [
@@ -3289,7 +3289,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/payments/refunds": {
+    "/api/v1/payments/refunds": {
       "post": {
         "operationId": "FinancesController_createRefund",
         "parameters": [],
@@ -3314,7 +3314,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/payments/refunds/{id}/validate": {
+    "/api/v1/payments/refunds/{id}/validate": {
       "post": {
         "operationId": "FinancesController_validateRefund",
         "parameters": [
@@ -3338,7 +3338,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/cash/remittances/unremitted": {
+    "/api/v1/cash/remittances/unremitted": {
       "get": {
         "operationId": "FinancesController_listUnremitted",
         "parameters": [],
@@ -3353,7 +3353,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/cash/remittances": {
+    "/api/v1/cash/remittances": {
       "get": {
         "operationId": "FinancesController_listRemittances",
         "parameters": [],
@@ -3391,7 +3391,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/cash/remittances/{id}/validate": {
+    "/api/v1/cash/remittances/{id}/validate": {
       "post": {
         "operationId": "FinancesController_validateRemittance",
         "parameters": [
@@ -3425,7 +3425,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/cash/discrepancies": {
+    "/api/v1/cash/discrepancies": {
       "get": {
         "operationId": "FinancesController_listDiscrepancies",
         "parameters": [
@@ -3449,7 +3449,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/cash/discrepancies/{id}/resolve": {
+    "/api/v1/cash/discrepancies/{id}/resolve": {
       "post": {
         "operationId": "FinancesController_resolveDiscrepancy",
         "parameters": [
@@ -3483,7 +3483,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/reports/dashboard": {
+    "/api/v1/reports/dashboard": {
       "get": {
         "operationId": "ReportingController_getDashboard",
         "parameters": [],
@@ -3498,7 +3498,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/imports": {
+    "/api/v1/imports": {
       "get": {
         "operationId": "ImportsExportsController_listImports",
         "parameters": [],
@@ -3513,7 +3513,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/imports/{id}": {
+    "/api/v1/imports/{id}": {
       "get": {
         "operationId": "ImportsExportsController_getImportReport",
         "parameters": [
@@ -3537,7 +3537,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/imports/stage": {
+    "/api/v1/imports/stage": {
       "post": {
         "operationId": "ImportsExportsController_stageImport",
         "parameters": [],
@@ -3562,7 +3562,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/imports/{id}/execute": {
+    "/api/v1/imports/{id}/execute": {
       "post": {
         "operationId": "ImportsExportsController_executeImport",
         "parameters": [
@@ -3586,7 +3586,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/exports": {
+    "/api/v1/exports": {
       "get": {
         "operationId": "ImportsExportsController_listExports",
         "parameters": [],
@@ -3601,7 +3601,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/exports/portability": {
+    "/api/v1/exports/portability": {
       "post": {
         "operationId": "ImportsExportsController_createPortabilityExport",
         "parameters": [],
@@ -3626,7 +3626,7 @@
         ]
       }
     },
-    "/api/v1/api/v1/exports/{id}/download": {
+    "/api/v1/exports/{id}/download": {
       "get": {
         "operationId": "ImportsExportsController_downloadExport",
         "parameters": [

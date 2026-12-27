@@ -10,7 +10,7 @@ import {
 } from './ai.dto';
 
 @ApiTags('ai')
-@Controller('api/v1/ai')
+@Controller('ai')
 export class AiAdminController {
   constructor(private readonly aiGateway: AiGatewayService) {}
 

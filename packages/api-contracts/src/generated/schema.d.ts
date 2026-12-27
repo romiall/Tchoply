@@ -1363,7 +1363,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/ai/configurations": {
+    "/api/v1/ai/configurations": {
         parameters: {
             query?: never;
             header?: never;
@@ -1381,7 +1381,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/ai/prompts": {
+    "/api/v1/ai/prompts": {
         parameters: {
             query?: never;
             header?: never;
@@ -1399,7 +1399,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/ai/usage": {
+    "/api/v1/ai/usage": {
         parameters: {
             query?: never;
             header?: never;
@@ -1416,7 +1416,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/ai/interactions": {
+    "/api/v1/ai/interactions": {
         parameters: {
             query?: never;
             header?: never;
@@ -1433,7 +1433,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/ai/conversations/{id}/process": {
+    "/api/v1/ai/conversations/{id}/process": {
         parameters: {
             query?: never;
             header?: never;
@@ -1450,7 +1450,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/automations": {
+    "/api/v1/automations": {
         parameters: {
             query?: never;
             header?: never;
@@ -1468,7 +1468,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/automations/{id}/status": {
+    "/api/v1/automations/{id}/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -1485,7 +1485,7 @@ export interface paths {
         patch: operations["AutomationsController_updateStatus"];
         trace?: never;
     };
-    "/api/v1/api/v1/automations/executions": {
+    "/api/v1/automations/executions": {
         parameters: {
             query?: never;
             header?: never;
@@ -1502,7 +1502,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/automations/follow-ups/schedule": {
+    "/api/v1/automations/follow-ups/schedule": {
         parameters: {
             query?: never;
             header?: never;
@@ -1519,7 +1519,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/automations/executions/{id}/run": {
+    "/api/v1/automations/executions/{id}/run": {
         parameters: {
             query?: never;
             header?: never;
@@ -1536,7 +1536,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/deliveries/missions": {
+    "/api/v1/deliveries/missions": {
         parameters: {
             query?: never;
             header?: never;
@@ -1554,7 +1554,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/deliveries/missions/{id}": {
+    "/api/v1/deliveries/missions/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1571,7 +1571,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/deliveries/missions/{id}/assign": {
+    "/api/v1/deliveries/missions/{id}/assign": {
         parameters: {
             query?: never;
             header?: never;
@@ -1588,7 +1588,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/deliveries/missions/{id}/transition": {
+    "/api/v1/deliveries/missions/{id}/transition": {
         parameters: {
             query?: never;
             header?: never;
@@ -1605,7 +1605,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/deliveries/sync": {
+    "/api/v1/deliveries/sync": {
         parameters: {
             query?: never;
             header?: never;
@@ -1622,7 +1622,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/deliveries/conflicts": {
+    "/api/v1/deliveries/conflicts": {
         parameters: {
             query?: never;
             header?: never;
@@ -1639,7 +1639,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/deliveries/conflicts/{id}/resolve": {
+    "/api/v1/deliveries/conflicts/{id}/resolve": {
         parameters: {
             query?: never;
             header?: never;
@@ -1656,7 +1656,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/payments": {
+    "/api/v1/payments": {
         parameters: {
             query?: never;
             header?: never;
@@ -1674,7 +1674,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/payments/orders/{orderId}/summary": {
+    "/api/v1/payments/orders/{orderId}/summary": {
         parameters: {
             query?: never;
             header?: never;
@@ -1691,7 +1691,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/payments/{id}/review": {
+    "/api/v1/payments/{id}/review": {
         parameters: {
             query?: never;
             header?: never;
@@ -1708,7 +1708,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/payments/refunds": {
+    "/api/v1/payments/refunds": {
         parameters: {
             query?: never;
             header?: never;
@@ -1725,7 +1725,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/payments/refunds/{id}/validate": {
+    "/api/v1/payments/refunds/{id}/validate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1742,7 +1742,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/cash/remittances/unremitted": {
+    "/api/v1/cash/remittances/unremitted": {
         parameters: {
             query?: never;
             header?: never;
@@ -1759,7 +1759,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/cash/remittances": {
+    "/api/v1/cash/remittances": {
         parameters: {
             query?: never;
             header?: never;
@@ -1777,7 +1777,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/cash/remittances/{id}/validate": {
+    "/api/v1/cash/remittances/{id}/validate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1794,7 +1794,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/cash/discrepancies": {
+    "/api/v1/cash/discrepancies": {
         parameters: {
             query?: never;
             header?: never;
@@ -1811,7 +1811,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/cash/discrepancies/{id}/resolve": {
+    "/api/v1/cash/discrepancies/{id}/resolve": {
         parameters: {
             query?: never;
             header?: never;
@@ -1828,7 +1828,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/reports/dashboard": {
+    "/api/v1/reports/dashboard": {
         parameters: {
             query?: never;
             header?: never;
@@ -1845,7 +1845,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/imports": {
+    "/api/v1/imports": {
         parameters: {
             query?: never;
             header?: never;
@@ -1862,7 +1862,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/imports/{id}": {
+    "/api/v1/imports/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1879,7 +1879,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/imports/stage": {
+    "/api/v1/imports/stage": {
         parameters: {
             query?: never;
             header?: never;
@@ -1896,7 +1896,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/imports/{id}/execute": {
+    "/api/v1/imports/{id}/execute": {
         parameters: {
             query?: never;
             header?: never;
@@ -1913,7 +1913,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/exports": {
+    "/api/v1/exports": {
         parameters: {
             query?: never;
             header?: never;
@@ -1930,7 +1930,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/exports/portability": {
+    "/api/v1/exports/portability": {
         parameters: {
             query?: never;
             header?: never;
@@ -1947,7 +1947,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/api/v1/exports/{id}/download": {
+    "/api/v1/exports/{id}/download": {
         parameters: {
             query?: never;
             header?: never;

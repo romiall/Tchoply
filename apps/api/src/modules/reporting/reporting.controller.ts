@@ -5,7 +5,7 @@ import type { AuthenticatedActor } from '../auth/auth.types';
 import { ReportingService } from './reporting.service';
 
 @ApiTags('reporting')
-@Controller('api/v1/reports')
+@Controller('reports')
 export class ReportingController {
   constructor(private readonly reporting: ReportingService) {}
 

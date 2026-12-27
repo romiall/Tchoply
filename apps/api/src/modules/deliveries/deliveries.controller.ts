@@ -13,7 +13,7 @@ import {
 import { DeliveriesService } from './deliveries.service';
 
 @ApiTags('deliveries')
-@Controller('api/v1/deliveries')
+@Controller('deliveries')
 export class DeliveriesController {
   constructor(private readonly deliveries: DeliveriesService) {}
 

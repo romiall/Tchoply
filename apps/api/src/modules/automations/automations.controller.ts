@@ -11,7 +11,7 @@ import {
 import { AutomationsService } from './automations.service';
 
 @ApiTags('automations')
-@Controller('api/v1/automations')
+@Controller('automations')
 export class AutomationsController {
   constructor(private readonly automations: AutomationsService) {}
 

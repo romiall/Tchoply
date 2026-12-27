@@ -6,7 +6,7 @@ import { CreatePortabilityExportDto, StageImportBatchDto } from './imports-expor
 import { ImportsExportsService } from './imports-exports.service';
 
 @ApiTags('imports-exports')
-@Controller('api/v1')
+@Controller()
 export class ImportsExportsController {
   constructor(private readonly importsExports: ImportsExportsService) {}
 

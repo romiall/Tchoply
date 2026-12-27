@@ -14,7 +14,7 @@ import {
 import { FinancesService } from './finances.service';
 
 @ApiTags('finances')
-@Controller('api/v1')
+@Controller()
 export class FinancesController {
   constructor(private readonly finances: FinancesService) {}
 
