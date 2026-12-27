@@ -311,6 +311,25 @@ export class StockLedgerService {
    * pour prévenir tout deadlock en concurrence.
    */
   async reserveForOrder(input: ReserveForOrderInput) {
+    const allowBackorderSetting = await this.settings.getSettingValue<boolean>(
+      'stocks.allow_backorder_override',
+      false
+    );
+
+    return this.prisma.$transaction((tx) =>
+      this.reserveForOrderTx(tx, input, allowBackorderSetting)
+    );
+  }
+
+  /**
+   * Variante transactionnelle réutilisée par OrdersService.confirmOrder afin que les
+   * 10 étapes de confirmation commande + réservation stock s'exécutent dans UNE seule transaction.
+   */
+  async reserveForOrderTx(
+    tx: Prisma.TransactionClient,
+    input: ReserveForOrderInput,
+    allowBackorderSetting: boolean
+  ) {
     if (input.lines.length === 0) {
       throw new BadRequestException({
         code: 'RESERVATION_EMPTY_LINES',
@@ -322,145 +341,138 @@ export class StockLedgerService {
       `${a.variantId}:${a.locationId}`.localeCompare(`${b.variantId}:${b.locationId}`)
     );
 
-    const allowBackorderSetting = await this.settings.getSettingValue<boolean>(
-      'stocks.allow_backorder_override',
-      false
-    );
+    const shortages: StockShortageDetail[] = [];
 
-    return this.prisma.$transaction(async (tx) => {
-      const shortages: StockShortageDetail[] = [];
-
-      // 1. Verrouiller chaque solde dans l'ordre déterministe et valider unités + disponibilités.
-      for (const line of sortedLines) {
-        if (line.quantity <= 0) {
-          throw new BadRequestException({
-            code: 'RESERVATION_QUANTITY_INVALID',
-            message: 'La quantité à réserver doit être strictement positive.'
-          });
-        }
-        const variant = await tx.productVariant.findUnique({ where: { id: line.variantId } });
-        if (!variant) {
-          throw new NotFoundException({
-            code: 'PRODUCT_VARIANT_NOT_FOUND',
-            message: `Variante introuvable : ${line.variantId}`
-          });
-        }
-        assertValidQuantityForUnit(line.quantity, variant.isIndivisible);
-
-        const balance = await this.lockOrInitBalanceTx(tx, line.variantId, line.locationId);
-        const availableQty = roundStockQty(balance.physicalQty - balance.reservedQty);
-
-        if (availableQty < line.quantity) {
-          shortages.push({
-            variantId: line.variantId,
-            locationId: line.locationId,
-            requestedQty: line.quantity,
-            availableQty
-          });
-        }
-      }
-
-      let isBackorderOverride = false;
-      if (shortages.length > 0) {
-        if (!input.requestBackorderOverride) {
-          throw new ConflictException({
-            code: 'INSUFFICIENT_STOCK',
-            message: 'Stock disponible insuffisant pour confirmer la réservation.',
-            details: { shortages }
-          });
-        }
-        if (!allowBackorderSetting) {
-          throw new ForbiddenException({
-            code: 'BACKORDER_OVERRIDE_DISABLED',
-            message: 'La dérogation hors-stock est désactivée dans la configuration de l’instance.'
-          });
-        }
-        if (!input.actor.permissions.includes('stocks:override_backorder:all')) {
-          throw new ForbiddenException({
-            code: 'BACKORDER_OVERRIDE_FORBIDDEN',
-            message: 'Permission dédiée requise pour accorder une dérogation hors-stock.'
-          });
-        }
-        if (!input.overrideReason || input.overrideReason.trim().length < 5) {
-          throw new BadRequestException({
-            code: 'BACKORDER_OVERRIDE_REASON_REQUIRED',
-            message: 'Un motif explicite (minimum 5 caractères) est obligatoire pour une dérogation hors-stock.'
-          });
-        }
-        isBackorderOverride = true;
-      }
-
-      // 2. Créer la réservation et les mouvements atomiquement.
-      const reservation = await tx.stockReservation.create({
-        data: {
-          orderId: input.orderId,
-          status: 'active',
-          isBackorderOverride,
-          overrideReason: isBackorderOverride ? input.overrideReason!.trim() : null,
-          overrideApprovedById: isBackorderOverride ? input.actor.userId : null,
-          lines: {
-            create: sortedLines.map((l) => ({
-              orderLineId: l.orderLineId,
-              variantId: l.variantId,
-              locationId: l.locationId,
-              quantity: l.quantity,
-              status: 'active'
-            }))
-          }
-        },
-        include: { lines: true }
-      });
-
-      for (const line of sortedLines) {
-        await this.applyMovementTx(tx, {
-          variantId: line.variantId,
-          locationId: line.locationId,
-          movementType: 'reservation',
-          deltaPhysical: 0,
-          deltaReserved: line.quantity,
-          reason: isBackorderOverride
-            ? `Réservation commande ${input.orderId} (dérogation hors-stock : ${input.overrideReason!.trim()})`
-            : `Réservation commande ${input.orderId}`,
-          sourceType: 'stock_reservation',
-          sourceId: reservation.id,
-          idempotencyKey: `reserve:${reservation.id}:${line.orderLineId}`,
-          actorId: input.actor.userId,
-          correlationId: input.correlationId,
-          allowNegativePhysical: true
+    // 1. Verrouiller chaque solde dans l'ordre déterministe et valider unités + disponibilités.
+    for (const line of sortedLines) {
+      if (line.quantity <= 0) {
+        throw new BadRequestException({
+          code: 'RESERVATION_QUANTITY_INVALID',
+          message: 'La quantité à réserver doit être strictement positive.'
         });
       }
+      const variant = await tx.productVariant.findUnique({ where: { id: line.variantId } });
+      if (!variant) {
+        throw new NotFoundException({
+          code: 'PRODUCT_VARIANT_NOT_FOUND',
+          message: `Variante introuvable : ${line.variantId}`
+        });
+      }
+      assertValidQuantityForUnit(line.quantity, variant.isIndivisible);
 
-      await this.audit.record(
-        {
-          actorType: 'user',
-          actorId: input.actor.userId,
-          action: isBackorderOverride ? 'stocks.reserved_with_override' : 'stocks.reserved',
-          entityType: 'stock_reservation',
-          entityId: reservation.id,
-          afterState: {
-            orderId: input.orderId,
-            isBackorderOverride,
-            lineCount: sortedLines.length
-          },
-          reason: isBackorderOverride ? input.overrideReason!.trim() : null,
-          correlationId: input.correlationId
-        },
-        tx
-      );
+      const balance = await this.lockOrInitBalanceTx(tx, line.variantId, line.locationId);
+      const availableQty = roundStockQty(balance.physicalQty - balance.reservedQty);
 
-      await this.outbox.enqueue(
-        {
-          aggregateType: 'stock_reservation',
-          aggregateId: reservation.id,
-          eventType: 'stock.reserved',
-          payload: { reservationId: reservation.id, orderId: input.orderId, isBackorderOverride },
-          correlationId: input.correlationId
-        },
-        tx
-      );
+      if (availableQty < line.quantity) {
+        shortages.push({
+          variantId: line.variantId,
+          locationId: line.locationId,
+          requestedQty: line.quantity,
+          availableQty
+        });
+      }
+    }
 
-      return reservation;
+    let isBackorderOverride = false;
+    if (shortages.length > 0) {
+      if (!input.requestBackorderOverride) {
+        throw new ConflictException({
+          code: 'INSUFFICIENT_STOCK',
+          message: 'Stock disponible insuffisant pour confirmer la réservation.',
+          details: { shortages }
+        });
+      }
+      if (!allowBackorderSetting) {
+        throw new ForbiddenException({
+          code: 'BACKORDER_OVERRIDE_DISABLED',
+          message: 'La dérogation hors-stock est désactivée dans la configuration de l’instance.'
+        });
+      }
+      if (!input.actor.permissions.includes('stocks:override_backorder:all')) {
+        throw new ForbiddenException({
+          code: 'BACKORDER_OVERRIDE_FORBIDDEN',
+          message: 'Permission dédiée requise pour accorder une dérogation hors-stock.'
+        });
+      }
+      if (!input.overrideReason || input.overrideReason.trim().length < 5) {
+        throw new BadRequestException({
+          code: 'BACKORDER_OVERRIDE_REASON_REQUIRED',
+          message: 'Un motif explicite (minimum 5 caractères) est obligatoire pour une dérogation hors-stock.'
+        });
+      }
+      isBackorderOverride = true;
+    }
+
+    // 2. Créer la réservation et les mouvements atomiquement.
+    const reservation = await tx.stockReservation.create({
+      data: {
+        orderId: input.orderId,
+        status: 'active',
+        isBackorderOverride,
+        overrideReason: isBackorderOverride ? input.overrideReason!.trim() : null,
+        overrideApprovedById: isBackorderOverride ? input.actor.userId : null,
+        lines: {
+          create: sortedLines.map((l) => ({
+            orderLineId: l.orderLineId,
+            variantId: l.variantId,
+            locationId: l.locationId,
+            quantity: l.quantity,
+            status: 'active'
+          }))
+        }
+      },
+      include: { lines: true }
     });
+
+    for (const line of sortedLines) {
+      await this.applyMovementTx(tx, {
+        variantId: line.variantId,
+        locationId: line.locationId,
+        movementType: 'reservation',
+        deltaPhysical: 0,
+        deltaReserved: line.quantity,
+        reason: isBackorderOverride
+          ? `Réservation commande ${input.orderId} (dérogation hors-stock : ${input.overrideReason!.trim()})`
+          : `Réservation commande ${input.orderId}`,
+        sourceType: 'stock_reservation',
+        sourceId: reservation.id,
+        idempotencyKey: `reserve:${reservation.id}:${line.orderLineId}`,
+        actorId: input.actor.userId,
+        correlationId: input.correlationId,
+        allowNegativePhysical: true
+      });
+    }
+
+    await this.audit.record(
+      {
+        actorType: 'user',
+        actorId: input.actor.userId,
+        action: isBackorderOverride ? 'stocks.reserved_with_override' : 'stocks.reserved',
+        entityType: 'stock_reservation',
+        entityId: reservation.id,
+        afterState: {
+          orderId: input.orderId,
+          isBackorderOverride,
+          lineCount: sortedLines.length
+        },
+        reason: isBackorderOverride ? input.overrideReason!.trim() : null,
+        correlationId: input.correlationId
+      },
+      tx
+    );
+
+    await this.outbox.enqueue(
+      {
+        aggregateType: 'stock_reservation',
+        aggregateId: reservation.id,
+        eventType: 'stock.reserved',
+        payload: { reservationId: reservation.id, orderId: input.orderId, isBackorderOverride },
+        correlationId: input.correlationId
+      },
+      tx
+    );
+
+    return reservation;
   }
 
   /**
@@ -472,75 +484,85 @@ export class StockLedgerService {
     reason: string,
     correlationId: string
   ) {
-    return this.prisma.$transaction(async (tx) => {
-      const reservation = await tx.stockReservation.findUnique({
-        where: { id: reservationId },
-        include: { lines: true }
-      });
-      if (!reservation) {
-        throw new NotFoundException({
-          code: 'STOCK_RESERVATION_NOT_FOUND',
-          message: 'Réservation de stock introuvable.'
-        });
-      }
-      if (reservation.status === 'released') {
-        return { reservation, released: false };
-      }
-      if (reservation.status === 'consumed') {
-        throw new ConflictException({
-          code: 'RESERVATION_ALREADY_CONSUMED',
-          message: 'Impossible de libérer une réservation déjà déstockée à la livraison.'
-        });
-      }
+    return this.prisma.$transaction((tx) =>
+      this.releaseReservationTx(tx, reservationId, actor, reason, correlationId)
+    );
+  }
 
-      const sortedLines = [...reservation.lines].sort((a, b) =>
-        `${a.variantId}:${a.locationId}`.localeCompare(`${b.variantId}:${b.locationId}`)
-      );
-
-      for (const line of sortedLines) {
-        if (line.status !== 'active') continue;
-        await this.applyMovementTx(tx, {
-          variantId: line.variantId,
-          locationId: line.locationId,
-          movementType: 'release',
-          deltaPhysical: 0,
-          deltaReserved: -Number(line.quantity),
-          reason,
-          sourceType: 'stock_reservation',
-          sourceId: reservation.id,
-          idempotencyKey: `release:${reservation.id}:${line.id}`,
-          actorId: actor.userId,
-          correlationId,
-          allowNegativePhysical: true
-        });
-      }
-
-      await tx.reservationLine.updateMany({
-        where: { reservationId, status: 'active' },
-        data: { status: 'released' }
-      });
-
-      const updated = await tx.stockReservation.update({
-        where: { id: reservationId },
-        data: { status: 'released' },
-        include: { lines: true }
-      });
-
-      await this.audit.record(
-        {
-          actorType: 'user',
-          actorId: actor.userId,
-          action: 'stocks.reservation_released',
-          entityType: 'stock_reservation',
-          entityId: reservationId,
-          reason,
-          correlationId
-        },
-        tx
-      );
-
-      return { reservation: updated, released: true };
+  async releaseReservationTx(
+    tx: Prisma.TransactionClient,
+    reservationId: string,
+    actor: AuthenticatedActor,
+    reason: string,
+    correlationId: string
+  ) {
+    const reservation = await tx.stockReservation.findUnique({
+      where: { id: reservationId },
+      include: { lines: true }
     });
+    if (!reservation) {
+      throw new NotFoundException({
+        code: 'STOCK_RESERVATION_NOT_FOUND',
+        message: 'Réservation de stock introuvable.'
+      });
+    }
+    if (reservation.status === 'released') {
+      return { reservation, released: false };
+    }
+    if (reservation.status === 'consumed') {
+      throw new ConflictException({
+        code: 'RESERVATION_ALREADY_CONSUMED',
+        message: 'Impossible de libérer une réservation déjà déstockée à la livraison.'
+      });
+    }
+
+    const sortedLines = [...reservation.lines].sort((a, b) =>
+      `${a.variantId}:${a.locationId}`.localeCompare(`${b.variantId}:${b.locationId}`)
+    );
+
+    for (const line of sortedLines) {
+      if (line.status !== 'active') continue;
+      await this.applyMovementTx(tx, {
+        variantId: line.variantId,
+        locationId: line.locationId,
+        movementType: 'release',
+        deltaPhysical: 0,
+        deltaReserved: -Number(line.quantity),
+        reason,
+        sourceType: 'stock_reservation',
+        sourceId: reservation.id,
+        idempotencyKey: `release:${reservation.id}:${line.id}`,
+        actorId: actor.userId,
+        correlationId,
+        allowNegativePhysical: true
+      });
+    }
+
+    await tx.reservationLine.updateMany({
+      where: { reservationId, status: 'active' },
+      data: { status: 'released' }
+    });
+
+    const updated = await tx.stockReservation.update({
+      where: { id: reservationId },
+      data: { status: 'released' },
+      include: { lines: true }
+    });
+
+    await this.audit.record(
+      {
+        actorType: 'user',
+        actorId: actor.userId,
+        action: 'stocks.reservation_released',
+        entityType: 'stock_reservation',
+        entityId: reservationId,
+        reason,
+        correlationId
+      },
+      tx
+    );
+
+    return { reservation: updated, released: true };
   }
 
   /**

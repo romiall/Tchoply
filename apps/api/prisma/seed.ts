@@ -215,6 +215,22 @@ async function seed(): Promise<void> {
       });
     }
 
+    // 9b. Sources d'acquisition génériques initiales
+    const sources = [
+      { code: 'whatsapp_direct', label: 'WhatsApp direct', channel: 'whatsapp' },
+      { code: 'social_inbound', label: 'Réseaux sociaux', channel: 'social' },
+      { code: 'website', label: 'Site web', channel: 'web' },
+      { code: 'referral', label: 'Recommandation', channel: 'referral' },
+      { code: 'walk_in', label: 'Point de vente / Direct', channel: 'direct' }
+    ];
+    for (const s of sources) {
+      await prisma.acquisitionSource.upsert({
+        where: { code: s.code },
+        create: { ...s, status: 'active' },
+        update: {}
+      });
+    }
+
     // 10. Politique hors-stock désactivée par défaut (FR-STK-012)
     await prisma.instanceSetting.upsert({
       where: { key: 'stocks.allow_backorder_override' },

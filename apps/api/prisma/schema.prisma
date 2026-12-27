@@ -1,6 +1,7 @@
 // Tchoply — Schéma relationnel PostgreSQL d'une instance dédiée (ADR-0001 / ADR-0004)
 // J0 (EP-01) : outbox_event, idempotency_record, audit_event, media_asset
 // J1 (EP-02..04) : Auth/Sessions/RBAC (M01), Configuration & Numérotation (M02), Catalogue & Tarifs (M04), Stocks & Inventaires (M05)
+// J2 (EP-05..06) : CRM, Opportunités, Consentements & Fusion (M03), Commandes & Retours (M06)
 
 generator client {
   provider = "prisma-client-js"
@@ -153,6 +154,90 @@ enum InventoryCountStatus {
   submitted
   approved
   rejected
+}
+
+// =============================================================================
+// ENUMS — J2 (M03 CRM & Consentement, M06 Commandes & Retours)
+// =============================================================================
+
+enum ContactType {
+  individual
+  business
+}
+
+enum ContactLifecycleStatus {
+  prospect
+  customer
+  archived
+}
+
+enum ContactIdentityType {
+  phone
+  whatsapp
+  email
+  social
+}
+
+enum OpportunityStatus {
+  open
+  won
+  lost
+}
+
+enum FollowUpStatus {
+  pending
+  completed
+  cancelled
+}
+
+enum CommunicationChannel {
+  whatsapp
+  sms
+  email
+  other
+}
+
+enum ConsentPurpose {
+  transactional
+  marketing
+  followup
+}
+
+enum ConsentStatus {
+  unknown
+  opt_in
+  opt_out
+}
+
+enum OrderStatus {
+  draft
+  awaiting_confirmation
+  confirmed
+  preparing
+  ready
+  in_delivery
+  delivery_issue
+  delivered
+  cancelled
+}
+
+enum OrderReturnStatus {
+  none
+  partial
+  full
+}
+
+enum ReturnWorkflowStatus {
+  requested
+  inspected
+  restocked
+  rejected
+}
+
+enum ReturnItemCondition {
+  resellable
+  damaged
+  defective
 }
 
 // =============================================================================
@@ -699,4 +784,344 @@ model InventoryCountLine {
 
   @@unique([inventoryCountId, variantId], map: "uq_inventory_count_line_variant")
   @@map("inventory_count_line")
+}
+
+// =============================================================================
+// TABLES — M03 : CRM, Contacts, Opportunités, Consentements & Fusion
+// =============================================================================
+
+model Contact {
+  id                   String                 @id @default(uuid()) @db.Uuid
+  fullName             String                 @map("full_name") @db.VarChar(180)
+  contactType          ContactType            @default(individual) @map("contact_type")
+  lifecycleStatus      ContactLifecycleStatus @default(prospect) @map("lifecycle_status")
+  assignedToId         String?                @map("assigned_to_id") @db.Uuid
+  customFields         Json                   @default("{}") @map("custom_fields")
+  mergedIntoContactId  String?                @map("merged_into_contact_id") @db.Uuid
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  identities        ContactIdentity[]
+  sourceEvents      ContactSourceEvent[]
+  opportunities     Opportunity[]
+  assignmentHistory ContactAssignmentHistory[]
+  notes             ContactNote[]
+  followUps         FollowUp[]
+  tags              ContactTag[]
+  consents          CommunicationConsent[]
+  consentEvents     ConsentEvent[]
+  orders            SalesOrder[]
+
+  @@index([lifecycleStatus, assignedToId], map: "idx_contact_status_assignee")
+  @@index([fullName], map: "idx_contact_full_name")
+  @@map("contact")
+}
+
+model ContactIdentity {
+  id              String              @id @default(uuid()) @db.Uuid
+  contactId       String              @map("contact_id") @db.Uuid
+  identityType    ContactIdentityType @map("identity_type")
+  rawValue        String              @map("raw_value") @db.VarChar(180)
+  normalizedValue String              @map("normalized_value") @db.VarChar(180)
+  isVerified      Boolean             @default(false) @map("is_verified")
+  isPrimary       Boolean             @default(false) @map("is_primary")
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([identityType, normalizedValue], map: "idx_contact_identity_lookup")
+  @@index([contactId], map: "idx_contact_identity_contact")
+  @@map("contact_identity")
+}
+
+model AcquisitionSource {
+  id      String       @id @default(uuid()) @db.Uuid
+  code    String       @unique @db.VarChar(64)
+  label   String       @db.VarChar(120)
+  channel String       @db.VarChar(48)
+  status  RecordStatus @default(active)
+
+  events ContactSourceEvent[]
+
+  @@map("acquisition_source")
+}
+
+model ContactSourceEvent {
+  id                  String   @id @default(uuid()) @db.Uuid
+  contactId           String   @map("contact_id") @db.Uuid
+  acquisitionSourceId String   @map("acquisition_source_id") @db.Uuid
+  originType          String   @map("origin_type") @db.VarChar(64)
+  externalRef         String?  @map("external_ref") @db.VarChar(160)
+  recordedById        String?  @map("recorded_by_id") @db.Uuid
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  contact           Contact           @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  acquisitionSource AcquisitionSource @relation(fields: [acquisitionSourceId], references: [id], onDelete: Restrict)
+
+  @@index([contactId], map: "idx_contact_source_event_contact")
+  @@map("contact_source_event")
+}
+
+model Opportunity {
+  id                  String            @id @default(uuid()) @db.Uuid
+  contactId           String            @map("contact_id") @db.Uuid
+  title               String            @db.VarChar(200)
+  stageCode           String            @map("stage_code") @db.VarChar(64)
+  assignedToId        String?           @map("assigned_to_id") @db.Uuid
+  estimatedValueMinor Int               @default(0) @map("estimated_value_minor")
+  currencyCode        String            @default("XXX") @map("currency_code") @db.Char(3)
+  status              OpportunityStatus @default(open)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  contact      Contact                   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  stageHistory OpportunityStageHistory[]
+  followUps    FollowUp[]
+
+  @@index([contactId, status], map: "idx_opportunity_contact_status")
+  @@index([stageCode, assignedToId], map: "idx_opportunity_stage_assignee")
+  @@map("opportunity")
+}
+
+model OpportunityStageHistory {
+  id            String   @id @default(uuid()) @db.Uuid
+  opportunityId String   @map("opportunity_id") @db.Uuid
+  fromStageCode String?  @map("from_stage_code") @db.VarChar(64)
+  toStageCode   String   @map("to_stage_code") @db.VarChar(64)
+  actorId       String?  @map("actor_id") @db.Uuid
+  reason        String?  @db.VarChar(300)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId, createdAt], map: "idx_opportunity_stage_history_opp")
+  @@map("opportunity_stage_history")
+}
+
+model ContactAssignmentHistory {
+  id                 String   @id @default(uuid()) @db.Uuid
+  contactId          String   @map("contact_id") @db.Uuid
+  opportunityId      String?  @map("opportunity_id") @db.Uuid
+  previousAssigneeId String?  @map("previous_assignee_id") @db.Uuid
+  newAssigneeId      String?  @map("new_assignee_id") @db.Uuid
+  actorId            String?  @map("actor_id") @db.Uuid
+  reason             String?  @db.VarChar(300)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([contactId, createdAt], map: "idx_contact_assignment_history_contact")
+  @@map("contact_assignment_history")
+}
+
+model ContactNote {
+  id         String   @id @default(uuid()) @db.Uuid
+  contactId  String   @map("contact_id") @db.Uuid
+  authorId   String   @map("author_id") @db.Uuid
+  content    String
+  isInternal Boolean  @default(true) @map("is_internal")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([contactId, createdAt], map: "idx_contact_note_contact")
+  @@map("contact_note")
+}
+
+model FollowUp {
+  id            String         @id @default(uuid()) @db.Uuid
+  contactId     String         @map("contact_id") @db.Uuid
+  opportunityId String?        @map("opportunity_id") @db.Uuid
+  assignedToId  String         @map("assigned_to_id") @db.Uuid
+  dueAt         DateTime       @map("due_at") @db.Timestamptz(6)
+  status        FollowUpStatus @default(pending)
+  channel       String         @default("whatsapp") @db.VarChar(32)
+  notes         String?        @db.VarChar(500)
+  completedAt   DateTime?      @map("completed_at") @db.Timestamptz(6)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  contact     Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  opportunity Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+
+  @@index([assignedToId, status, dueAt], map: "idx_follow_up_assignee_due")
+  @@map("follow_up")
+}
+
+model ContactTag {
+  id        String   @id @default(uuid()) @db.Uuid
+  contactId String   @map("contact_id") @db.Uuid
+  tag       String   @db.VarChar(64)
+  actorId   String?  @map("actor_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([contactId, tag], map: "uq_contact_tag")
+  @@map("contact_tag")
+}
+
+model ContactMerge {
+  id                    String   @id @default(uuid()) @db.Uuid
+  sourceContactId       String   @map("source_contact_id") @db.Uuid
+  targetContactId       String   @map("target_contact_id") @db.Uuid
+  actorId               String   @map("actor_id") @db.Uuid
+  reason                String   @db.VarChar(500)
+  mergedIdentitiesCount Int      @default(0) @map("merged_identities_count")
+  optOutPreserved       Boolean  @default(false) @map("opt_out_preserved")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([targetContactId], map: "idx_contact_merge_target")
+  @@map("contact_merge")
+}
+
+model CommunicationConsent {
+  id        String               @id @default(uuid()) @db.Uuid
+  contactId String               @map("contact_id") @db.Uuid
+  channel   CommunicationChannel
+  purpose   ConsentPurpose
+  status    ConsentStatus        @default(unknown)
+  source    String               @db.VarChar(120)
+  updatedAt DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([contactId, channel, purpose], map: "uq_communication_consent")
+  @@map("communication_consent")
+}
+
+model ConsentEvent {
+  id             String               @id @default(uuid()) @db.Uuid
+  contactId      String               @map("contact_id") @db.Uuid
+  channel        CommunicationChannel
+  purpose        ConsentPurpose
+  previousStatus ConsentStatus?       @map("previous_status")
+  newStatus      ConsentStatus        @map("new_status")
+  source         String               @db.VarChar(120)
+  actorId        String?              @map("actor_id") @db.Uuid
+  reason         String?              @db.VarChar(300)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([contactId, createdAt], map: "idx_consent_event_contact")
+  @@map("consent_event")
+}
+
+// =============================================================================
+// TABLES — M06 : Commandes, Snapshots, Transitions & Retours Post-Livraison
+// =============================================================================
+
+model SalesOrder {
+  id                  String            @id @default(uuid()) @db.Uuid
+  orderNumber         String?           @unique @map("order_number") @db.VarChar(64)
+  contactId           String            @map("contact_id") @db.Uuid
+  conversationId      String?           @map("conversation_id") @db.Uuid
+  assignedToId        String?           @map("assigned_to_id") @db.Uuid
+  status              OrderStatus       @default(draft)
+  returnStatus        OrderReturnStatus @default(none) @map("return_status")
+  summaryRevision     Int               @default(1) @map("summary_revision")
+  currencyCode        String            @map("currency_code") @db.Char(3)
+  currencyExponent    Int               @default(0) @map("currency_exponent")
+  subtotalMinor       Int               @default(0) @map("subtotal_minor")
+  discountMinor       Int               @default(0) @map("discount_minor")
+  deliveryFeeMinor    Int               @default(0) @map("delivery_fee_minor")
+  totalMinor          Int               @default(0) @map("total_minor")
+  deliveryZoneId      String?           @map("delivery_zone_id") @db.Uuid
+  deliveryAddress     String?           @map("delivery_address") @db.VarChar(300)
+  deliveryNotes       String?           @map("delivery_notes") @db.VarChar(500)
+  isBackorderOverride Boolean           @default(false) @map("is_backorder_override")
+  confirmedAt         DateTime?         @map("confirmed_at") @db.Timestamptz(6)
+  confirmedById       String?           @map("confirmed_by_id") @db.Uuid
+  version             Int               @default(1)
+  createdById         String            @map("created_by_id") @db.Uuid
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  contact     Contact           @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  lines       OrderLine[]
+  transitions OrderTransition[]
+  returns     OrderReturn[]
+
+  @@index([status, createdAt], map: "idx_sales_order_status_created")
+  @@index([contactId], map: "idx_sales_order_contact")
+  @@index([assignedToId], map: "idx_sales_order_assignee")
+  @@map("sales_order")
+}
+
+model OrderLine {
+  id                    String           @id @default(uuid()) @db.Uuid
+  orderId               String           @map("order_id") @db.Uuid
+  variantId             String           @map("variant_id") @db.Uuid
+  locationId            String           @map("location_id") @db.Uuid
+  skuSnapshot           String           @map("sku_snapshot") @db.VarChar(80)
+  productNameSnapshot   String           @map("product_name_snapshot") @db.VarChar(200)
+  quantity              Decimal          @db.Decimal(14, 3)
+  unitPriceMinor        Int              @map("unit_price_minor")
+  priceTypeSnapshot     ProductPriceType @default(sale) @map("price_type_snapshot")
+  discountMinor         Int              @default(0) @map("discount_minor")
+  lineTotalMinor        Int              @map("line_total_minor")
+  unitCostMinorSnapshot Int?             @map("unit_cost_minor_snapshot")
+  sortOrder             Int              @default(0) @map("sort_order")
+
+  order       SalesOrder        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  returnLines OrderReturnLine[]
+
+  @@index([orderId], map: "idx_order_line_order")
+  @@map("order_line")
+}
+
+model OrderTransition {
+  id              String         @id @default(uuid()) @db.Uuid
+  orderId         String         @map("order_id") @db.Uuid
+  fromStatus      OrderStatus?   @map("from_status")
+  toStatus        OrderStatus    @map("to_status")
+  actorType       AuditActorType @default(user) @map("actor_type")
+  actorId         String?        @map("actor_id") @db.Uuid
+  reason          String?        @db.VarChar(500)
+  summaryRevision Int            @default(1) @map("summary_revision")
+  correlationId   String         @map("correlation_id") @db.VarChar(128)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order SalesOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt], map: "idx_order_transition_order")
+  @@map("order_transition")
+}
+
+model OrderReturn {
+  id            String               @id @default(uuid()) @db.Uuid
+  returnNumber  String               @unique @map("return_number") @db.VarChar(64)
+  orderId       String               @map("order_id") @db.Uuid
+  status        ReturnWorkflowStatus @default(requested)
+  reason        String               @db.VarChar(500)
+  createdById   String               @map("created_by_id") @db.Uuid
+  validatedById String?              @map("validated_by_id") @db.Uuid
+  validatedAt   DateTime?            @map("validated_at") @db.Timestamptz(6)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order SalesOrder        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  lines OrderReturnLine[]
+
+  @@index([orderId, status], map: "idx_order_return_order_status")
+  @@map("order_return")
+}
+
+model OrderReturnLine {
+  id               String              @id @default(uuid()) @db.Uuid
+  orderReturnId    String              @map("order_return_id") @db.Uuid
+  orderLineId      String              @map("order_line_id") @db.Uuid
+  variantId        String              @map("variant_id") @db.Uuid
+  locationId       String              @map("location_id") @db.Uuid
+  quantityReturned Decimal             @map("quantity_returned") @db.Decimal(14, 3)
+  itemCondition    ReturnItemCondition @default(resellable) @map("item_condition")
+  restockApproved  Boolean             @default(false) @map("restock_approved")
+  stockMovementId  String?             @map("stock_movement_id") @db.Uuid
+
+  orderReturn OrderReturn @relation(fields: [orderReturnId], references: [id], onDelete: Cascade)
+  orderLine   OrderLine   @relation(fields: [orderLineId], references: [id], onDelete: Restrict)
+
+  @@index([orderReturnId], map: "idx_order_return_line_return")
+  @@map("order_return_line")
 }

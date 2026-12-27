@@ -28,6 +28,10 @@ export type { AuthenticatedActor } from './modules/auth/auth.types';
 export { CatalogModule } from './modules/catalog/catalog.module';
 export { CatalogService } from './modules/catalog/catalog.service';
 export { PricingService } from './modules/catalog/pricing.service';
+export { CrmModule } from './modules/crm/crm.module';
+export { CrmService } from './modules/crm/crm.service';
+export { OrdersModule } from './modules/orders/orders.module';
+export { OrdersService } from './modules/orders/orders.service';
 export {
   MEDIA_STORAGE_ADAPTER_TOKEN,
   type MediaStorageAdapter

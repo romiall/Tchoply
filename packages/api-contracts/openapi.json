@@ -1388,6 +1388,757 @@
           "stocks"
         ]
       }
+    },
+    "/api/v1/contacts": {
+      "get": {
+        "operationId": "CrmController_listContacts",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lifecycleStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "prospect",
+                "customer",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Rechercher et lister les contacts dans la portée RBAC autorisée",
+        "tags": [
+          "crm"
+        ]
+      },
+      "post": {
+        "operationId": "CrmController_createContact",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un contact avec normalisation de l’identité selon l’instance",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/duplicates": {
+      "get": {
+        "operationId": "CrmController_detectDuplicates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Détecter les doublons probables partageant une identité normalisée",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/merge": {
+      "post": {
+        "operationId": "CrmController_mergeContacts",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeContactsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Fusionner deux fiches contact avec priorité stricte à l’opt-out",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}/timeline": {
+      "get": {
+        "operationId": "CrmController_getTimeline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter la fiche complète et la chronologie d’un contact",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}": {
+      "patch": {
+        "operationId": "CrmController_updateContact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mettre à jour les informations d’un contact",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}/assign": {
+      "post": {
+        "operationId": "CrmController_assignContact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Affecter un contact à un commercial avec historisation",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}/notes": {
+      "post": {
+        "operationId": "CrmController_addNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddContactNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Ajouter une note interne à une fiche contact",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}/follow-ups": {
+      "post": {
+        "operationId": "CrmController_createFollowUp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFollowUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Programmer une relance individuelle",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}/consents": {
+      "post": {
+        "operationId": "CrmController_recordConsent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Enregistrer un changement de consentement ou d’opt-out tracé",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/opportunities": {
+      "get": {
+        "operationId": "CrmController_listOpportunities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter le pipeline commercial et les opportunités autorisées",
+        "tags": [
+          "crm"
+        ]
+      },
+      "post": {
+        "operationId": "CrmController_createOpportunity",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOpportunityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer une opportunité rattachée à un contact",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/opportunities/{id}/stage": {
+      "patch": {
+        "operationId": "CrmController_changeStage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeOpportunityStageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Faire évoluer l’étape pipeline d’une opportunité avec historique",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "operationId": "OrdersController_listOrders",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les commandes selon la portée RBAC",
+        "tags": [
+          "orders"
+        ]
+      },
+      "post": {
+        "operationId": "OrdersController_createDraft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un brouillon de commande calculé côté serveur",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}": {
+      "get": {
+        "operationId": "OrdersController_getOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter le détail, les snapshots et les transitions d’une commande",
+        "tags": [
+          "orders"
+        ]
+      },
+      "patch": {
+        "operationId": "OrdersController_updateDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Modifier un brouillon (recalcul serveur et nouvelle révision)",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/present-summary": {
+      "post": {
+        "operationId": "OrdersController_presentSummary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Passer la commande en attente de confirmation avec récapitulatif figé",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/confirm": {
+      "post": {
+        "operationId": "OrdersController_confirmOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Confirmation atomique idempotente (tarifs live, stock verrouillé, numéro)",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/prepare": {
+      "post": {
+        "operationId": "OrdersController_startPreparation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Passer une commande confirmée en préparation stock (preparing)",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/ready": {
+      "post": {
+        "operationId": "OrdersController_markReady",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Marquer une commande préparée et prête à livrer (ready)",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/modify": {
+      "post": {
+        "operationId": "OrdersController_modifyConfirmed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModifyConfirmedOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Modifier une commande confirmée avant sortie avec delta stock atomique",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/cancel": {
+      "post": {
+        "operationId": "OrdersController_cancelOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Annuler une commande avant livraison et libérer sa réservation une seule fois",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/returns": {
+      "post": {
+        "operationId": "OrdersController_createReturn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Ouvrir un dossier de retour post-livraison (order_return)",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/returns/{returnId}/process": {
+      "post": {
+        "operationId": "OrdersController_processReturn",
+        "parameters": [
+          {
+            "name": "returnId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessOrderReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Contrôler et traiter un retour (remise en stock si revendable et approuvé)",
+        "tags": [
+          "orders"
+        ]
+      }
     }
   },
   "info": {
@@ -2337,6 +3088,478 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "CreateContactDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 180
+          },
+          "contactType": {
+            "type": "string",
+            "enum": [
+              "individual",
+              "business"
+            ],
+            "default": "individual"
+          },
+          "identityType": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "whatsapp",
+              "email",
+              "social"
+            ],
+            "default": "phone"
+          },
+          "identityValue": {
+            "type": "string",
+            "description": "Numéro de téléphone, identifiant WhatsApp ou e-mail"
+          },
+          "acquisitionSourceCode": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "assignedToId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customFields": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "fullName",
+          "identityType",
+          "identityValue"
+        ]
+      },
+      "MergeContactsDto": {
+        "type": "object",
+        "properties": {
+          "sourceContactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contact doublon source à absorber"
+          },
+          "targetContactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contact cible conservé"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "sourceContactId",
+          "targetContactId",
+          "reason"
+        ]
+      },
+      "UpdateContactDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 180
+          },
+          "contactType": {
+            "type": "string",
+            "enum": [
+              "individual",
+              "business"
+            ]
+          },
+          "customFields": {
+            "type": "object"
+          }
+        }
+      },
+      "AssignContactDto": {
+        "type": "object",
+        "properties": {
+          "assignedToId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "assignedToId"
+        ]
+      },
+      "AddContactNoteDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "CreateFollowUpDto": {
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dueAt": {
+            "type": "string",
+            "description": "Échéance UTC ISO-8601"
+          },
+          "channel": {
+            "type": "string",
+            "default": "whatsapp"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "dueAt"
+        ]
+      },
+      "RecordConsentDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "sms",
+              "email",
+              "other"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "transactional",
+              "marketing",
+              "followup"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "opt_in",
+              "opt_out"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "channel",
+          "purpose",
+          "status",
+          "source"
+        ]
+      },
+      "CreateOpportunityDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "stageCode": {
+            "type": "string",
+            "default": "new"
+          },
+          "estimatedValueMinor": {
+            "type": "number",
+            "minimum": 0
+          },
+          "assignedToId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "contactId",
+          "title"
+        ]
+      },
+      "ChangeOpportunityStageDto": {
+        "type": "object",
+        "properties": {
+          "stageCode": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "stageCode"
+        ]
+      },
+      "OrderLineInputDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Emplacement de stock (sinon emplacement par défaut)"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 0.001
+          },
+          "discountMinor": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Remise ligne en unités mineures (contrôlée serveur)"
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
+      "CreateOrderDraftDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deliveryZoneId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deliveryAddress": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "deliveryNotes": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineInputDto"
+            }
+          }
+        },
+        "required": [
+          "contactId",
+          "lines"
+        ]
+      },
+      "UpdateOrderDraftDto": {
+        "type": "object",
+        "properties": {
+          "deliveryZoneId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deliveryAddress": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "deliveryNotes": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineInputDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "ConfirmOrderDto": {
+        "type": "object",
+        "properties": {
+          "expectedSummaryRevision": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Révision exacte du récapitulatif présentée au client"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 160,
+            "description": "Clé d’idempotence anti-double-confirmation"
+          },
+          "requestBackorderOverride": {
+            "type": "boolean",
+            "default": false
+          },
+          "overrideReason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "expectedSummaryRevision",
+          "idempotencyKey"
+        ]
+      },
+      "ModifyConfirmedOrderDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineInputDto"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "lines",
+          "reason"
+        ]
+      },
+      "OrderReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "OrderReturnLineInputDto": {
+        "type": "object",
+        "properties": {
+          "orderLineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantityReturned": {
+            "type": "number",
+            "minimum": 0.001
+          }
+        },
+        "required": [
+          "orderLineId",
+          "quantityReturned"
+        ]
+      },
+      "CreateOrderReturnDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderReturnLineInputDto"
+            }
+          }
+        },
+        "required": [
+          "reason",
+          "lines"
+        ]
+      },
+      "ProcessReturnLineDecisionDto": {
+        "type": "object",
+        "properties": {
+          "returnLineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemCondition": {
+            "type": "string",
+            "enum": [
+              "resellable",
+              "damaged",
+              "defective"
+            ]
+          },
+          "restockApproved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "returnLineId",
+          "itemCondition",
+          "restockApproved"
+        ]
+      },
+      "ProcessOrderReturnDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "restocked",
+              "rejected"
+            ]
+          },
+          "lineDecisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcessReturnLineDecisionDto"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "decision"
         ]
       }
     }

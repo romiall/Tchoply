@@ -71,6 +71,31 @@ export function BackofficeFrame({
   const navItems: NavItem[] = [];
   navItems.push({ href: '/', label: 'Accueil', active: pathname === '/' });
 
+  if (
+    enabledModules.has('M03') &&
+    (permSet.has('crm:view:all') || permSet.has('crm:view:assigned_only'))
+  ) {
+    navItems.push({
+      href: '/commercial/contacts',
+      label: 'Contacts',
+      active: pathname.startsWith('/commercial/contacts')
+    });
+    navItems.push({
+      href: '/commercial/pipeline',
+      label: 'Pipeline',
+      active: pathname.startsWith('/commercial/pipeline')
+    });
+  }
+  if (
+    enabledModules.has('M06') &&
+    (permSet.has('orders:view:all') || permSet.has('orders:view:assigned_only'))
+  ) {
+    navItems.push({
+      href: '/commandes',
+      label: 'Commandes',
+      active: pathname.startsWith('/commandes')
+    });
+  }
   if (enabledModules.has('M04') && permSet.has('catalog:view:all')) {
     navItems.push({ href: '/catalogue', label: 'Catalogue', active: pathname.startsWith('/catalogue') });
   }
