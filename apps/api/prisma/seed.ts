@@ -130,7 +130,9 @@ async function seed(): Promise<void> {
       { documentType: 'sales_order', prefix: 'ORD', padLength: 6 },
       { documentType: 'order_return', prefix: 'RET', padLength: 6 },
       { documentType: 'quote', prefix: 'QUO', padLength: 6 },
-      { documentType: 'inventory_count', prefix: 'INV', padLength: 5 }
+      { documentType: 'inventory_count', prefix: 'INV', padLength: 5 },
+      { documentType: 'delivery_mission', prefix: 'MIS', padLength: 6 },
+      { documentType: 'cash_remittance', prefix: 'REM', padLength: 6 }
     ];
     for (const rule of numberingDefaults) {
       await prisma.numberingRule.upsert({
@@ -240,6 +242,16 @@ async function seed(): Promise<void> {
     await prisma.instanceSetting.upsert({
       where: { key: 'ai.allow_customer_autonomous_confirmation' },
       create: { key: 'ai.allow_customer_autonomous_confirmation', value: false, version: 1 },
+      update: {}
+    });
+    await prisma.instanceSetting.upsert({
+      where: { key: 'deliveries.required_proof_types' },
+      create: { key: 'deliveries.required_proof_types', value: ['photo'], version: 1 },
+      update: {}
+    });
+    await prisma.instanceSetting.upsert({
+      where: { key: 'finances.enforce_remittance_separation' },
+      create: { key: 'finances.enforce_remittance_separation', value: true, version: 1 },
       update: {}
     });
 

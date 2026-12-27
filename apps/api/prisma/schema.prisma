@@ -378,6 +378,94 @@ enum AutomationExecutionStatus {
   cancelled
 }
 
+enum DeliveryMissionStatus {
+  planned
+  assigned
+  in_transit
+  arrived
+  delivered
+  failed
+  rescheduled
+  cancelled
+}
+
+enum DeliveryProofType {
+  photo
+  recipient_code
+  signature
+  note
+}
+
+enum DeliverySyncSource {
+  online
+  offline_pwa
+}
+
+enum DeliveryConflictStatus {
+  open
+  resolved
+}
+
+enum PaymentStatus {
+  declared
+  verified
+  rejected
+  compensated
+}
+
+enum RefundStatus {
+  requested
+  validated
+  rejected
+}
+
+enum CashRemittanceStatus {
+  draft
+  submitted
+  under_review
+  validated
+  validated_with_discrepancy
+  rejected
+}
+
+enum CashDiscrepancyStatus {
+  open
+  resolved
+}
+
+enum ImportTargetType {
+  contacts
+  catalog
+  initial_stock
+}
+
+enum ImportBatchStatus {
+  created
+  previewed
+  validated
+  processing
+  completed
+  completed_with_rejections
+  failed
+  cancelled
+}
+
+enum ImportRowStatus {
+  staged
+  valid
+  invalid
+  imported
+  skipped
+  rejected
+}
+
+enum ExportJobStatus {
+  queued
+  processing
+  completed
+  failed
+}
+
 // =============================================================================
 // TABLES — J0 (Socle technique)
 // =============================================================================
@@ -1180,6 +1268,9 @@ model SalesOrder {
   lines       OrderLine[]
   transitions OrderTransition[]
   returns     OrderReturn[]
+  missions    DeliveryMission[]
+  payments    Payment[]
+  refunds     Refund[]
 
   @@index([status, createdAt], map: "idx_sales_order_status_created")
   @@index([contactId], map: "idx_sales_order_contact")
@@ -1585,4 +1676,334 @@ model AutomationExecution {
   @@index([status, scheduledFor], map: "idx_automation_exec_status_sched")
   @@index([contactId, status], map: "idx_automation_exec_contact_status")
   @@map("automation_execution")
+}
+
+// =============================================================================
+// TABLES — M11 : Livraisons Back-Office, Preuves, Incidents & Sync PWA Hors-Ligne
+// =============================================================================
+
+model DeliveryMission {
+  id                 String                @id @default(uuid()) @db.Uuid
+  missionNumber      String                @unique @map("mission_number") @db.VarChar(64)
+  orderId            String                @map("order_id") @db.Uuid
+  status             DeliveryMissionStatus @default(planned)
+  courierUserId      String?               @map("courier_user_id") @db.Uuid
+  deliveryZoneId     String?               @map("delivery_zone_id") @db.Uuid
+  deliveryAddress    String?               @map("delivery_address") @db.VarChar(300)
+  requiredProofTypes Json                  @default("[\"photo\"]") @map("required_proof_types")
+  scheduledAt        DateTime?             @map("scheduled_at") @db.Timestamptz(6)
+  deliveredAt        DateTime?             @map("delivered_at") @db.Timestamptz(6)
+  version            Int                   @default(1)
+  createdById        String                @map("created_by_id") @db.Uuid
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order             SalesOrder                 @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  lines             DeliveryMissionLine[]
+  assignmentHistory MissionAssignmentHistory[]
+  transitions       MissionTransition[]
+  proofs            DeliveryProof[]
+  incidents         DeliveryIncident[]
+  syncConflicts     DeliverySyncConflict[]
+  payments          Payment[]
+
+  @@index([status, courierUserId], map: "idx_delivery_mission_status_courier")
+  @@index([orderId], map: "idx_delivery_mission_order")
+  @@map("delivery_mission")
+}
+
+model DeliveryMissionLine {
+  id           String  @id @default(uuid()) @db.Uuid
+  missionId    String  @map("mission_id") @db.Uuid
+  orderLineId  String  @map("order_line_id") @db.Uuid
+  variantId    String  @map("variant_id") @db.Uuid
+  plannedQty   Decimal @map("planned_qty") @db.Decimal(14, 3)
+  deliveredQty Decimal @default(0) @map("delivered_qty") @db.Decimal(14, 3)
+  refusedQty   Decimal @default(0) @map("refused_qty") @db.Decimal(14, 3)
+
+  mission DeliveryMission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@index([missionId], map: "idx_delivery_mission_line_mission")
+  @@map("delivery_mission_line")
+}
+
+model MissionAssignmentHistory {
+  id                String   @id @default(uuid()) @db.Uuid
+  missionId         String   @map("mission_id") @db.Uuid
+  previousCourierId String?  @map("previous_courier_id") @db.Uuid
+  newCourierId      String?  @map("new_courier_id") @db.Uuid
+  actorId           String   @map("actor_id") @db.Uuid
+  reason            String?  @db.VarChar(300)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mission DeliveryMission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@index([missionId, createdAt], map: "idx_mission_assign_history_mission")
+  @@map("mission_assignment_history")
+}
+
+model MissionTransition {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  missionId           String                 @map("mission_id") @db.Uuid
+  fromStatus          DeliveryMissionStatus? @map("from_status")
+  toStatus            DeliveryMissionStatus  @map("to_status")
+  actorId             String                 @map("actor_id") @db.Uuid
+  source              DeliverySyncSource     @default(online)
+  clientOperationUuid String?                @unique @map("client_operation_uuid") @db.VarChar(128)
+  reason              String?                @db.VarChar(500)
+  correlationId       String                 @map("correlation_id") @db.VarChar(128)
+  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mission DeliveryMission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@index([missionId, createdAt], map: "idx_mission_transition_mission")
+  @@map("mission_transition")
+}
+
+model DeliveryProof {
+  id                  String            @id @default(uuid()) @db.Uuid
+  missionId           String            @map("mission_id") @db.Uuid
+  proofType           DeliveryProofType @map("proof_type")
+  mediaAssetId        String?           @map("media_asset_id") @db.Uuid
+  codeValue           String?           @map("code_value") @db.VarChar(120)
+  notes               String?           @db.VarChar(500)
+  capturedAt          DateTime          @default(now()) @map("captured_at") @db.Timestamptz(6)
+  uploadedById        String            @map("uploaded_by_id") @db.Uuid
+  clientOperationUuid String?           @map("client_operation_uuid") @db.VarChar(128)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mission DeliveryMission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@index([missionId], map: "idx_delivery_proof_mission")
+  @@map("delivery_proof")
+}
+
+model DeliveryIncident {
+  id              String    @id @default(uuid()) @db.Uuid
+  missionId       String    @map("mission_id") @db.Uuid
+  reasonCode      String    @map("reason_code") @db.VarChar(64)
+  description     String    @db.VarChar(500)
+  actorId         String    @map("actor_id") @db.Uuid
+  resolutionNotes String?   @map("resolution_notes") @db.VarChar(500)
+  resolvedById    String?   @map("resolved_by_id") @db.Uuid
+  resolvedAt      DateTime? @map("resolved_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mission DeliveryMission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@index([missionId], map: "idx_delivery_incident_mission")
+  @@map("delivery_incident")
+}
+
+model DeliverySyncConflict {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  missionId           String                 @map("mission_id") @db.Uuid
+  courierUserId       String                 @map("courier_user_id") @db.Uuid
+  clientOperationUuid String                 @unique @map("client_operation_uuid") @db.VarChar(128)
+  expectedVersion     Int                    @map("expected_version")
+  serverVersion       Int                    @map("server_version")
+  attemptedPayload    Json                   @map("attempted_payload")
+  conflictReason      String                 @map("conflict_reason") @db.VarChar(300)
+  status              DeliveryConflictStatus @default(open)
+  resolvedById        String?                @map("resolved_by_id") @db.Uuid
+  resolutionNotes     String?                @map("resolution_notes") @db.VarChar(500)
+  resolvedAt          DateTime?              @map("resolved_at") @db.Timestamptz(6)
+  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mission DeliveryMission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt], map: "idx_delivery_sync_conflict_status")
+  @@map("delivery_sync_conflict")
+}
+
+// =============================================================================
+// TABLES — M12 : Finances Opérationnelles, Paiements, Remises & Écarts de Caisse
+// =============================================================================
+
+model Payment {
+  id                  String        @id @default(uuid()) @db.Uuid
+  orderId             String        @map("order_id") @db.Uuid
+  missionId           String?       @map("mission_id") @db.Uuid
+  paymentMethodCode   String        @map("payment_method_code") @db.VarChar(48)
+  amountMinor         Int           @map("amount_minor")
+  currencyCode        String        @map("currency_code") @db.Char(3)
+  currencyExponent    Int           @default(0) @map("currency_exponent")
+  reference           String?       @db.VarChar(128)
+  status              PaymentStatus @default(declared)
+  declaredById        String        @map("declared_by_id") @db.Uuid
+  verifiedById        String?       @map("verified_by_id") @db.Uuid
+  verifiedAt          DateTime?     @map("verified_at") @db.Timestamptz(6)
+  clientOperationUuid String?       @unique @map("client_operation_uuid") @db.VarChar(128)
+  notes               String?       @db.VarChar(500)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order           SalesOrder          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  mission         DeliveryMission?    @relation(fields: [missionId], references: [id], onDelete: SetNull)
+  transitions     PaymentTransition[]
+  remittanceLines RemittanceLine[]
+  refunds         Refund[]
+
+  @@index([orderId, status], map: "idx_payment_order_status")
+  @@index([declaredById, status], map: "idx_payment_declarant_status")
+  @@map("payment")
+}
+
+model PaymentTransition {
+  id            String         @id @default(uuid()) @db.Uuid
+  paymentId     String         @map("payment_id") @db.Uuid
+  fromStatus    PaymentStatus? @map("from_status")
+  toStatus      PaymentStatus  @map("to_status")
+  actorId       String         @map("actor_id") @db.Uuid
+  reason        String?        @db.VarChar(500)
+  correlationId String         @map("correlation_id") @db.VarChar(128)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId, createdAt], map: "idx_payment_transition_payment")
+  @@map("payment_transition")
+}
+
+model Refund {
+  id                String       @id @default(uuid()) @db.Uuid
+  orderId           String       @map("order_id") @db.Uuid
+  paymentId         String?      @map("payment_id") @db.Uuid
+  amountMinor       Int          @map("amount_minor")
+  currencyCode      String       @map("currency_code") @db.Char(3)
+  paymentMethodCode String       @map("payment_method_code") @db.VarChar(48)
+  reason            String       @db.VarChar(500)
+  status            RefundStatus @default(requested)
+  createdById       String       @map("created_by_id") @db.Uuid
+  validatedById     String?      @map("validated_by_id") @db.Uuid
+  validatedAt       DateTime?    @map("validated_at") @db.Timestamptz(6)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order   SalesOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  payment Payment?   @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, status], map: "idx_refund_order_status")
+  @@map("refund")
+}
+
+model CashRemittance {
+  id                  String               @id @default(uuid()) @db.Uuid
+  remittanceNumber    String               @unique @map("remittance_number") @db.VarChar(64)
+  courierUserId       String               @map("courier_user_id") @db.Uuid
+  currencyCode        String               @map("currency_code") @db.Char(3)
+  expectedAmountMinor Int                  @map("expected_amount_minor")
+  declaredAmountMinor Int                  @map("declared_amount_minor")
+  verifiedAmountMinor Int?                 @map("verified_amount_minor")
+  status              CashRemittanceStatus @default(draft)
+  submittedAt         DateTime?            @map("submitted_at") @db.Timestamptz(6)
+  validatedById       String?              @map("validated_by_id") @db.Uuid
+  validatedAt         DateTime?            @map("validated_at") @db.Timestamptz(6)
+  notes               String?              @db.VarChar(500)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lines         RemittanceLine[]
+  discrepancies CashDiscrepancy[]
+
+  @@index([courierUserId, status], map: "idx_cash_remittance_courier_status")
+  @@map("cash_remittance")
+}
+
+model RemittanceLine {
+  id                   String @id @default(uuid()) @db.Uuid
+  remittanceId         String @map("remittance_id") @db.Uuid
+  paymentId            String @map("payment_id") @db.Uuid
+  allocatedAmountMinor Int    @map("allocated_amount_minor")
+
+  remittance CashRemittance @relation(fields: [remittanceId], references: [id], onDelete: Cascade)
+  payment    Payment        @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@unique([remittanceId, paymentId], map: "uq_remittance_line_remit_payment")
+  @@index([paymentId], map: "idx_remittance_line_payment")
+  @@map("remittance_line")
+}
+
+model CashDiscrepancy {
+  id                     String                @id @default(uuid()) @db.Uuid
+  remittanceId           String                @map("remittance_id") @db.Uuid
+  expectedAmountMinor    Int                   @map("expected_amount_minor")
+  observedAmountMinor    Int                   @map("observed_amount_minor")
+  discrepancyAmountMinor Int                   @map("discrepancy_amount_minor")
+  reason                 String                @db.VarChar(500)
+  status                 CashDiscrepancyStatus @default(open)
+  openedById             String                @map("opened_by_id") @db.Uuid
+  resolvedById           String?               @map("resolved_by_id") @db.Uuid
+  resolutionNotes        String?               @map("resolution_notes") @db.VarChar(500)
+  resolutionProofMediaId String?               @map("resolution_proof_media_id") @db.Uuid
+  resolvedAt             DateTime?             @map("resolved_at") @db.Timestamptz(6)
+  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  remittance CashRemittance @relation(fields: [remittanceId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt], map: "idx_cash_discrepancy_status")
+  @@map("cash_discrepancy")
+}
+
+// =============================================================================
+// TABLES — M14 : Imports Génériques (Staging) & Exports de Portabilité Client
+// =============================================================================
+
+model ImportBatch {
+  id            String            @id @default(uuid()) @db.Uuid
+  targetType    ImportTargetType  @map("target_type")
+  fileName      String            @map("file_name") @db.VarChar(255)
+  fileHash      String            @map("file_hash") @db.Char(64)
+  columnMapping Json              @default("{}") @map("column_mapping")
+  status        ImportBatchStatus @default(created)
+  totalRows     Int               @default(0) @map("total_rows")
+  validRows     Int               @default(0) @map("valid_rows")
+  invalidRows   Int               @default(0) @map("invalid_rows")
+  importedRows  Int               @default(0) @map("imported_rows")
+  skippedRows   Int               @default(0) @map("skipped_rows")
+  rejectedRows  Int               @default(0) @map("rejected_rows")
+  createdById   String            @map("created_by_id") @db.Uuid
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  rows ImportRow[]
+
+  @@index([targetType, status], map: "idx_import_batch_type_status")
+  @@map("import_batch")
+}
+
+model ImportRow {
+  id              String          @id @default(uuid()) @db.Uuid
+  batchId         String          @map("batch_id") @db.Uuid
+  rowNumber       Int             @map("row_number")
+  rawData         Json            @map("raw_data")
+  normalizedData  Json?           @map("normalized_data")
+  status          ImportRowStatus @default(staged)
+  errorMessage    String?         @map("error_message") @db.VarChar(500)
+  createdEntityId String?         @map("created_entity_id") @db.Uuid
+
+  batch ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, rowNumber], map: "uq_import_row_batch_num")
+  @@index([batchId, status], map: "idx_import_row_batch_status")
+  @@map("import_row")
+}
+
+model ExportJob {
+  id            String          @id @default(uuid()) @db.Uuid
+  exportType    String          @map("export_type") @db.VarChar(64)
+  format        String          @default("json") @db.VarChar(16)
+  filters       Json            @default("{}")
+  status        ExportJobStatus @default(queued)
+  mediaAssetId  String?         @map("media_asset_id") @db.Uuid
+  recordCounts  Json?           @map("record_counts")
+  errorMessage  String?         @map("error_message") @db.VarChar(500)
+  requestedById String          @map("requested_by_id") @db.Uuid
+  expiresAt     DateTime?       @map("expires_at") @db.Timestamptz(6)
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt   DateTime?       @map("completed_at") @db.Timestamptz(6)
+
+  @@index([requestedById, createdAt], map: "idx_export_job_requester")
+  @@map("export_job")
 }

@@ -575,7 +575,24 @@ export class StockLedgerService {
     actor: AuthenticatedActor,
     correlationId: string
   ) {
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction((tx) =>
+      this.consumeReservationOnDeliveryTx(
+        tx,
+        reservationId,
+        deliveryIdempotencyKey,
+        actor,
+        correlationId
+      )
+    );
+  }
+
+  async consumeReservationOnDeliveryTx(
+    tx: Prisma.TransactionClient,
+    reservationId: string,
+    deliveryIdempotencyKey: string,
+    actor: AuthenticatedActor,
+    correlationId: string
+  ) {
       const reservation = await tx.stockReservation.findUnique({
         where: { id: reservationId },
         include: { lines: true }
@@ -644,7 +661,6 @@ export class StockLedgerService {
       );
 
       return { reservation: updated, consumed: true };
-    });
   }
 
   /**

@@ -72,6 +72,21 @@ export function BackofficeFrame({
   navItems.push({ href: '/', label: 'Accueil', active: pathname === '/' });
 
   if (
+    enabledModules.has('M13') &&
+    (permSet.has('reports:view:all') ||
+      permSet.has('orders:view:all') ||
+      permSet.has('orders:view:assigned_only') ||
+      permSet.has('stocks:view:all') ||
+      permSet.has('deliveries:view:all') ||
+      permSet.has('finances:view:all'))
+  ) {
+    navItems.push({
+      href: '/rapports',
+      label: 'Tableau de bord',
+      active: pathname.startsWith('/rapports')
+    });
+  }
+  if (
     enabledModules.has('M07') &&
     (permSet.has('conversations:view:all') || permSet.has('conversations:view:assigned_only'))
   ) {
@@ -113,6 +128,36 @@ export function BackofficeFrame({
     navItems.push({ href: '/stocks', label: 'Stocks', active: pathname.startsWith('/stocks') });
   }
   if (
+    enabledModules.has('M11') &&
+    (permSet.has('deliveries:view:all') || permSet.has('deliveries:manage:all'))
+  ) {
+    navItems.push({
+      href: '/livraisons',
+      label: 'Livraisons',
+      active: pathname.startsWith('/livraisons')
+    });
+  }
+  if (
+    enabledModules.has('M11') &&
+    (permSet.has('deliveries:execute:own') || permSet.has('deliveries:manage:all'))
+  ) {
+    navItems.push({
+      href: '/terrain',
+      label: 'PWA Terrain',
+      active: pathname.startsWith('/terrain')
+    });
+  }
+  if (
+    enabledModules.has('M12') &&
+    (permSet.has('finances:view:all') || permSet.has('finances:validate:all'))
+  ) {
+    navItems.push({
+      href: '/finances',
+      label: 'Finances & Caisse',
+      active: pathname.startsWith('/finances')
+    });
+  }
+  if (
     enabledModules.has('M10') &&
     (permSet.has('automations:manage:all') || permSet.has('admin:view:all'))
   ) {
@@ -130,6 +175,16 @@ export function BackofficeFrame({
       href: '/administration/ia',
       label: 'Admin IA',
       active: pathname.startsWith('/administration/ia')
+    });
+  }
+  if (
+    enabledModules.has('M14') &&
+    (permSet.has('imports:execute:all') || permSet.has('reports:export:all'))
+  ) {
+    navItems.push({
+      href: '/imports-exports',
+      label: 'Imports & Exports',
+      active: pathname.startsWith('/imports-exports')
     });
   }
   if (permSet.has('admin:view:all') || permSet.has('admin:manage:all')) {

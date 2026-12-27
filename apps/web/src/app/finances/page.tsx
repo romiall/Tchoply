@@ -1,0 +1,375 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { TchoplyApiError } from '@tchoply/api-contracts';
+import {
+  DataTable,
+  InlineAlert,
+  PageHeader,
+  PermissionGate,
+  StatusBadge,
+  SurfaceCard,
+  type StatusTone
+} from '@tchoply/ui';
+import { BackofficeFrame } from '@/components/BackofficeFrame';
+import { useSession } from '@/lib/session-provider';
+
+interface PaymentRow {
+  id: string;
+  orderId: string;
+  paymentMethodCode: string;
+  amountMinor: number;
+  currencyCode: string;
+  status: 'declared' | 'verified' | 'rejected' | 'compensated';
+  reference: string | null;
+  createdAt: string;
+  order?: { orderNumber: string | null };
+}
+
+interface RemittanceRow {
+  id: string;
+  remittanceNumber: string;
+  courierUserId: string;
+  currencyCode: string;
+  expectedAmountMinor: number;
+  declaredAmountMinor: number;
+  verifiedAmountMinor: number | null;
+  status: string;
+  createdAt: string;
+}
+
+interface DiscrepancyRow {
+  id: string;
+  expectedAmountMinor: number;
+  observedAmountMinor: number;
+  discrepancyAmountMinor: number;
+  reason: string;
+  status: 'open' | 'resolved';
+  resolutionNotes: string | null;
+  remittance?: { remittanceNumber: string; currencyCode: string };
+}
+
+function payTone(status: PaymentRow['status']): StatusTone {
+  if (status === 'verified') return 'success';
+  if (status === 'rejected') return 'danger';
+  if (status === 'declared') return 'warning';
+  return 'neutral';
+}
+
+export default function FinancesPage() {
+  const { actor, apiRequest } = useSession();
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
+  const [remittances, setRemittances] = useState<RemittanceRow[]>([]);
+  const [discrepancies, setDiscrepancies] = useState<DiscrepancyRow[]>([]);
+  const [observedByRemit, setObservedByRemit] = useState<Record<string, string>>({});
+  const [reasonByRemit, setReasonByRemit] = useState<Record<string, string>>({});
+  const [resolveNoteByDisc, setResolveNoteByDisc] = useState<Record<string, string>>({});
+  const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+
+  const loadData = useCallback(async () => {
+    const [p, r, d] = await Promise.all([
+      apiRequest<PaymentRow[]>('/api/v1/payments'),
+      apiRequest<RemittanceRow[]>('/api/v1/cash/remittances'),
+      apiRequest<DiscrepancyRow[]>('/api/v1/cash/discrepancies')
+    ]);
+    setPayments(p);
+    setRemittances(r);
+    setDiscrepancies(d);
+  }, [apiRequest]);
+
+  useEffect(() => {
+    if (actor) void loadData();
+  }, [actor, loadData]);
+
+  const handleReviewPayment = async (paymentId: string, decision: 'verify' | 'reject') => {
+    setFeedback(null);
+    try {
+      await apiRequest(`/api/v1/payments/${paymentId}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          decision,
+          ...(decision === 'reject' ? { reason: 'Montant ou justificatif non conforme' } : {})
+        })
+      });
+      setFeedback({
+        tone: 'success',
+        text: decision === 'verify' ? 'Encaissement vérifié.' : 'Déclaration rejetée.'
+      });
+      await loadData();
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof TchoplyApiError ? err.message : 'Action financière refusée.'
+      });
+    }
+  };
+
+  const handleValidateRemittance = async (remit: RemittanceRow) => {
+    setFeedback(null);
+    const observed = Number(observedByRemit[remit.id] ?? remit.expectedAmountMinor);
+    const reason = reasonByRemit[remit.id]?.trim();
+    try {
+      await apiRequest(`/api/v1/cash/remittances/${remit.id}/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ observedAmountMinor: observed, ...(reason ? { reason } : {}) })
+      });
+      setFeedback({ tone: 'success', text: `Remise ${remit.remittanceNumber} contrôlée.` });
+      await loadData();
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof TchoplyApiError ? `${err.code} — ${err.message}` : 'Échec de validation.'
+      });
+    }
+  };
+
+  const handleResolveDiscrepancy = async (discId: string) => {
+    const notes = resolveNoteByDisc[discId]?.trim();
+    if (!notes || notes.length < 3) {
+      setFeedback({ tone: 'danger', text: 'Motif de clôture obligatoire (min 3 caractères).' });
+      return;
+    }
+    setFeedback(null);
+    try {
+      await apiRequest(`/api/v1/cash/discrepancies/${discId}/resolve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resolutionNotes: notes })
+      });
+      setFeedback({ tone: 'success', text: 'Écart de caisse clôturé et audité.' });
+      await loadData();
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof TchoplyApiError ? err.message : 'Échec de clôture de l’écart.'
+      });
+    }
+  };
+
+  const declaredTotal = payments
+    .filter((p) => p.status === 'declared')
+    .reduce((sum, p) => sum + p.amountMinor, 0);
+  const verifiedTotal = payments
+    .filter((p) => p.status === 'verified')
+    .reduce((sum, p) => sum + p.amountMinor, 0);
+
+  return (
+    <BackofficeFrame
+      requiredModule="M12"
+      requiredPermissions={['finances:view:all', 'finances:validate:all']}
+    >
+      <PageHeader
+        title="Finances opérationnelles & Caisse"
+        subtitle="Séparation stricte entre encaissements déclarés, paiements vérifiés, remises de caisse et écarts tracés"
+      />
+
+      {feedback && (
+        <div style={{ marginBottom: '1rem' }}>
+          <InlineAlert tone={feedback.tone} title={feedback.tone === 'danger' ? 'Erreur' : 'Succès'}>
+            {feedback.text}
+          </InlineAlert>
+        </div>
+      )}
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(15rem, 1fr))',
+          gap: '0.85rem',
+          marginBottom: '1rem'
+        }}
+      >
+        <SurfaceCard title="Encaissements déclarés (en attente)">
+          <strong style={{ fontSize: '1.35rem' }}>{declaredTotal}</strong>
+          <div style={{ marginTop: '0.35rem' }}>
+            <StatusBadge label="Non encore vérifiés" tone="warning" />
+          </div>
+        </SurfaceCard>
+        <SurfaceCard title="Paiements vérifiés">
+          <strong style={{ fontSize: '1.35rem' }}>{verifiedTotal}</strong>
+          <div style={{ marginTop: '0.35rem' }}>
+            <StatusBadge label="Validés comptabilité" tone="success" />
+          </div>
+        </SurfaceCard>
+        <SurfaceCard title="Écarts de caisse ouverts">
+          <strong style={{ fontSize: '1.35rem' }}>
+            {discrepancies.filter((d) => d.status === 'open').length}
+          </strong>
+          <div style={{ marginTop: '0.35rem' }}>
+            <StatusBadge label="À régulariser" tone="danger" />
+          </div>
+        </SurfaceCard>
+      </div>
+
+      <div style={{ display: 'grid', gap: '1rem' }}>
+        <SurfaceCard title="1. Encaissements (Déclarés vs Vérifiés)">
+          <DataTable
+            columns={[
+              { key: 'ord', header: 'Commande', render: (r) => r.order?.orderNumber ?? r.orderId.slice(0, 8) },
+              { key: 'method', header: 'Méthode', render: (r) => r.paymentMethodCode },
+              { key: 'amt', header: 'Montant', render: (r) => `${r.amountMinor} ${r.currencyCode}` },
+              {
+                key: 'status',
+                header: 'Statut',
+                render: (r) => <StatusBadge label={r.status} tone={payTone(r.status)} />
+              },
+              { key: 'ref', header: 'Référence', render: (r) => r.reference ?? '—' },
+              {
+                key: 'act',
+                header: 'Contrôle',
+                render: (r) =>
+                  r.status === 'declared' ? (
+                    <PermissionGate actorPermissions={actor?.permissions ?? []} anyOf={['finances:validate:all']}>
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        <button type="button" onClick={() => void handleReviewPayment(r.id, 'verify')}>
+                          Vérifier
+                        </button>
+                        <button type="button" onClick={() => void handleReviewPayment(r.id, 'reject')}>
+                          Rejeter
+                        </button>
+                      </div>
+                    </PermissionGate>
+                  ) : (
+                    '—'
+                  )
+              }
+            ]}
+            rows={payments}
+            rowKey={(r) => r.id}
+            emptyTitle="Aucun encaissement enregistré."
+          />
+        </SurfaceCard>
+
+        <SurfaceCard
+          title="2. Remises de caisse (Attendu serveur vs Déclaré vs Constaté)"
+          subtitle="Séparation des tâches active : un déclarant ne peut pas valider sa propre remise."
+        >
+          <DataTable
+            columns={[
+              { key: 'num', header: 'Remise', render: (r) => <strong>{r.remittanceNumber}</strong> },
+              { key: 'exp', header: 'Attendu serveur', render: (r) => `${r.expectedAmountMinor} ${r.currencyCode}` },
+              { key: 'dec', header: 'Déclaré livreur', render: (r) => `${r.declaredAmountMinor} ${r.currencyCode}` },
+              {
+                key: 'ver',
+                header: 'Constaté',
+                render: (r) =>
+                  r.verifiedAmountMinor !== null ? `${r.verifiedAmountMinor} ${r.currencyCode}` : '—'
+              },
+              {
+                key: 'status',
+                header: 'Statut',
+                render: (r) => (
+                  <StatusBadge
+                    label={r.status}
+                    tone={
+                      r.status === 'validated'
+                        ? 'success'
+                        : r.status === 'validated_with_discrepancy'
+                          ? 'danger'
+                          : 'warning'
+                    }
+                  />
+                )
+              },
+              {
+                key: 'val',
+                header: 'Validation comptable',
+                render: (r) =>
+                  r.status === 'submitted' || r.status === 'under_review' ? (
+                    <PermissionGate actorPermissions={actor?.permissions ?? []} anyOf={['finances:validate:all']}>
+                      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                        <input
+                          type="number"
+                          min={0}
+                          placeholder={String(r.expectedAmountMinor)}
+                          value={observedByRemit[r.id] ?? ''}
+                          onChange={(e) =>
+                            setObservedByRemit((prev) => ({ ...prev, [r.id]: e.target.value }))
+                          }
+                          style={{ width: '6.5rem', padding: '0.25rem' }}
+                        />
+                        <input
+                          placeholder="Motif si écart"
+                          value={reasonByRemit[r.id] ?? ''}
+                          onChange={(e) =>
+                            setReasonByRemit((prev) => ({ ...prev, [r.id]: e.target.value }))
+                          }
+                          style={{ width: '9rem', padding: '0.25rem' }}
+                        />
+                        <button type="button" onClick={() => void handleValidateRemittance(r)}>
+                          Valider
+                        </button>
+                      </div>
+                    </PermissionGate>
+                  ) : (
+                    '—'
+                  )
+              }
+            ]}
+            rows={remittances}
+            rowKey={(r) => r.id}
+            emptyTitle="Aucune remise de caisse enregistrée."
+          />
+        </SurfaceCard>
+
+        <SurfaceCard
+          title="3. Écarts de caisse tracés (cash_discrepancy)"
+          subtitle="Un écart est suivi et clôturé indépendamment sans jamais modifier les paiements clients initiaux."
+        >
+          <DataTable
+            columns={[
+              { key: 'rem', header: 'Remise', render: (r) => r.remittance?.remittanceNumber ?? '—' },
+              { key: 'exp', header: 'Attendu', render: (r) => String(r.expectedAmountMinor) },
+              { key: 'obs', header: 'Constaté', render: (r) => String(r.observedAmountMinor) },
+              {
+                key: 'diff',
+                header: 'Écart',
+                render: (r) => <strong>{r.discrepancyAmountMinor}</strong>
+              },
+              { key: 'reason', header: 'Motif', render: (r) => r.reason },
+              {
+                key: 'status',
+                header: 'Statut',
+                render: (r) => (
+                  <StatusBadge
+                    label={r.status === 'open' ? 'Ouvert' : 'Résolu'}
+                    tone={r.status === 'open' ? 'danger' : 'success'}
+                  />
+                )
+              },
+              {
+                key: 'close',
+                header: 'Clôture',
+                render: (r) =>
+                  r.status === 'open' ? (
+                    <PermissionGate actorPermissions={actor?.permissions ?? []} anyOf={['finances:validate:all']}>
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        <input
+                          placeholder="Note de résolution…"
+                          value={resolveNoteByDisc[r.id] ?? ''}
+                          onChange={(e) =>
+                            setResolveNoteByDisc((prev) => ({ ...prev, [r.id]: e.target.value }))
+                          }
+                          style={{ padding: '0.25rem' }}
+                        />
+                        <button type="button" onClick={() => void handleResolveDiscrepancy(r.id)}>
+                          Clôturer
+                        </button>
+                      </div>
+                    </PermissionGate>
+                  ) : (
+                    r.resolutionNotes ?? 'Résolu'
+                  )
+              }
+            ]}
+            rows={discrepancies}
+            rowKey={(r) => r.id}
+            emptyTitle="Aucun écart de caisse."
+          />
+        </SurfaceCard>
+      </div>
+    </BackofficeFrame>
+  );
+}

@@ -51,8 +51,16 @@ export { ConversationsModule } from './modules/conversations/conversations.modul
 export { ConversationsService } from './modules/conversations/conversations.service';
 export { CrmModule } from './modules/crm/crm.module';
 export { CrmService } from './modules/crm/crm.service';
+export { DeliveriesModule } from './modules/deliveries/deliveries.module';
+export { DeliveriesService } from './modules/deliveries/deliveries.service';
+export { FinancesModule } from './modules/finances/finances.module';
+export { FinancesService } from './modules/finances/finances.service';
+export { ImportsExportsModule } from './modules/imports-exports/imports-exports.module';
+export { ImportsExportsService } from './modules/imports-exports/imports-exports.service';
 export { OrdersModule } from './modules/orders/orders.module';
 export { OrdersService } from './modules/orders/orders.service';
+export { ReportingModule } from './modules/reporting/reporting.module';
+export { ReportingService } from './modules/reporting/reporting.service';
 export {
   MEDIA_STORAGE_ADAPTER_TOKEN,
   type MediaStorageAdapter

@@ -13,9 +13,13 @@ import { AutomationsModule } from './modules/automations/automations.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { ConversationsModule } from './modules/conversations/conversations.module';
 import { CrmModule } from './modules/crm/crm.module';
+import { DeliveriesModule } from './modules/deliveries/deliveries.module';
+import { FinancesModule } from './modules/finances/finances.module';
 import { HealthModule } from './modules/health/health.module';
+import { ImportsExportsModule } from './modules/imports-exports/imports-exports.module';
 import { MediaModule } from './modules/media/media.module';
 import { OrdersModule } from './modules/orders/orders.module';
+import { ReportingModule } from './modules/reporting/reporting.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { StocksModule } from './modules/stocks/stocks.module';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
@@ -40,7 +44,11 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
     WhatsAppModule,
     ConversationsModule,
     AiModule,
-    AutomationsModule
+    AutomationsModule,
+    DeliveriesModule,
+    FinancesModule,
+    ReportingModule,
+    ImportsExportsModule
   ]
 })
 export class AppModule implements NestModule {

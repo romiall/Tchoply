@@ -2979,6 +2979,676 @@
           "automations"
         ]
       }
+    },
+    "/api/v1/api/v1/deliveries/missions": {
+      "get": {
+        "operationId": "DeliveriesController_listMissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les missions de livraison (cloisonné aux missions du livreur si terrain)",
+        "tags": [
+          "deliveries"
+        ]
+      },
+      "post": {
+        "operationId": "DeliveriesController_createMission",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer une mission de livraison depuis une commande éligible",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/api/v1/deliveries/missions/{id}": {
+      "get": {
+        "operationId": "DeliveriesController_getMission",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter le détail complet d’une mission, ses preuves et incidents",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/api/v1/deliveries/missions/{id}/assign": {
+      "post": {
+        "operationId": "DeliveriesController_assignMission",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignMissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Affecter ou réaffecter un livreur avec motif et incrément de version",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/api/v1/deliveries/missions/{id}/transition": {
+      "post": {
+        "operationId": "DeliveriesController_transitionMission",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionMissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Faire évoluer le statut d’une mission (preuves, déstockage et encaissement atomiques)",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/api/v1/deliveries/sync": {
+      "post": {
+        "operationId": "DeliveriesController_syncOfflineBatch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncDeliveryBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Synchroniser un lot d’opérations hors-ligne PWA de façon idempotente",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/api/v1/deliveries/conflicts": {
+      "get": {
+        "operationId": "DeliveriesController_listConflicts",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les conflits de synchronisation terrain à arbitrer",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/api/v1/deliveries/conflicts/{id}/resolve": {
+      "post": {
+        "operationId": "DeliveriesController_resolveConflict",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveSyncConflictDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Résoudre un conflit de synchronisation PWA avec motif tracé",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/api/v1/payments": {
+      "get": {
+        "operationId": "FinancesController_listPayments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les paiements (déclarés vs vérifiés, filtrés par rôle)",
+        "tags": [
+          "finances"
+        ]
+      },
+      "post": {
+        "operationId": "FinancesController_declarePayment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclarePaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Déclarer un encaissement (créé au statut declared, jamais auto-vérifié)",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/api/v1/payments/orders/{orderId}/summary": {
+      "get": {
+        "operationId": "FinancesController_getOrderSummary",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Solde financier serveur d’une commande (déclaré vs vérifié vs restant dû)",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/api/v1/payments/{id}/review": {
+      "post": {
+        "operationId": "FinancesController_reviewPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Vérifier ou rejeter un encaissement déclaré",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/api/v1/payments/refunds": {
+      "post": {
+        "operationId": "FinancesController_createRefund",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRefundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer une demande de remboursement / écriture compensatoire",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/api/v1/payments/refunds/{id}/validate": {
+      "post": {
+        "operationId": "FinancesController_validateRefund",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Valider un remboursement compensatoire",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/api/v1/cash/remittances/unremitted": {
+      "get": {
+        "operationId": "FinancesController_listUnremitted",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Encaissements non encore remis du livreur connecté et total attendu serveur",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/api/v1/cash/remittances": {
+      "get": {
+        "operationId": "FinancesController_listRemittances",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les remises de caisse",
+        "tags": [
+          "finances"
+        ]
+      },
+      "post": {
+        "operationId": "FinancesController_submitRemittance",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRemittanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Soumettre une remise de caisse avec verrou anti-double-rapprochement",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/api/v1/cash/remittances/{id}/validate": {
+      "post": {
+        "operationId": "FinancesController_validateRemittance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateRemittanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Valider une remise de caisse (séparation des tâches et trace d’écart)",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/api/v1/cash/discrepancies": {
+      "get": {
+        "operationId": "FinancesController_listDiscrepancies",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les écarts de caisse ouverts et résolus",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/api/v1/cash/discrepancies/{id}/resolve": {
+      "post": {
+        "operationId": "FinancesController_resolveDiscrepancy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveDiscrepancyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Clôturer un écart de caisse avec motif et justificatif éventuel",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/api/v1/reports/dashboard": {
+      "get": {
+        "operationId": "ReportingController_getDashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Tableau de bord opérationnel filtré par rôle et période (CA confirmé vs déclaré vs vérifié)",
+        "tags": [
+          "reporting"
+        ]
+      }
+    },
+    "/api/v1/api/v1/imports": {
+      "get": {
+        "operationId": "ImportsExportsController_listImports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les lots d’import génériques CSV",
+        "tags": [
+          "imports-exports"
+        ]
+      }
+    },
+    "/api/v1/api/v1/imports/{id}": {
+      "get": {
+        "operationId": "ImportsExportsController_getImportReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Rapport détaillé d’un lot d’import (lignes valides, intégrées, ignorées, rejetées)",
+        "tags": [
+          "imports-exports"
+        ]
+      }
+    },
+    "/api/v1/api/v1/imports/stage": {
+      "post": {
+        "operationId": "ImportsExportsController_stageImport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageImportBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Charger un CSV en staging, valider les lignes et produire la prévisualisation",
+        "tags": [
+          "imports-exports"
+        ]
+      }
+    },
+    "/api/v1/api/v1/imports/{id}/execute": {
+      "post": {
+        "operationId": "ImportsExportsController_executeImport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Intégrer atomiquement ligne par ligne les données valides d’un lot prévisualisé",
+        "tags": [
+          "imports-exports"
+        ]
+      }
+    },
+    "/api/v1/api/v1/exports": {
+      "get": {
+        "operationId": "ImportsExportsController_listExports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les jobs d’export de portabilité",
+        "tags": [
+          "imports-exports"
+        ]
+      }
+    },
+    "/api/v1/api/v1/exports/portability": {
+      "post": {
+        "operationId": "ImportsExportsController_createPortabilityExport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePortabilityExportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Générer une archive complète et ouverte de portabilité des données de l’instance",
+        "tags": [
+          "imports-exports"
+        ]
+      }
+    },
+    "/api/v1/api/v1/exports/{id}/download": {
+      "get": {
+        "operationId": "ImportsExportsController_downloadExport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Obtenir une URL temporaire signée après double vérification RBAC",
+        "tags": [
+          "imports-exports"
+        ]
+      }
     }
   },
   "info": {
@@ -4789,6 +5459,406 @@
           "contactId",
           "scheduledFor"
         ]
+      },
+      "CreateMissionDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "courierUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduledAt": {
+            "type": "string"
+          },
+          "requiredProofTypes": {
+            "example": [
+              "photo"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      },
+      "AssignMissionDto": {
+        "type": "object",
+        "properties": {
+          "courierUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "courierUserId"
+        ]
+      },
+      "DeliveryProofInputDto": {
+        "type": "object",
+        "properties": {
+          "proofType": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "recipient_code",
+              "signature",
+              "note"
+            ]
+          },
+          "mediaAssetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codeValue": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proofType"
+        ]
+      },
+      "DeliveryPaymentDeclarationInputDto": {
+        "type": "object",
+        "properties": {
+          "paymentMethodCode": {
+            "type": "string",
+            "example": "cash"
+          },
+          "amountMinor": {
+            "type": "number",
+            "minimum": 1
+          },
+          "reference": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "paymentMethodCode",
+          "amountMinor"
+        ]
+      },
+      "TransitionMissionDto": {
+        "type": "object",
+        "properties": {
+          "toStatus": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "assigned",
+              "in_transit",
+              "arrived",
+              "delivered",
+              "failed",
+              "rescheduled",
+              "cancelled"
+            ]
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "proofs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryProofInputDto"
+            }
+          },
+          "declaredPayment": {
+            "$ref": "#/components/schemas/DeliveryPaymentDeclarationInputDto"
+          },
+          "clientOperationUuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "toStatus"
+        ]
+      },
+      "SyncDeliveryOperationDto": {
+        "type": "object",
+        "properties": {
+          "toStatus": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "assigned",
+              "in_transit",
+              "arrived",
+              "delivered",
+              "failed",
+              "rescheduled",
+              "cancelled"
+            ]
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "proofs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryProofInputDto"
+            }
+          },
+          "declaredPayment": {
+            "$ref": "#/components/schemas/DeliveryPaymentDeclarationInputDto"
+          },
+          "clientOperationUuid": {
+            "type": "string",
+            "description": "UUID local généré hors-ligne par la PWA pour garantir l’idempotence"
+          },
+          "missionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "toStatus",
+          "missionId",
+          "expectedVersion"
+        ]
+      },
+      "SyncDeliveryBatchDto": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncDeliveryOperationDto"
+            }
+          }
+        },
+        "required": [
+          "operations"
+        ]
+      },
+      "ResolveSyncConflictDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "discard_offline",
+              "acknowledge_manual"
+            ]
+          },
+          "resolutionNotes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "resolutionNotes"
+        ]
+      },
+      "DeclarePaymentDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "missionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentMethodCode": {
+            "type": "string",
+            "example": "cash"
+          },
+          "amountMinor": {
+            "type": "number",
+            "description": "Montant strictement positif en unités mineures",
+            "minimum": 1
+          },
+          "reference": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "clientOperationUuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "paymentMethodCode",
+          "amountMinor"
+        ]
+      },
+      "ReviewPaymentDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "verify",
+              "reject"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Obligatoire en cas de rejet"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "CreateRefundDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountMinor": {
+            "type": "number",
+            "minimum": 1
+          },
+          "paymentMethodCode": {
+            "type": "string",
+            "example": "cash"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "amountMinor",
+          "paymentMethodCode",
+          "reason"
+        ]
+      },
+      "SubmitRemittanceDto": {
+        "type": "object",
+        "properties": {
+          "paymentIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "declaredAmountMinor": {
+            "type": "number",
+            "description": "Montant physiquement déclaré par le livreur",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "paymentIds",
+          "declaredAmountMinor"
+        ]
+      },
+      "ValidateRemittanceDto": {
+        "type": "object",
+        "properties": {
+          "observedAmountMinor": {
+            "type": "number",
+            "description": "Montant constaté par le validateur",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "description": "Motif obligatoire en cas d’écart entre attendu et constaté"
+          }
+        },
+        "required": [
+          "observedAmountMinor"
+        ]
+      },
+      "ResolveDiscrepancyDto": {
+        "type": "object",
+        "properties": {
+          "resolutionNotes": {
+            "type": "string"
+          },
+          "resolutionProofMediaId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "resolutionNotes"
+        ]
+      },
+      "StageImportBatchDto": {
+        "type": "object",
+        "properties": {
+          "targetType": {
+            "type": "string",
+            "enum": [
+              "contacts",
+              "catalog",
+              "initial_stock"
+            ]
+          },
+          "fileName": {
+            "type": "string",
+            "example": "contacts.csv"
+          },
+          "csvContent": {
+            "type": "string",
+            "description": "Contenu CSV UTF-8 à analyser en staging"
+          },
+          "columnMapping": {
+            "type": "object",
+            "description": "Correspondance champ métier cible -> nom de colonne CSV source (ex: { \"fullName\": \"Nom\", \"phone\": \"Telephone\" })"
+          }
+        },
+        "required": [
+          "targetType",
+          "fileName",
+          "csvContent"
+        ]
+      },
+      "CreatePortabilityExportDto": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "json"
+            ],
+            "default": "json"
+          }
+        }
       }
     }
   }
