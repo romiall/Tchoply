@@ -2139,6 +2139,846 @@
           "orders"
         ]
       }
+    },
+    "/webhooks/meta/whatsapp": {
+      "get": {
+        "operationId": "WhatsAppWebhookController_verifyChallenge",
+        "parameters": [
+          {
+            "name": "hub.mode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.verify_token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.challenge",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Challenge de vérification initial Meta WhatsApp Cloud API",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "post": {
+        "operationId": "WhatsAppWebhookController_receiveWebhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Réception authentifiée HMAC et idempotente des événements Meta WhatsApp",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/integrations": {
+      "get": {
+        "operationId": "WhatsAppAdminController_listIntegrations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les intégrations WhatsApp Cloud API configurées",
+        "tags": [
+          "whatsapp"
+        ]
+      },
+      "put": {
+        "operationId": "WhatsAppAdminController_upsertIntegration",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertChannelIntegrationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Configurer un compte / numéro WhatsApp dédié (référence secret hors table)",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/templates": {
+      "get": {
+        "operationId": "WhatsAppAdminController_listTemplates",
+        "parameters": [
+          {
+            "name": "integrationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les templates WhatsApp enregistrés et leur statut d’approbation Meta",
+        "tags": [
+          "whatsapp"
+        ]
+      },
+      "put": {
+        "operationId": "WhatsAppAdminController_upsertTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertMessageTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Enregistrer ou synchroniser un template WhatsApp",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/conversations": {
+      "get": {
+        "operationId": "ConversationsController_listConversations",
+        "parameters": [
+          {
+            "name": "cycleStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "controlMode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "priority",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unreadOnly",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les conversations dans la portée RBAC avec statut fenêtre 24h",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}": {
+      "get": {
+        "operationId": "ConversationsController_getDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter le fil complet, les notes internes séparées et l’historique",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/messages": {
+      "post": {
+        "operationId": "ConversationsController_sendReply",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendConversationReplyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Envoyer une réponse client (texte fenêtre 24h ou template Meta approuvé)",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/notes": {
+      "post": {
+        "operationId": "ConversationsController_addNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddConversationNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Ajouter une note interne (jamais transmise au client)",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/takeover": {
+      "post": {
+        "operationId": "ConversationsController_takeover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeoverReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Reprise humaine immédiate : met l’IA en pause et invalide tout job IA en cours",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/pause-ai": {
+      "post": {
+        "operationId": "ConversationsController_pauseAi",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeoverReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Mettre l’assistant IA en pause sur cette conversation",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/resume-ai": {
+      "post": {
+        "operationId": "ConversationsController_resumeAi",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeoverReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Réactiver explicitement l’assistant IA sans rejouer d’anciens jobs",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/assign": {
+      "post": {
+        "operationId": "ConversationsController_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignConversationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Affecter une conversation à un commercial avec historique",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/cycle": {
+      "patch": {
+        "operationId": "ConversationsController_updateCycle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConversationCycleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Changer l’état du cycle conversationnel sans réactiver l’IA implicitement",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/priority": {
+      "patch": {
+        "operationId": "ConversationsController_updatePriority",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConversationPriorityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mettre à jour la priorité de traitement d’une conversation",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/v1/events/stream": {
+      "get": {
+        "operationId": "EventsController_streamEvents",
+        "parameters": [
+          {
+            "name": "last-event-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Flux temps réel Server-Sent Events filtré selon les permissions de la session",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/catch-up": {
+      "get": {
+        "operationId": "EventsController_catchUp",
+        "parameters": [
+          {
+            "name": "afterEventId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Rattrapage REST idempotent après coupure réseau SSE (ADR-0010)",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/api/v1/ai/configurations": {
+      "get": {
+        "operationId": "AiAdminController_listConfigurations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les configurations IA par capacité (texte, vocal, média, outils)",
+        "tags": [
+          "ai"
+        ]
+      },
+      "put": {
+        "operationId": "AiAdminController_upsertConfiguration",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertAiConfigurationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Configurer une capacité IA, son fournisseur, son modèle et son plafond mensuel",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/api/v1/ai/prompts": {
+      "get": {
+        "operationId": "AiAdminController_listPromptProfiles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les profils versionnés de consignes métier IA",
+        "tags": [
+          "ai"
+        ]
+      },
+      "post": {
+        "operationId": "AiAdminController_createPromptProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAiPromptProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer une nouvelle version de consignes métier IA",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/api/v1/ai/usage": {
+      "get": {
+        "operationId": "AiAdminController_getUsageSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter consommations, coûts estimés et utilisation des plafonds mensuels IA",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/api/v1/ai/interactions": {
+      "get": {
+        "operationId": "AiAdminController_listInteractions",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Journal des interactions IA et appels d’outils serveur",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/api/v1/ai/conversations/{id}/process": {
+      "post": {
+        "operationId": "AiAdminController_processConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerAiConversationProcessingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Déclencher le traitement IA contrôlé sur une conversation active",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/api/v1/automations": {
+      "get": {
+        "operationId": "AutomationsController_listDefinitions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les règles d’automatisation de l’instance",
+        "tags": [
+          "automations"
+        ]
+      },
+      "post": {
+        "operationId": "AutomationsController_createDefinition",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAutomationDefinitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer une règle d’automatisation déclarative bornée",
+        "tags": [
+          "automations"
+        ]
+      }
+    },
+    "/api/v1/api/v1/automations/{id}/status": {
+      "patch": {
+        "operationId": "AutomationsController_updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAutomationStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Activer ou mettre en pause une règle d’automatisation",
+        "tags": [
+          "automations"
+        ]
+      }
+    },
+    "/api/v1/api/v1/automations/executions": {
+      "get": {
+        "operationId": "AutomationsController_listExecutions",
+        "parameters": [
+          {
+            "name": "definitionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Journal des exécutions d’automatisations et motifs de saut/échec",
+        "tags": [
+          "automations"
+        ]
+      }
+    },
+    "/api/v1/api/v1/automations/follow-ups/schedule": {
+      "post": {
+        "operationId": "AutomationsController_scheduleFollowUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleFollowUpAutomationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Planifier une relance commerciale individuelle encadrée",
+        "tags": [
+          "automations"
+        ]
+      }
+    },
+    "/api/v1/api/v1/automations/executions/{id}/run": {
+      "post": {
+        "operationId": "AutomationsController_executeScheduled",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Exécuter une relance planifiée avec revalidation complète",
+        "tags": [
+          "automations"
+        ]
+      }
     }
   },
   "info": {
@@ -3560,6 +4400,394 @@
         },
         "required": [
           "decision"
+        ]
+      },
+      "UpsertChannelIntegrationDto": {
+        "type": "object",
+        "properties": {
+          "accountExternalId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "phoneNumberId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "displayPhone": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "apiVersion": {
+            "type": "string",
+            "default": "v21.0"
+          },
+          "secretRef": {
+            "type": "string",
+            "description": "Référence symbolique du secret runtime (jamais la valeur brute)",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "accountExternalId",
+          "phoneNumberId",
+          "displayPhone",
+          "secretRef"
+        ]
+      },
+      "UpsertMessageTemplateDto": {
+        "type": "object",
+        "properties": {
+          "integrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "languageCode": {
+            "type": "string",
+            "default": "fr"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "service",
+              "utility",
+              "marketing",
+              "authentication"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "paused"
+            ]
+          },
+          "bodyPreview": {
+            "type": "string"
+          },
+          "variablesSchema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "integrationId",
+          "name",
+          "category",
+          "status",
+          "bodyPreview"
+        ]
+      },
+      "SendConversationReplyDto": {
+        "type": "object",
+        "properties": {
+          "messageType": {
+            "type": "string",
+            "enum": [
+              "text",
+              "template"
+            ]
+          },
+          "bodyText": {
+            "type": "string"
+          },
+          "templateName": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "templateLanguage": {
+            "type": "string",
+            "default": "fr"
+          },
+          "templateVariables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 160
+          }
+        },
+        "required": [
+          "messageType"
+        ]
+      },
+      "AddConversationNoteDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "TakeoverReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "AssignConversationDto": {
+        "type": "object",
+        "properties": {
+          "assignedToId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "assignedToId"
+        ]
+      },
+      "UpdateConversationCycleDto": {
+        "type": "object",
+        "properties": {
+          "cycleStatus": {
+            "type": "string",
+            "enum": [
+              "new",
+              "open",
+              "waiting",
+              "resolved",
+              "closed"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "cycleStatus"
+        ]
+      },
+      "UpdateConversationPriorityDto": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ]
+          }
+        },
+        "required": [
+          "priority"
+        ]
+      },
+      "UpsertAiConfigurationDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "text",
+              "voice",
+              "media",
+              "tools"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "primaryProvider": {
+            "type": "string",
+            "example": "openai"
+          },
+          "primaryModel": {
+            "type": "string",
+            "example": "gpt-4o-mini"
+          },
+          "fallbackProvider": {
+            "type": "object"
+          },
+          "fallbackModel": {
+            "type": "object"
+          },
+          "secretRef": {
+            "type": "object",
+            "description": "Référence de variable/secret côté serveur (jamais une clé API brute)."
+          },
+          "monthlyBudgetMinor": {
+            "type": "number",
+            "description": "Plafond mensuel en unités mineures (0 = non plafonné)",
+            "minimum": 0
+          },
+          "alertThresholdPct": {
+            "type": "number",
+            "default": 80,
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "category",
+          "enabled",
+          "primaryProvider",
+          "primaryModel",
+          "monthlyBudgetMinor"
+        ]
+      },
+      "CreateAiPromptProfileDto": {
+        "type": "object",
+        "properties": {
+          "businessInstructions": {
+            "type": "string",
+            "description": "Consignes métier et périmètre commercial de l’assistant"
+          },
+          "tone": {
+            "type": "string",
+            "default": "professionnel, clair et concis"
+          },
+          "faqContext": {
+            "type": "string"
+          },
+          "escalationRules": {
+            "type": "string"
+          },
+          "allowedTools": {
+            "description": "Sous-ensemble d’outils autorisés (validé contre la liste blanche serveur).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "activateImmediately": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "businessInstructions"
+        ]
+      },
+      "TriggerAiConversationProcessingDto": {
+        "type": "object",
+        "properties": {
+          "sourceMessageId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CreateAutomationDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ORDER_CONFIRMED_NOTIFY"
+          },
+          "name": {
+            "type": "string",
+            "example": "Notification client sur confirmation de commande"
+          },
+          "triggerEvent": {
+            "type": "string",
+            "example": "order.confirmed"
+          },
+          "actionType": {
+            "type": "string",
+            "enum": [
+              "send_whatsapp_template",
+              "send_whatsapp_text",
+              "schedule_followup",
+              "escalate_human",
+              "internal_alert"
+            ]
+          },
+          "conditions": {
+            "type": "object",
+            "description": "Conditions déclaratives bornées (clé -> valeur attendue)"
+          },
+          "actionConfig": {
+            "type": "object",
+            "description": "Paramètres de l’action (templateName, bodyText, delayMinutes, quietHoursUtc)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ],
+            "default": "active"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "triggerEvent",
+          "actionType"
+        ]
+      },
+      "UpdateAutomationStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ScheduleFollowUpAutomationDto": {
+        "type": "object",
+        "properties": {
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduledFor": {
+            "type": "string",
+            "description": "Date/heure UTC cible ISO-8601"
+          },
+          "actionKey": {
+            "type": "string",
+            "description": "Clé métier d’idempotence pour cette relance"
+          }
+        },
+        "required": [
+          "definitionId",
+          "contactId",
+          "scheduledFor"
         ]
       }
     }

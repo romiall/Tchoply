@@ -231,12 +231,110 @@ async function seed(): Promise<void> {
       });
     }
 
-    // 10. Politique hors-stock désactivée par défaut (FR-STK-012)
+    // 10. Politiques par défaut désactivées (FR-STK-012, PRD §5.7 / QA-IA-02)
     await prisma.instanceSetting.upsert({
       where: { key: 'stocks.allow_backorder_override' },
       create: { key: 'stocks.allow_backorder_override', value: false, version: 1 },
       update: {}
     });
+    await prisma.instanceSetting.upsert({
+      where: { key: 'ai.allow_customer_autonomous_confirmation' },
+      create: { key: 'ai.allow_customer_autonomous_confirmation', value: false, version: 1 },
+      update: {}
+    });
+
+    // 10b. Capacités IA initiales par défaut (désactivées jusqu'à configuration explicite)
+    const aiCategories: Array<{
+      category: 'text' | 'voice' | 'media' | 'tools';
+      primaryProvider: string;
+      primaryModel: string;
+    }> = [
+      { category: 'text', primaryProvider: 'stub', primaryModel: 'default' },
+      { category: 'voice', primaryProvider: 'unconfigured', primaryModel: 'none' },
+      { category: 'media', primaryProvider: 'unconfigured', primaryModel: 'none' },
+      { category: 'tools', primaryProvider: 'backend_registry', primaryModel: 'v1_core' }
+    ];
+    for (const cfg of aiCategories) {
+      await prisma.aiConfiguration.upsert({
+        where: { category: cfg.category },
+        create: {
+          category: cfg.category,
+          enabled: false,
+          primaryProvider: cfg.primaryProvider,
+          primaryModel: cfg.primaryModel,
+          monthlyBudgetMinor: 0,
+          alertThresholdPct: 80,
+          currentSpendMinor: 0,
+          spendPeriod: '2026-12'
+        },
+        update: {}
+      });
+    }
+
+    // 10c. Profil de consignes IA v1 générique
+    await prisma.aiPromptProfile.upsert({
+      where: { version: 1 },
+      create: {
+        version: 1,
+        isActive: true,
+        businessInstructions:
+          'Vous assistez les prospects et clients avec courtoisie. Utilisez uniquement les outils serveur pour consulter catalogue, stocks et frais de livraison. Ne confirmez jamais un prix ni un stock sans appel outil.',
+        tone: 'professionnel, clair et concis',
+        faqContext: '',
+        escalationRules:
+          'Escaladez immédiatement vers un opérateur humain en cas de réclamation, demande de remise exceptionnelle ou incertitude.',
+        allowedTools: [
+          'search_products',
+          'check_stock',
+          'calculate_delivery_fee',
+          'prepare_order_draft',
+          'propose_contact_qualification',
+          'suggest_follow_up',
+          'escalate_to_human'
+        ]
+      },
+      update: {}
+    });
+
+    // 10d. Règles d'automatisation de référence (en pause jusqu'à validation des templates Meta)
+    const defaultAutomations: Array<{
+      code: string;
+      name: string;
+      triggerEvent: string;
+      actionType: 'send_whatsapp_template' | 'schedule_followup' | 'internal_alert';
+      actionConfig: Record<string, unknown>;
+    }> = [
+      {
+        code: 'ORDER_CONFIRMED_NOTIFY',
+        name: 'Notification client sur confirmation de commande',
+        triggerEvent: 'order.confirmed',
+        actionType: 'send_whatsapp_template',
+        actionConfig: { templateName: 'order_confirmed', templateLanguage: 'fr' }
+      },
+      {
+        code: 'PROSPECT_FOLLOWUP_24H',
+        name: 'Relance individuelle prospect sans réponse',
+        triggerEvent: 'conversation.waiting_followup',
+        actionType: 'schedule_followup',
+        actionConfig: { delayMinutes: 1440, templateName: 'prospect_followup', templateLanguage: 'fr' }
+      }
+    ];
+    for (const rule of defaultAutomations) {
+      await prisma.automationDefinition.upsert({
+        where: { code: rule.code },
+        create: {
+          code: rule.code,
+          name: rule.name,
+          triggerEvent: rule.triggerEvent,
+          version: 1,
+          conditions: {},
+          actionType: rule.actionType,
+          actionConfig: rule.actionConfig,
+          status: 'paused'
+        },
+        update: {}
+      });
+    }
 
     // 11. Compte administrateur initial optionnel depuis variables d'environnement
     const adminEmail = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();

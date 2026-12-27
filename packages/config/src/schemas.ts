@@ -46,7 +46,11 @@ const apiSchema = baseBackendSchema
     SESSION_SECRET: z.string().min(32, 'SESSION_SECRET doit contenir au moins 32 caractères'),
     CSRF_SECRET: z.string().min(32, 'CSRF_SECRET doit contenir au moins 32 caractères'),
     ENABLE_SWAGGER_DOCS: booleanEnvSchema.default(false),
-    MAX_UPLOAD_SIZE_MB: z.coerce.number().int().min(1).max(50).default(15)
+    MAX_UPLOAD_SIZE_MB: z.coerce.number().int().min(1).max(50).default(15),
+    META_VERIFY_TOKEN: z.string().optional(),
+    META_APP_SECRET: z.string().optional(),
+    META_ACCESS_TOKEN: z.string().optional(),
+    AI_PROVIDER_API_KEY: z.string().optional()
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production' && data.S3_DRIVER === 'memory') {

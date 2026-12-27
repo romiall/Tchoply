@@ -2,6 +2,7 @@
 // J0 (EP-01) : outbox_event, idempotency_record, audit_event, media_asset
 // J1 (EP-02..04) : Auth/Sessions/RBAC (M01), Configuration & Numérotation (M02), Catalogue & Tarifs (M04), Stocks & Inventaires (M05)
 // J2 (EP-05..06) : CRM, Opportunités, Consentements & Fusion (M03), Commandes & Retours (M06)
+// J3 (EP-07..10) : WhatsApp Cloud API (M08), Conversations & SSE (M07), Gouvernance IA (M09), Automatisations (M10)
 
 generator client {
   provider = "prisma-client-js"
@@ -238,6 +239,143 @@ enum ReturnItemCondition {
   resellable
   damaged
   defective
+}
+
+// =============================================================================
+// ENUMS — J3 (M07 Conversations, M08 WhatsApp, M09 IA, M10 Automatisations)
+// =============================================================================
+
+enum WebhookInboxStatus {
+  received
+  processed
+  ignored
+  failed
+}
+
+enum ConversationCycleStatus {
+  new
+  open
+  waiting
+  resolved
+  closed
+}
+
+enum ConversationControlMode {
+  ai_active
+  human_active
+  ai_paused
+}
+
+enum ConversationPriority {
+  low
+  normal
+  high
+  urgent
+}
+
+enum MessageDirection {
+  inbound
+  outbound
+}
+
+enum MessageOrigin {
+  customer
+  human
+  ai
+  automation
+  system
+}
+
+enum MessageType {
+  text
+  audio
+  image
+  document
+  template
+  interactive
+}
+
+enum MessageDeliveryStatus {
+  queued
+  sent
+  delivered
+  read
+  failed
+  received
+}
+
+enum TranscriptionStatus {
+  none
+  pending
+  completed
+  fallback
+  failed
+}
+
+enum MessageMediaRole {
+  attachment
+  voice_note
+  product_image
+  proof
+}
+
+enum TemplateCategory {
+  service
+  utility
+  marketing
+  authentication
+}
+
+enum TemplateApprovalStatus {
+  pending
+  approved
+  rejected
+  paused
+}
+
+enum AiCapabilityCategory {
+  text
+  voice
+  media
+  tools
+}
+
+enum AiInteractionStatus {
+  requested
+  running
+  completed
+  fallback
+  failed
+  cancelled_by_takeover
+}
+
+enum AiToolCallStatus {
+  succeeded
+  rejected
+  failed
+}
+
+enum AutomationActionType {
+  send_whatsapp_template
+  send_whatsapp_text
+  schedule_followup
+  escalate_human
+  internal_alert
+}
+
+enum AutomationDefinitionStatus {
+  active
+  paused
+}
+
+enum AutomationExecutionStatus {
+  pending
+  running
+  succeeded
+  skipped
+  retryable
+  failed
+  cancelled
 }
 
 // =============================================================================
@@ -1124,4 +1262,327 @@ model OrderReturnLine {
 
   @@index([orderReturnId], map: "idx_order_return_line_return")
   @@map("order_return_line")
+}
+
+// =============================================================================
+// TABLES — M07 & M08 : WhatsApp Cloud API, Conversations, Messages & Templates
+// =============================================================================
+
+model ChannelIntegration {
+  id                String               @id @default(uuid()) @db.Uuid
+  channel           CommunicationChannel @default(whatsapp)
+  accountExternalId String               @map("account_external_id") @db.VarChar(128)
+  phoneNumberId     String               @unique @map("phone_number_id") @db.VarChar(128)
+  displayPhone      String               @map("display_phone") @db.VarChar(40)
+  apiVersion        String               @default("v21.0") @map("api_version") @db.VarChar(24)
+  secretRef         String               @map("secret_ref") @db.VarChar(128)
+  status            RecordStatus         @default(active)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  webhooks      WebhookInbox[]
+  conversations Conversation[]
+  templates     MessageTemplate[]
+
+  @@map("channel_integration")
+}
+
+model WebhookInbox {
+  id              String             @id @default(uuid()) @db.Uuid
+  integrationId   String             @map("integration_id") @db.Uuid
+  provider        String             @default("meta_whatsapp") @db.VarChar(64)
+  externalEventId String             @map("external_event_id") @db.VarChar(180)
+  payloadHash     String             @map("payload_hash") @db.Char(64)
+  payload         Json
+  status          WebhookInboxStatus @default(received)
+  errorMessage    String?            @map("error_message")
+  receivedAt      DateTime           @default(now()) @map("received_at") @db.Timestamptz(6)
+  processedAt     DateTime?          @map("processed_at") @db.Timestamptz(6)
+
+  integration ChannelIntegration @relation(fields: [integrationId], references: [id], onDelete: Restrict)
+
+  @@unique([integrationId, externalEventId], map: "uq_webhook_inbox_integration_event")
+  @@index([status, receivedAt], map: "idx_webhook_inbox_status")
+  @@map("webhook_inbox")
+}
+
+model Conversation {
+  id             String                  @id @default(uuid()) @db.Uuid
+  contactId      String                  @map("contact_id") @db.Uuid
+  integrationId  String                  @map("integration_id") @db.Uuid
+  cycleStatus    ConversationCycleStatus @default(new) @map("cycle_status")
+  controlMode    ConversationControlMode @default(ai_active) @map("control_mode")
+  controlVersion Int                     @default(1) @map("control_version")
+  priority       ConversationPriority    @default(normal)
+  assignedToId   String?                 @map("assigned_to_id") @db.Uuid
+  lastInboundAt  DateTime?               @map("last_inbound_at") @db.Timestamptz(6)
+  lastMessageAt  DateTime?               @map("last_message_at") @db.Timestamptz(6)
+  unreadCount    Int                     @default(0) @map("unread_count")
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  integration       ChannelIntegration              @relation(fields: [integrationId], references: [id], onDelete: Restrict)
+  messages          Message[]
+  notes             ConversationNote[]
+  events            ConversationEvent[]
+  assignmentHistory ConversationAssignmentHistory[]
+  aiInteractions    AiInteraction[]
+
+  @@index([contactId, integrationId], map: "idx_conversation_contact_integration")
+  @@index([cycleStatus, controlMode, assignedToId], map: "idx_conversation_queue")
+  @@index([lastMessageAt], map: "idx_conversation_last_message")
+  @@map("conversation")
+}
+
+model ConversationAssignmentHistory {
+  id                 String   @id @default(uuid()) @db.Uuid
+  conversationId     String   @map("conversation_id") @db.Uuid
+  previousAssigneeId String?  @map("previous_assignee_id") @db.Uuid
+  newAssigneeId      String?  @map("new_assignee_id") @db.Uuid
+  actorId            String?  @map("actor_id") @db.Uuid
+  reason             String?  @db.VarChar(300)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt], map: "idx_conv_assign_history_conv")
+  @@map("conversation_assignment_history")
+}
+
+model ConversationEvent {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  conversationId      String                   @map("conversation_id") @db.Uuid
+  eventType           String                   @map("event_type") @db.VarChar(64)
+  previousCycleStatus ConversationCycleStatus? @map("previous_cycle_status")
+  newCycleStatus      ConversationCycleStatus? @map("new_cycle_status")
+  previousControlMode ConversationControlMode? @map("previous_control_mode")
+  newControlMode      ConversationControlMode? @map("new_control_mode")
+  controlVersion      Int                      @map("control_version")
+  actorType           AuditActorType           @default(user) @map("actor_type")
+  actorId             String?                  @map("actor_id") @db.Uuid
+  reason              String?                  @db.VarChar(300)
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt], map: "idx_conv_event_conv")
+  @@map("conversation_event")
+}
+
+model Message {
+  id                  String                @id @default(uuid()) @db.Uuid
+  conversationId      String                @map("conversation_id") @db.Uuid
+  direction           MessageDirection
+  origin              MessageOrigin
+  authorUserId        String?               @map("author_user_id") @db.Uuid
+  messageType         MessageType           @default(text) @map("message_type")
+  bodyText            String?               @map("body_text")
+  templateName        String?               @map("template_name") @db.VarChar(128)
+  externalMessageId   String?               @unique @map("external_message_id") @db.VarChar(180)
+  currentStatus       MessageDeliveryStatus @default(queued) @map("current_status")
+  errorCode           String?               @map("error_code") @db.VarChar(80)
+  errorMessage        String?               @map("error_message") @db.VarChar(500)
+  transcriptionText   String?               @map("transcription_text")
+  transcriptionStatus TranscriptionStatus   @default(none) @map("transcription_status")
+  idempotencyKey      String?               @unique @map("idempotency_key") @db.VarChar(160)
+  providerTimestamp   DateTime?             @map("provider_timestamp") @db.Timestamptz(6)
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  conversation Conversation         @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  media        MessageMedia[]
+  statusEvents MessageStatusEvent[]
+
+  @@index([conversationId, createdAt], map: "idx_message_conversation_created")
+  @@map("message")
+}
+
+model MessageMedia {
+  id           String           @id @default(uuid()) @db.Uuid
+  messageId    String           @map("message_id") @db.Uuid
+  mediaAssetId String           @map("media_asset_id") @db.Uuid
+  role         MessageMediaRole @default(attachment)
+  sortOrder    Int              @default(0) @map("sort_order")
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId], map: "idx_message_media_msg")
+  @@map("message_media")
+}
+
+model MessageStatusEvent {
+  id              String                @id @default(uuid()) @db.Uuid
+  messageId       String                @map("message_id") @db.Uuid
+  providerStatus  MessageDeliveryStatus @map("provider_status")
+  externalEventId String?               @map("external_event_id") @db.VarChar(180)
+  errorDetail     String?               @map("error_detail") @db.VarChar(500)
+  occurredAt      DateTime              @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, occurredAt], map: "idx_message_status_event_msg")
+  @@map("message_status_event")
+}
+
+model ConversationNote {
+  id             String   @id @default(uuid()) @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  authorId       String   @map("author_id") @db.Uuid
+  content        String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt], map: "idx_conversation_note_conv")
+  @@map("conversation_note")
+}
+
+model MessageTemplate {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  integrationId      String                 @map("integration_id") @db.Uuid
+  externalTemplateId String?                @map("external_template_id") @db.VarChar(128)
+  name               String                 @db.VarChar(128)
+  languageCode       String                 @default("fr") @map("language_code") @db.VarChar(16)
+  category           TemplateCategory
+  status             TemplateApprovalStatus @default(pending)
+  bodyPreview        String                 @map("body_preview")
+  variablesSchema    Json                   @default("[]") @map("variables_schema")
+  updatedAt          DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  integration ChannelIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@unique([integrationId, name, languageCode], map: "uq_message_template_name_lang")
+  @@map("message_template")
+}
+
+// =============================================================================
+// TABLES — M09 : Gouvernance IA, Consignes, Interactions & Outils Contrôlés
+// =============================================================================
+
+model AiConfiguration {
+  id                 String               @id @default(uuid()) @db.Uuid
+  category           AiCapabilityCategory @unique
+  enabled            Boolean              @default(false)
+  primaryProvider    String               @default("stub") @map("primary_provider") @db.VarChar(64)
+  primaryModel       String               @default("default") @map("primary_model") @db.VarChar(120)
+  fallbackProvider   String?              @map("fallback_provider") @db.VarChar(64)
+  fallbackModel      String?              @map("fallback_model") @db.VarChar(120)
+  secretRef          String?              @map("secret_ref") @db.VarChar(128)
+  monthlyBudgetMinor Int                  @default(0) @map("monthly_budget_minor")
+  alertThresholdPct  Int                  @default(80) @map("alert_threshold_pct")
+  currentSpendMinor  Int                  @default(0) @map("current_spend_minor")
+  spendPeriod        String               @default("2026-12") @map("spend_period") @db.Char(7)
+  updatedById        String?              @map("updated_by_id") @db.Uuid
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("ai_configuration")
+}
+
+model AiPromptProfile {
+  id                   String   @id @default(uuid()) @db.Uuid
+  version              Int      @unique
+  isActive             Boolean  @default(false) @map("is_active")
+  businessInstructions String   @map("business_instructions")
+  tone                 String   @default("professionnel et concis") @db.VarChar(160)
+  faqContext           String   @default("") @map("faq_context")
+  escalationRules      String   @default("") @map("escalation_rules")
+  allowedTools         Json     @default("[]") @map("allowed_tools")
+  authorId             String?  @map("author_id") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  interactions AiInteraction[]
+
+  @@map("ai_prompt_profile")
+}
+
+model AiInteraction {
+  id                    String               @id @default(uuid()) @db.Uuid
+  conversationId        String               @map("conversation_id") @db.Uuid
+  sourceMessageId       String?              @map("source_message_id") @db.Uuid
+  category              AiCapabilityCategory
+  promptProfileId       String?              @map("prompt_profile_id") @db.Uuid
+  controlVersionAtStart Int                  @map("control_version_at_start")
+  provider              String               @db.VarChar(64)
+  model                 String               @db.VarChar(120)
+  status                AiInteractionStatus  @default(requested)
+  inputTokens           Int                  @default(0) @map("input_tokens")
+  outputTokens          Int                  @default(0) @map("output_tokens")
+  durationMs            Int                  @default(0) @map("duration_ms")
+  estimatedCostMinor    Int                  @default(0) @map("estimated_cost_minor")
+  errorCode             String?              @map("error_code") @db.VarChar(80)
+  correlationId         String               @map("correlation_id") @db.VarChar(128)
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt           DateTime?            @map("completed_at") @db.Timestamptz(6)
+
+  conversation  Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  promptProfile AiPromptProfile? @relation(fields: [promptProfileId], references: [id], onDelete: SetNull)
+  toolCalls     AiToolCall[]
+
+  @@index([conversationId, createdAt], map: "idx_ai_interaction_conv")
+  @@index([category, status, createdAt], map: "idx_ai_interaction_cat_status")
+  @@map("ai_interaction")
+}
+
+model AiToolCall {
+  id            String           @id @default(uuid()) @db.Uuid
+  interactionId String           @map("interaction_id") @db.Uuid
+  toolName      String           @map("tool_name") @db.VarChar(80)
+  sanitizedArgs Json             @map("sanitized_args")
+  status        AiToolCallStatus
+  resultSummary Json?            @map("result_summary")
+  errorCode     String?          @map("error_code") @db.VarChar(80)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  interaction AiInteraction @relation(fields: [interactionId], references: [id], onDelete: Cascade)
+
+  @@index([interactionId], map: "idx_ai_tool_call_interaction")
+  @@map("ai_tool_call")
+}
+
+// =============================================================================
+// TABLES — M10 : Automatisations Commerciales Essentielles & Relances
+// =============================================================================
+
+model AutomationDefinition {
+  id           String                     @id @default(uuid()) @db.Uuid
+  code         String                     @unique @db.VarChar(80)
+  name         String                     @db.VarChar(160)
+  triggerEvent String                     @map("trigger_event") @db.VarChar(120)
+  version      Int                        @default(1)
+  conditions   Json                       @default("{}")
+  actionType   AutomationActionType       @map("action_type")
+  actionConfig Json                       @default("{}") @map("action_config")
+  status       AutomationDefinitionStatus @default(active)
+  createdById  String?                    @map("created_by_id") @db.Uuid
+  createdAt    DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  executions AutomationExecution[]
+
+  @@index([triggerEvent, status], map: "idx_automation_def_trigger_status")
+  @@map("automation_definition")
+}
+
+model AutomationExecution {
+  id                String                    @id @default(uuid()) @db.Uuid
+  definitionId      String                    @map("definition_id") @db.Uuid
+  definitionVersion Int                       @map("definition_version")
+  sourceEventId     String                    @map("source_event_id") @db.VarChar(160)
+  actionKey         String                    @map("action_key") @db.VarChar(120)
+  contactId         String?                   @map("contact_id") @db.Uuid
+  conversationId    String?                   @map("conversation_id") @db.Uuid
+  status            AutomationExecutionStatus @default(pending)
+  skipOrErrorReason String?                   @map("skip_or_error_reason") @db.VarChar(500)
+  attempts          Int                       @default(0)
+  scheduledFor      DateTime                  @default(now()) @map("scheduled_for") @db.Timestamptz(6)
+  executedAt        DateTime?                 @map("executed_at") @db.Timestamptz(6)
+  createdAt         DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  definition AutomationDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+
+  @@unique([definitionId, definitionVersion, sourceEventId, actionKey], map: "uq_automation_execution_idempotent")
+  @@index([status, scheduledFor], map: "idx_automation_exec_status_sched")
+  @@index([contactId, status], map: "idx_automation_exec_contact_status")
+  @@map("automation_execution")
 }

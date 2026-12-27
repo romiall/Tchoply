@@ -72,6 +72,16 @@ export function BackofficeFrame({
   navItems.push({ href: '/', label: 'Accueil', active: pathname === '/' });
 
   if (
+    enabledModules.has('M07') &&
+    (permSet.has('conversations:view:all') || permSet.has('conversations:view:assigned_only'))
+  ) {
+    navItems.push({
+      href: '/discussions',
+      label: 'Discussions',
+      active: pathname.startsWith('/discussions')
+    });
+  }
+  if (
     enabledModules.has('M03') &&
     (permSet.has('crm:view:all') || permSet.has('crm:view:assigned_only'))
   ) {
@@ -101,6 +111,26 @@ export function BackofficeFrame({
   }
   if (enabledModules.has('M05') && permSet.has('stocks:view:all')) {
     navItems.push({ href: '/stocks', label: 'Stocks', active: pathname.startsWith('/stocks') });
+  }
+  if (
+    enabledModules.has('M10') &&
+    (permSet.has('automations:manage:all') || permSet.has('admin:view:all'))
+  ) {
+    navItems.push({
+      href: '/automatisations',
+      label: 'Automatisations',
+      active: pathname.startsWith('/automatisations')
+    });
+  }
+  if (
+    enabledModules.has('M09') &&
+    (permSet.has('ai:manage:all') || permSet.has('ai:view_costs:all'))
+  ) {
+    navItems.push({
+      href: '/administration/ia',
+      label: 'Admin IA',
+      active: pathname.startsWith('/administration/ia')
+    });
   }
   if (permSet.has('admin:view:all') || permSet.has('admin:manage:all')) {
     navItems.push({

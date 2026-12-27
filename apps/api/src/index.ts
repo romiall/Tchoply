@@ -20,14 +20,35 @@ export { OutboxModule } from './common/outbox/outbox.module';
 export { OutboxService, type OutboxEnqueueInput } from './common/outbox/outbox.service';
 export { PrismaModule } from './common/prisma/prisma.module';
 export { PrismaService } from './common/prisma/prisma.service';
+export { RealtimeModule } from './common/realtime/realtime.module';
+export {
+  RealtimeEventsService,
+  type RealtimeDomainEvent,
+  type SseMessageEvent
+} from './common/realtime/realtime-events.service';
+export { AiGatewayService } from './modules/ai/ai-gateway.service';
+export { AiModule } from './modules/ai/ai.module';
+export {
+  AI_MEDIA_ADAPTER_TOKEN,
+  AI_STT_ADAPTER_TOKEN,
+  AI_TEXT_ADAPTER_TOKEN,
+  type MediaAnalysisAdapter,
+  type SpeechToTextAdapter,
+  type TextProviderAdapter
+} from './modules/ai/ai-provider.interfaces';
+export { AiToolsService, V1_CORE_AI_TOOLS } from './modules/ai/ai-tools.service';
 export { AuthModule } from './modules/auth/auth.module';
 export { AuthService } from './modules/auth/auth.service';
 export { PERMISSION_CATALOG, STANDARD_ROLE_PRESETS } from './modules/auth/rbac-preset';
 export { SessionService } from './modules/auth/session.service';
 export type { AuthenticatedActor } from './modules/auth/auth.types';
+export { AutomationsModule } from './modules/automations/automations.module';
+export { AutomationsService } from './modules/automations/automations.service';
 export { CatalogModule } from './modules/catalog/catalog.module';
 export { CatalogService } from './modules/catalog/catalog.service';
 export { PricingService } from './modules/catalog/pricing.service';
+export { ConversationsModule } from './modules/conversations/conversations.module';
+export { ConversationsService } from './modules/conversations/conversations.service';
 export { CrmModule } from './modules/crm/crm.module';
 export { CrmService } from './modules/crm/crm.service';
 export { OrdersModule } from './modules/orders/orders.module';
@@ -48,3 +69,9 @@ export { SettingsService } from './modules/settings/settings.service';
 export { InventoryService } from './modules/stocks/inventory.service';
 export { StockLedgerService } from './modules/stocks/stock-ledger.service';
 export { StocksModule } from './modules/stocks/stocks.module';
+export {
+  WHATSAPP_ADAPTER_TOKEN,
+  type WhatsAppChannelAdapter
+} from './modules/whatsapp/whatsapp-adapter.interface';
+export { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
+export { WhatsAppService } from './modules/whatsapp/whatsapp.service';

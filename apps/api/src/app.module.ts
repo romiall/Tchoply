@@ -6,14 +6,19 @@ import { CorrelationIdMiddleware } from './common/observability/correlation-id.m
 import { ObservabilityModule } from './common/observability/observability.module';
 import { OutboxModule } from './common/outbox/outbox.module';
 import { PrismaModule } from './common/prisma/prisma.module';
+import { RealtimeModule } from './common/realtime/realtime.module';
+import { AiModule } from './modules/ai/ai.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AutomationsModule } from './modules/automations/automations.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { ConversationsModule } from './modules/conversations/conversations.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { HealthModule } from './modules/health/health.module';
 import { MediaModule } from './modules/media/media.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { StocksModule } from './modules/stocks/stocks.module';
+import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
 
 @Module({
   imports: [
@@ -23,6 +28,7 @@ import { StocksModule } from './modules/stocks/stocks.module';
     OutboxModule,
     IdempotencyModule,
     AuditModule,
+    RealtimeModule,
     AuthModule,
     SettingsModule,
     MediaModule,
@@ -30,7 +36,11 @@ import { StocksModule } from './modules/stocks/stocks.module';
     CatalogModule,
     StocksModule,
     CrmModule,
-    OrdersModule
+    OrdersModule,
+    WhatsAppModule,
+    ConversationsModule,
+    AiModule,
+    AutomationsModule
   ]
 })
 export class AppModule implements NestModule {

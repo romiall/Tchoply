@@ -1,0 +1,33 @@
+import { Module } from '@nestjs/common';
+import type { ApiConfig } from '@tchoply/config';
+import { API_CONFIG_TOKEN } from '../../common/config/app-config.module';
+import { CrmModule } from '../crm/crm.module';
+import { WhatsAppAdminController } from './whatsapp-admin.controller';
+import {
+  InMemoryWhatsAppAdapter,
+  MetaCloudWhatsAppAdapter,
+  WHATSAPP_ADAPTER_TOKEN,
+  WhatsAppChannelAdapter
+} from './whatsapp-adapter.interface';
+import { WhatsAppService } from './whatsapp.service';
+import { WhatsAppWebhookController } from './whatsapp-webhook.controller';
+
+@Module({
+  imports: [CrmModule],
+  controllers: [WhatsAppWebhookController, WhatsAppAdminController],
+  providers: [
+    WhatsAppService,
+    {
+      provide: WHATSAPP_ADAPTER_TOKEN,
+      inject: [API_CONFIG_TOKEN],
+      useFactory: (config: ApiConfig): WhatsAppChannelAdapter => {
+        if (config.NODE_ENV === 'test' && !config.META_ACCESS_TOKEN) {
+          return new InMemoryWhatsAppAdapter();
+        }
+        return new MetaCloudWhatsAppAdapter(config.META_ACCESS_TOKEN);
+      }
+    }
+  ],
+  exports: [WhatsAppService, WHATSAPP_ADAPTER_TOKEN]
+})
+export class WhatsAppModule {}
