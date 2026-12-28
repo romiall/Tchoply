@@ -67,6 +67,9 @@ services:
       META_APP_SECRET: ${META_APP_SECRET:-}
       META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
       AI_PROVIDER_API_KEY: ${AI_PROVIDER_API_KEY:-}
+      AI_PROVIDER_BASE_URL: ${AI_PROVIDER_BASE_URL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -98,6 +101,9 @@ services:
       META_APP_SECRET: ${META_APP_SECRET:-}
       META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
       AI_PROVIDER_API_KEY: ${AI_PROVIDER_API_KEY:-}
+      AI_PROVIDER_BASE_URL: ${AI_PROVIDER_BASE_URL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy

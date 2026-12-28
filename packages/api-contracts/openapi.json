@@ -2278,6 +2278,30 @@
         ]
       }
     },
+    "/api/v1/whatsapp/integrations/{id}/sync-templates": {
+      "post": {
+        "operationId": "WhatsAppAdminController_syncTemplates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Synchroniser les templates approuvés directement depuis Meta Cloud API",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
     "/api/v1/conversations": {
       "get": {
         "operationId": "ConversationsController_listConversations",

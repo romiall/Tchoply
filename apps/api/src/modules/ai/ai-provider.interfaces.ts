@@ -12,6 +12,7 @@ export interface AiToolCallIntent {
 export interface AiTextGenerationRequest {
   provider: string;
   model: string;
+  secretRef?: string | null;
   systemPrompt: string;
   userMessage: string;
   conversationHistory: Array<{ role: 'customer' | 'assistant'; content: string }>;
@@ -36,6 +37,7 @@ export interface TextProviderAdapter {
 export interface AiSttRequest {
   provider: string;
   model: string;
+  secretRef?: string | null;
   audioBuffer: Buffer;
   mimeType: string;
   correlationId: string;
@@ -57,6 +59,7 @@ export interface SpeechToTextAdapter {
 export interface AiMediaAnalysisRequest {
   provider: string;
   model: string;
+  secretRef?: string | null;
   mediaBuffer: Buffer;
   mimeType: string;
   instruction: string;

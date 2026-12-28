@@ -17,6 +17,8 @@ apps/web/next-env.d.ts
 out/
 .turbo/
 coverage/
+test-results/
+playwright-report/
 *.tsbuildinfo
 
 # Logs et fichiers temporaires

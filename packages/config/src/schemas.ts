@@ -50,7 +50,11 @@ const apiSchema = baseBackendSchema
     META_VERIFY_TOKEN: z.string().optional(),
     META_APP_SECRET: z.string().optional(),
     META_ACCESS_TOKEN: z.string().optional(),
-    AI_PROVIDER_API_KEY: z.string().optional()
+    META_GRAPH_API_BASE_URL: z.string().url().default('https://graph.facebook.com'),
+    AI_PROVIDER_API_KEY: z.string().optional(),
+    AI_PROVIDER_BASE_URL: z.string().url().optional(),
+    GEMINI_API_KEY: z.string().optional(),
+    OPENAI_API_KEY: z.string().optional()
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production' && data.S3_DRIVER === 'memory') {

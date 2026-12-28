@@ -24,7 +24,9 @@ import { WhatsAppWebhookController } from './whatsapp-webhook.controller';
         if (config.NODE_ENV === 'test' && !config.META_ACCESS_TOKEN) {
           return new InMemoryWhatsAppAdapter();
         }
-        return new MetaCloudWhatsAppAdapter(config.META_ACCESS_TOKEN);
+        return new MetaCloudWhatsAppAdapter(config.META_ACCESS_TOKEN, {
+          graphBaseUrl: config.META_GRAPH_API_BASE_URL
+        });
       }
     }
   ],

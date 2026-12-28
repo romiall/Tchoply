@@ -271,12 +271,6 @@ export class WhatsAppService {
             }
           });
 
-          // Annuler immédiatement les relances marketing/individuelles en attente sur réponse client
-          await this.prisma.automationExecution.updateMany({
-            where: { contactId: contact.id, status: 'pending' },
-            data: { status: 'cancelled', skipOrErrorReason: 'customer_replied' }
-          });
-
           // Opt-out immédiat sur mot-clé reconnu (FR-WHA-011 / QA-WF-11)
           const optedOut = isOptOutMessage(bodyText);
           if (optedOut) {
@@ -324,31 +318,37 @@ export class WhatsAppService {
             }
           }
 
-          await this.prisma.webhookInbox.update({
-            where: {
-              integrationId_externalEventId: {
-                integrationId: integration.id,
-                externalEventId: incoming.id
-              }
-            },
-            data: { status: 'processed', processedAt: new Date() }
-          });
-
-          await this.outbox.enqueue({
-            aggregateType: 'conversation',
-            aggregateId: conversation.id,
-            eventType: 'whatsapp.message_received',
-            payload: {
-              conversationId: conversation.id,
-              messageId: message.id,
-              contactId: contact.id,
-              messageType: msgType,
-              optedOut,
-              controlMode: conversation.controlMode,
-              controlVersion: conversation.controlVersion
-            },
-            correlationId: params.correlationId
-          });
+          // Paralléliser les 3 écritures post-message indépendantes pour maintenir une latence webhook < 500 ms (T6)
+          await Promise.all([
+            this.prisma.automationExecution.updateMany({
+              where: { contactId: contact.id, status: 'pending' },
+              data: { status: 'cancelled', skipOrErrorReason: 'customer_replied' }
+            }),
+            this.prisma.webhookInbox.update({
+              where: {
+                integrationId_externalEventId: {
+                  integrationId: integration.id,
+                  externalEventId: incoming.id
+                }
+              },
+              data: { status: 'processed', processedAt: new Date() }
+            }),
+            this.outbox.enqueue({
+              aggregateType: 'conversation',
+              aggregateId: conversation.id,
+              eventType: 'whatsapp.message_received',
+              payload: {
+                conversationId: conversation.id,
+                messageId: message.id,
+                contactId: contact.id,
+                messageType: msgType,
+                optedOut,
+                controlMode: conversation.controlMode,
+                controlVersion: conversation.controlVersion
+              },
+              correlationId: params.correlationId
+            })
+          ]);
 
           this.realtime.publish({
             type: 'conversation.message_received',
@@ -687,6 +687,76 @@ export class WhatsAppService {
       correlationId
     });
     return template;
+  }
+
+  /**
+   * Synchronise les templates approuvés depuis Meta Cloud API pour une intégration d'instance.
+   */
+  async syncTemplatesFromMeta(
+    integrationId: string,
+    actor: AuthenticatedActor,
+    correlationId: string
+  ) {
+    const integration = await this.prisma.channelIntegration.findUnique({
+      where: { id: integrationId }
+    });
+    if (!integration) {
+      throw new NotFoundException({
+        code: 'WHATSAPP_INTEGRATION_NOT_FOUND',
+        message: 'Intégration WhatsApp introuvable.'
+      });
+    }
+    if (!this.adapter.fetchTemplates) {
+      throw new UnprocessableEntityException({
+        code: 'WHATSAPP_TEMPLATE_SYNC_UNSUPPORTED',
+        message: 'L’adaptateur WhatsApp actif ne supporte pas la synchronisation distante des templates.'
+      });
+    }
+
+    const remoteTemplates = await this.adapter.fetchTemplates({
+      accountExternalId: integration.accountExternalId,
+      apiVersion: integration.apiVersion
+    });
+
+    const synced = [];
+    for (const tpl of remoteTemplates) {
+      const saved = await this.prisma.messageTemplate.upsert({
+        where: {
+          integrationId_name_languageCode: {
+            integrationId: integration.id,
+            name: tpl.name,
+            languageCode: tpl.languageCode
+          }
+        },
+        create: {
+          integrationId: integration.id,
+          name: tpl.name,
+          languageCode: tpl.languageCode,
+          category: tpl.category,
+          status: tpl.status,
+          bodyPreview: tpl.bodyPreview,
+          variablesSchema: [] as Prisma.InputJsonValue
+        },
+        update: {
+          category: tpl.category,
+          status: tpl.status,
+          bodyPreview: tpl.bodyPreview
+        }
+      });
+      synced.push(saved);
+    }
+
+    await this.audit.record({
+      actorType: 'user',
+      actorId: actor.userId,
+      action: 'whatsapp.templates_synced',
+      entityType: 'channel_integration',
+      entityId: integration.id,
+      afterState: { syncedCount: synced.length },
+      correlationId
+    });
+
+    return { integrationId: integration.id, syncedCount: synced.length, templates: synced };
   }
 
   private mapMetaMessageType(type: string | undefined): MessageType {

@@ -393,6 +393,7 @@ export class AiGatewayService {
       generation = await this.textAdapter.generate({
         provider: textConfig.primaryProvider,
         model: textConfig.primaryModel,
+        secretRef: textConfig.secretRef,
         systemPrompt,
         userMessage,
         conversationHistory: history,
@@ -407,6 +408,7 @@ export class AiGatewayService {
           generation = await this.textAdapter.generate({
             provider: usedProvider,
             model: usedModel,
+            secretRef: textConfig.secretRef,
             systemPrompt,
             userMessage,
             conversationHistory: history,
@@ -626,6 +628,7 @@ export class AiGatewayService {
       const result = await this.sttAdapter.transcribe({
         provider: activeVoiceConfig.primaryProvider,
         model: activeVoiceConfig.primaryModel,
+        secretRef: activeVoiceConfig.secretRef,
         audioBuffer: params.audioBuffer,
         mimeType: params.mimeType,
         correlationId: params.correlationId
@@ -795,6 +798,7 @@ export class AiGatewayService {
       const res = await this.mediaAdapter!.analyze({
         provider: activeCfg.primaryProvider,
         model: activeCfg.primaryModel,
+        secretRef: activeCfg.secretRef,
         mediaBuffer: params.mediaBuffer,
         mimeType: params.mimeType,
         instruction: params.instruction,
@@ -872,6 +876,7 @@ export class AiGatewayService {
     const generated = await this.textAdapter.generate({
       provider: textConfig?.primaryProvider ?? 'stub',
       model: textConfig?.primaryModel ?? 'default',
+      secretRef: textConfig?.secretRef,
       systemPrompt: promptInstruction,
       userMessage: lastCustomer?.bodyText ?? 'Aucun message client récent.',
       conversationHistory: ordered

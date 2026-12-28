@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CurrentActor, RequirePermissions } from '../auth/auth.decorators';
 import type { AuthenticatedActor, RequestWithActor } from '../auth/auth.types';
@@ -48,5 +48,16 @@ export class WhatsAppAdminController {
     @Req() req: RequestWithActor
   ) {
     return this.whatsapp.upsertTemplate(dto, actor, req.correlationId ?? 'unknown');
+  }
+
+  @Post('integrations/:id/sync-templates')
+  @RequirePermissions('admin:manage:all')
+  @ApiOperation({ summary: 'Synchroniser les templates approuvés directement depuis Meta Cloud API' })
+  syncTemplates(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() req: RequestWithActor
+  ) {
+    return this.whatsapp.syncTemplatesFromMeta(id, actor, req.correlationId ?? 'unknown');
   }
 }
