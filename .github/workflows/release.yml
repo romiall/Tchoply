@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   packages: write
+  actions: read
 
 jobs:
   verify-release:
@@ -151,6 +152,7 @@ jobs:
       - name: Download OCI digests
         uses: actions/download-artifact@v4
         with:
+          pattern: oci-digest-*
           path: release-digests
           merge-multiple: true
 
