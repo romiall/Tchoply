@@ -53,45 +53,36 @@ Chaque entreprise cliente reçoit une **installation isolée de bout en bout** e
 
 Tous les fichiers d'exploitation se trouvent dans `infra/compose/` et `infra/operations/`.
 
-### Étape 1 — Préparer le répertoire et le fichier `.env` protégé
+### Étape 1 — Générer le fichier `.env` protégé (`chmod 600`)
+
+Utiliser le générateur sécurisé (secrets aléatoires uniques générés via `openssl rand -hex 32`) :
 
 ```bash
-mkdir -p /opt/tchoply-instance && cd /opt/tchoply-instance
-cp /chemin/socle/infra/compose/docker-compose.base.yml .
-cp /chemin/socle/infra/compose/docker-compose.ha.override.yml .
-cp /chemin/socle/infra/compose/Caddyfile .
-cp /chemin/socle/infra/compose/.env.example .env
-chmod 600 .env
+APP_DOMAIN=app.entreprise.invalid \
+INSTANCE_ID=client-alpha-prod \
+TCHOP_REGISTRY=ghcr.io/romiall \
+TCHOP_RELEASE_TAG=v1.0.0 \
+S3_ENDPOINT=https://s3.fournisseur.invalid \
+S3_BUCKET=client-alpha-media-private \
+S3_ACCESS_KEY_ID=<cle-s3> \
+S3_SECRET_ACCESS_KEY=<secret-s3> \
+BOOTSTRAP_ADMIN_EMAIL=admin@entreprise.invalid \
+  bash /chemin/socle/infra/operations/generate_instance_env.sh /opt/tchoply-instance/.env
 ```
 
-Renseigner dans `.env` :
-- `INSTANCE_ID` (minuscules alphanumériques, ex. `client-alpha-prod`)
-- `TCHOP_RELEASE_TAG` (tag officiel validé, ex. `v1.0.0`)
-- `APP_DOMAIN`, `APP_PUBLIC_NAME`
-- Secrets PostgreSQL, Redis, `SESSION_SECRET`, `CSRF_SECRET`, S3, `BACKUP_ENCRYPTION_PASSPHRASE`
-- `BOOTSTRAP_ADMIN_EMAIL` et `BOOTSTRAP_ADMIN_PASSWORD` (`≥ 12` caractères) pour la création initiale du premier compte administrateur.
-
-Valider la syntaxe Compose avant tout démarrage :
+### Étapes 2 à 6 — Déploiement clé en main sur serveur Linux (avec timer `systemd` de sauvegarde)
 
 ```bash
-# Palier Standard
-docker compose --env-file .env -f docker-compose.base.yml config --quiet
+# Palier Standard (installe Compose, Caddyfile, timers systemd backup quotidien + provisionnement 6 étapes)
+INSTANCE_DIR=/opt/tchoply-instance ENV_FILE=/opt/tchoply-instance/.env \
+  sudo -E bash /chemin/socle/infra/operations/deploy_linux_instance.sh
 
-# Palier Haute Disponibilité
-docker compose --env-file .env -f docker-compose.base.yml -f docker-compose.ha.override.yml config --quiet
+# Palier Haute Disponibilité (ajouter HA_MODE=true)
+HA_MODE=true INSTANCE_DIR=/opt/tchoply-instance ENV_FILE=/opt/tchoply-instance/.env \
+  sudo -E bash /chemin/socle/infra/operations/deploy_linux_instance.sh
 ```
 
-### Étapes 2 à 6 — Exécuter le script de provisionnement automatisé
-
-```bash
-# Palier Standard
-COMPOSE_DIR=/opt/tchoply-instance ENV_FILE=/opt/tchoply-instance/.env \
-  bash /chemin/socle/infra/operations/provision_instance.sh
-
-# Palier Haute Disponibilité
-HA_MODE=true COMPOSE_DIR=/opt/tchoply-instance ENV_FILE=/opt/tchoply-instance/.env \
-  bash /chemin/socle/infra/operations/provision_instance.sh
-```
+*(Alternative manuelle sans installation `systemd` : exécuter directement `COMPOSE_DIR=/opt/tchoply-instance ENV_FILE=/opt/tchoply-instance/.env bash /chemin/socle/infra/operations/provision_instance.sh`.)*
 
 Le script orchestre automatiquement :
 1. Validation des variables obligatoires et de la longueur des secrets (`≥ 32` caractères).
