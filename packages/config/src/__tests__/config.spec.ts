@@ -49,7 +49,7 @@ describe('@tchoply/config — validation fail-fast', () => {
     ).toThrow(/S3_DRIVER=memory est interdit en production/);
   });
 
-  it('valide la configuration Worker et Web', () => {
+  it('valide la configuration Worker et Web (y compris même origine vide pour image OCI multi-instances)', () => {
     const worker = parseWorkerConfig(VALID_BASE_ENV);
     expect(worker.WORKER_CONCURRENCY).toBe(5);
     const web = parseWebConfig({
@@ -57,6 +57,11 @@ describe('@tchoply/config — validation fail-fast', () => {
       NEXT_PUBLIC_API_BASE_URL: 'http://localhost:4000'
     });
     expect(web.NEXT_PUBLIC_APP_NAME).toBe('Tchoply');
+    const sameOriginWeb = parseWebConfig({
+      NODE_ENV: 'production',
+      NEXT_PUBLIC_API_BASE_URL: ''
+    });
+    expect(sameOriginWeb.NEXT_PUBLIC_API_BASE_URL).toBe('');
   });
 });
 

@@ -10,7 +10,7 @@ services:
     profiles: ["disabled-in-ha"]
 
   api:
-    depends_on: []
+    depends_on: !reset []
     environment:
       DATABASE_URL: ${EXTERNAL_DATABASE_URL:?EXTERNAL_DATABASE_URL est obligatoire en mode HA}
       REDIS_URL: ${EXTERNAL_REDIS_URL:?EXTERNAL_REDIS_URL est obligatoire en mode HA}
@@ -18,7 +18,7 @@ services:
       replicas: 2
 
   worker:
-    depends_on: []
+    depends_on: !reset []
     environment:
       DATABASE_URL: ${EXTERNAL_DATABASE_URL:?EXTERNAL_DATABASE_URL est obligatoire en mode HA}
       REDIS_URL: ${EXTERNAL_REDIS_URL:?EXTERNAL_REDIS_URL est obligatoire en mode HA}

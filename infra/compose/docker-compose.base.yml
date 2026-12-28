@@ -1,5 +1,6 @@
 # Tchoply — Modèle Docker Compose d'instance dédiée (Palier Standard — ADR-0001 / ADR-0008)
-# PostgreSQL et Redis résident exclusivement sur le réseau privé interne (aucun port exposé à l'hôte).
+# PostgreSQL et Redis résident exclusivement sur le réseau privé interne (internal: true, zéro port hôte).
+# Le worker accède à l'extérieur (S3, Meta, IA) via tchoply_egress sans être exposé sur tchoply_edge.
 
 name: tchoply-${INSTANCE_ID:-instance}
 
@@ -29,6 +30,8 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      API_PUBLIC_URL: https://${APP_DOMAIN}
+      APP_PUBLIC_NAME: ${APP_PUBLIC_NAME:-Tchoply}
       NEXT_PUBLIC_API_BASE_URL: https://${APP_DOMAIN}
       NEXT_PUBLIC_APP_NAME: ${APP_PUBLIC_NAME:-Tchoply}
     networks:
@@ -57,6 +60,13 @@ services:
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY est obligatoire}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
       S3_SIGNED_URL_TTL_SECONDS: ${S3_SIGNED_URL_TTL_SECONDS:-180}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Administrateur}
+      META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
+      AI_PROVIDER_API_KEY: ${AI_PROVIDER_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -84,12 +94,17 @@ services:
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID est obligatoire}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY est obligatoire}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
+      AI_PROVIDER_API_KEY: ${AI_PROVIDER_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
     networks:
+      - tchoply_egress
       - tchoply_internal
 
   postgres:
@@ -125,6 +140,8 @@ services:
 
 networks:
   tchoply_edge:
+    driver: bridge
+  tchoply_egress:
     driver: bridge
   tchoply_internal:
     driver: bridge

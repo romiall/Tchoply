@@ -46,9 +46,11 @@ export TCHOP_RELEASE_TAG="${TARGET_TAG}"
 log "Tirage des images OCI ${TARGET_TAG}"
 docker compose --env-file "${ENV_FILE}" "${COMPOSE_FILES[@]}" pull
 
-log "Application des migrations Prisma"
+log "Application des migrations Prisma et synchronisation idempotente du socle"
 docker compose --env-file "${ENV_FILE}" "${COMPOSE_FILES[@]}" run --rm --no-deps api \
   npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+docker compose --env-file "${ENV_FILE}" "${COMPOSE_FILES[@]}" run --rm --no-deps api \
+  node apps/api/dist/run-seed.js
 
 log "Redémarrage complet des services sur ${TARGET_TAG}"
 docker compose --env-file "${ENV_FILE}" "${COMPOSE_FILES[@]}" up -d

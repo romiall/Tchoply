@@ -76,7 +76,9 @@ const workerSchema = baseBackendSchema.merge(s3ConfigSchema).extend({
 
 const webSchema = z.object({
   NODE_ENV: nodeEnvSchema,
-  NEXT_PUBLIC_API_BASE_URL: z.string().url().default('http://localhost:4000'),
+  NEXT_PUBLIC_API_BASE_URL: z
+    .union([z.literal(''), z.string().url()])
+    .default('http://localhost:4000'),
   NEXT_PUBLIC_APP_NAME: z.string().min(1).default('Tchoply')
 });
 

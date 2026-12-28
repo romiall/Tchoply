@@ -49,6 +49,27 @@ jobs:
       - name: Run unit test suites
         run: npm run test
 
+      - name: Validate Docker Compose Standard & HA templates
+        env:
+          INSTANCE_ID: ci-check
+          TCHOP_RELEASE_TAG: v1.0.0
+          APP_DOMAIN: app.ci.invalid
+          POSTGRES_DB: tchoply
+          POSTGRES_USER: tchoply_app
+          POSTGRES_PASSWORD: ci_pg_password_strong
+          REDIS_PASSWORD: ci_redis_password_strong
+          SESSION_SECRET: 0123456789abcdef0123456789abcdef
+          CSRF_SECRET: fedcba9876543210fedcba9876543210
+          S3_ENDPOINT: https://s3.ci.invalid
+          S3_BUCKET: tchoply-ci-private
+          S3_ACCESS_KEY_ID: ci-key
+          S3_SECRET_ACCESS_KEY: ci-secret
+          EXTERNAL_DATABASE_URL: postgresql://u:p@managed-pg:5432/tchoply
+          EXTERNAL_REDIS_URL: rediss://:p@managed-redis:6379/0
+        run: |
+          docker compose -f infra/compose/docker-compose.base.yml config --quiet
+          docker compose -f infra/compose/docker-compose.base.yml -f infra/compose/docker-compose.ha.override.yml config --quiet
+
   oci-build-check:
     name: Verify OCI Dockerfiles
     runs-on: ubuntu-latest
@@ -68,6 +89,24 @@ jobs:
         with:
           context: .
           file: apps/${{ matrix.service }}/Dockerfile
+          tags: tchoply-${{ matrix.service }}:ci-verify
+          load: true
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Verify non-root user and runtime artifacts
+        run: |
+          docker run --rm --entrypoint sh tchoply-${{ matrix.service }}:ci-verify -c '
+            set -e
+            test "$(id -u)" = "1001"
+            if [ "${{ matrix.service }}" = "api" ]; then
+              test -f apps/api/dist/main.js
+              test -f apps/api/dist/run-seed.js
+              test -f apps/api/prisma/schema.prisma
+            elif [ "${{ matrix.service }}" = "worker" ]; then
+              test -f apps/worker/dist/main.js
+            else
+              test -f apps/web/server.js
+            fi
+          '
