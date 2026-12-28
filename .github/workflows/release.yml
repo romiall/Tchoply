@@ -1,0 +1,193 @@
+name: Tchoply Release (OCI & GitHub Release)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  verify-release:
+    name: Verify Release Gate (Build, Lint, Typecheck, Tests, OpenAPI, Compose)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate and generate Prisma client
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/tchoply
+        run: npm run prisma:validate && npm run prisma:generate && npm run build --workspace=@tchoply/config
+
+      - name: Verify OpenAPI contract sync
+        run: |
+          npm run openapi:generate
+          git diff --exit-code packages/api-contracts/openapi.json packages/api-contracts/src/generated/schema.d.ts
+
+      - name: Build, lint, typecheck and test
+        run: npm run build && npm run lint && npm run typecheck && npm run test
+
+      - name: Validate Docker Compose Standard & HA templates
+        env:
+          INSTANCE_ID: release-check
+          TCHOP_RELEASE_TAG: ${{ github.ref_name }}
+          APP_DOMAIN: app.release.invalid
+          POSTGRES_DB: tchoply
+          POSTGRES_USER: tchoply_app
+          POSTGRES_PASSWORD: release_pg_password_strong
+          REDIS_PASSWORD: release_redis_password_strong
+          SESSION_SECRET: 0123456789abcdef0123456789abcdef
+          CSRF_SECRET: fedcba9876543210fedcba9876543210
+          S3_ENDPOINT: https://s3.release.invalid
+          S3_BUCKET: tchoply-release-private
+          S3_ACCESS_KEY_ID: release-key
+          S3_SECRET_ACCESS_KEY: release-secret
+          EXTERNAL_DATABASE_URL: postgresql://u:p@managed-pg:5432/tchoply
+          EXTERNAL_REDIS_URL: rediss://:p@managed-redis:6379/0
+        run: |
+          docker compose -f infra/compose/docker-compose.base.yml config --quiet
+          docker compose -f infra/compose/docker-compose.base.yml -f infra/compose/docker-compose.ha.override.yml config --quiet
+
+  publish-oci:
+    name: Build, Verify & Publish OCI Image (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    needs: verify-release
+    strategy:
+      matrix:
+        service: [api, worker, web]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Lowercase repository owner for GHCR
+        id: owner
+        run: echo "value=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build local image for pre-publish verification
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/${{ matrix.service }}/Dockerfile
+          tags: tchoply-${{ matrix.service }}:release-verify
+          load: true
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify non-root user (uid 1001) and runtime artifacts
+        run: |
+          docker run --rm --entrypoint sh tchoply-${{ matrix.service }}:release-verify -c '
+            set -e
+            test "$(id -u)" = "1001"
+            if [ "${{ matrix.service }}" = "api" ]; then
+              test -f apps/api/dist/main.js
+              test -f apps/api/dist/run-seed.js
+              test -f apps/api/prisma/schema.prisma
+            elif [ "${{ matrix.service }}" = "worker" ]; then
+              test -f apps/worker/dist/main.js
+            else
+              test -f apps/web/server.js
+            fi
+          '
+
+      - name: Push immutable OCI image to GHCR
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/${{ matrix.service }}/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ steps.owner.outputs.value }}/tchoply-${{ matrix.service }}:${{ github.ref_name }}
+            ghcr.io/${{ steps.owner.outputs.value }}/tchoply-${{ matrix.service }}:latest
+          labels: |
+            org.opencontainers.image.title=tchoply-${{ matrix.service }}
+            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+
+      - name: Record image digest artifact
+        run: |
+          mkdir -p release-digests
+          echo "ghcr.io/${{ steps.owner.outputs.value }}/tchoply-${{ matrix.service }}:${{ github.ref_name }}@${{ steps.push.outputs.digest }}" > "release-digests/${{ matrix.service }}.txt"
+
+      - name: Upload digest artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oci-digest-${{ matrix.service }}
+          path: release-digests/${{ matrix.service }}.txt
+
+  github-release:
+    name: Publish GitHub Release & Manifest
+    runs-on: ubuntu-latest
+    needs: publish-oci
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download OCI digests
+        uses: actions/download-artifact@v4
+        with:
+          path: release-digests
+          merge-multiple: true
+
+      - name: Build release notes with OCI digests and Prisma migrations
+        run: |
+          {
+            echo "## Tchoply ${{ github.ref_name }}"
+            echo ""
+            echo "Release officielle du socle commun **Tchoply** pour déploiement en instances dédiées (\`ADR-0001\` / \`ADR-0008\`)."
+            echo ""
+            echo "### Images OCI immuables publiées (GHCR)"
+            echo '```text'
+            cat release-digests/api.txt
+            cat release-digests/worker.txt
+            cat release-digests/web.txt
+            echo '```'
+            echo ""
+            echo "### Migrations Prisma incluses"
+            for dir in apps/api/prisma/migrations/*/; do
+              echo "- \`$(basename "$dir")\`"
+            done
+            echo ""
+            echo "### Déploiement & Mise à jour"
+            echo "- Provisionnement nouvelle instance : \`infra/operations/provision_instance.sh\`"
+            echo "- Mise à jour d'instance existante : \`infra/operations/upgrade_instance.sh ${{ github.ref_name }}\`"
+            echo "- Runbook complet et grille Go/No-Go : \`docs/operations/INSTANCE_DEPLOYMENT_RUNBOOK.md\`"
+            echo "- Journal des versions : \`CHANGELOG.md\`"
+          } > release-notes.md
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            --title "Tchoply ${{ github.ref_name }}" \
+            --notes-file release-notes.md \
+            --verify-tag \
+          || gh release edit "${{ github.ref_name }}" \
+            --title "Tchoply ${{ github.ref_name }}" \
+            --notes-file release-notes.md
