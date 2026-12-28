@@ -56,8 +56,13 @@ function payTone(status: PaymentRow['status']): StatusTone {
   return 'neutral';
 }
 
+function formatAmount(amountMinor: number, exponent: number, symbolOrCode: string): string {
+  const factor = 10 ** Math.max(0, exponent);
+  return `${(amountMinor / factor).toFixed(Math.max(0, exponent))} ${symbolOrCode}`;
+}
+
 export default function FinancesPage() {
-  const { actor, apiRequest } = useSession();
+  const { actor, bootstrap, apiRequest } = useSession();
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [remittances, setRemittances] = useState<RemittanceRow[]>([]);
   const [discrepancies, setDiscrepancies] = useState<DiscrepancyRow[]>([]);
@@ -182,13 +187,17 @@ export default function FinancesPage() {
         }}
       >
         <SurfaceCard title="Encaissements déclarés (en attente)">
-          <strong style={{ fontSize: '1.35rem' }}>{declaredTotal}</strong>
+          <strong style={{ fontSize: '1.35rem' }}>
+            {formatAmount(declaredTotal, bootstrap.currencyExponent, bootstrap.currencySymbol)}
+          </strong>
           <div style={{ marginTop: '0.35rem' }}>
             <StatusBadge label="Non encore vérifiés" tone="warning" />
           </div>
         </SurfaceCard>
         <SurfaceCard title="Paiements vérifiés">
-          <strong style={{ fontSize: '1.35rem' }}>{verifiedTotal}</strong>
+          <strong style={{ fontSize: '1.35rem' }}>
+            {formatAmount(verifiedTotal, bootstrap.currencyExponent, bootstrap.currencySymbol)}
+          </strong>
           <div style={{ marginTop: '0.35rem' }}>
             <StatusBadge label="Validés comptabilité" tone="success" />
           </div>
@@ -209,7 +218,11 @@ export default function FinancesPage() {
             columns={[
               { key: 'ord', header: 'Commande', render: (r) => r.order?.orderNumber ?? r.orderId.slice(0, 8) },
               { key: 'method', header: 'Méthode', render: (r) => r.paymentMethodCode },
-              { key: 'amt', header: 'Montant', render: (r) => `${r.amountMinor} ${r.currencyCode}` },
+              {
+                key: 'amt',
+                header: 'Montant',
+                render: (r) => formatAmount(r.amountMinor, bootstrap.currencyExponent, r.currencyCode)
+              },
               {
                 key: 'status',
                 header: 'Statut',
@@ -249,13 +262,23 @@ export default function FinancesPage() {
           <DataTable
             columns={[
               { key: 'num', header: 'Remise', render: (r) => <strong>{r.remittanceNumber}</strong> },
-              { key: 'exp', header: 'Attendu serveur', render: (r) => `${r.expectedAmountMinor} ${r.currencyCode}` },
-              { key: 'dec', header: 'Déclaré livreur', render: (r) => `${r.declaredAmountMinor} ${r.currencyCode}` },
+              {
+                key: 'exp',
+                header: 'Attendu serveur',
+                render: (r) => formatAmount(r.expectedAmountMinor, bootstrap.currencyExponent, r.currencyCode)
+              },
+              {
+                key: 'dec',
+                header: 'Déclaré livreur',
+                render: (r) => formatAmount(r.declaredAmountMinor, bootstrap.currencyExponent, r.currencyCode)
+              },
               {
                 key: 'ver',
                 header: 'Constaté',
                 render: (r) =>
-                  r.verifiedAmountMinor !== null ? `${r.verifiedAmountMinor} ${r.currencyCode}` : '—'
+                  r.verifiedAmountMinor !== null
+                    ? formatAmount(r.verifiedAmountMinor, bootstrap.currencyExponent, r.currencyCode)
+                    : '—'
               },
               {
                 key: 'status',

@@ -1,8 +1,23 @@
 'use client';
 
-import { InlineAlert, PageHeader, StatusBadge, SurfaceCard } from '@tchoply/ui';
+import { PageHeader, StatusBadge, SurfaceCard } from '@tchoply/ui';
 import { BackofficeFrame } from '@/components/BackofficeFrame';
 import { useSession } from '@/lib/session-provider';
+
+const QUICK_MODULES = [
+  { href: '/rapports', title: 'Tableau de bord', desc: 'CA confirmé, stocks, livraisons, finances et coûts IA' },
+  { href: '/discussions', title: 'Discussions WhatsApp', desc: 'Conversations temps réel SSE, reprise humaine et notes internes' },
+  { href: '/commercial/contacts', title: 'CRM & Contacts', desc: 'Contacts normalisés, consentements opt-out et pipeline commercial' },
+  { href: '/commandes', title: 'Commandes', desc: 'Brouillons, récapitulatif serveur, confirmation atomique et retours' },
+  { href: '/catalogue', title: 'Catalogue & Tarifs', desc: 'Produits, variantes, promotions UTC et masquage des coûts' },
+  { href: '/stocks', title: 'Stocks & Inventaires', desc: 'Grand livre append-only, réservations et inventaires approuvés' },
+  { href: '/livraisons', title: 'Livraisons Back-Office', desc: 'Missions, preuves, incidents et arbitrage des conflits PWA' },
+  { href: '/terrain', title: 'PWA Livreur Terrain', desc: 'Mode hors-ligne IndexedDB, preuves terrain et soumission de remise' },
+  { href: '/finances', title: 'Finances & Caisse', desc: 'Encaissements déclarés vs vérifiés, remises et écarts tracés' },
+  { href: '/automatisations', title: 'Automatisations', desc: 'Règles événementielles bornées et relances revalidées' },
+  { href: '/administration/ia', title: 'Administration IA', desc: 'Capacités dissociées, plafonds mensuels et consignes versionnées' },
+  { href: '/imports-exports', title: 'Imports & Portabilité', desc: 'Import CSV staging et export intégral des données client' }
+];
 
 export default function HomePage() {
   const { actor, bootstrap } = useSession();
@@ -11,7 +26,7 @@ export default function HomePage() {
     <BackofficeFrame>
       <PageHeader
         title={`Bienvenue sur ${bootstrap.displayName}`}
-        subtitle="Socle opérationnel J1 actif — instance dédiée isolée"
+        subtitle="Socle opérationnel V1 Core actif — instance dédiée isolée"
       />
 
       <div style={{ display: 'grid', gap: '1rem' }}>
@@ -30,14 +45,31 @@ export default function HomePage() {
             <StatusBadge tone="neutral" label={`Fuseau : ${bootstrap.timezone}`} />
           </div>
           <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--tchoply-ink-secondary)' }}>
-            Modules activés : {bootstrap.enabledModules.join(', ')}.
+            Modules activés ({bootstrap.enabledModules.length}) : {bootstrap.enabledModules.join(', ')}.
           </p>
         </SurfaceCard>
 
-        <InlineAlert tone="neutral" title="Modules J1 disponibles">
-          Utilisez la navigation ci-dessus pour accéder au Catalogue, au Grand Livre de Stock, à
-          l’Administration et au Journal d’audit selon vos permissions.
-        </InlineAlert>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(17rem, 1fr))',
+            gap: '0.85rem'
+          }}
+        >
+          {QUICK_MODULES.map((mod) => (
+            <a
+              key={mod.href}
+              href={mod.href}
+              style={{ textDecoration: 'none', color: 'inherit' }}
+            >
+              <SurfaceCard title={mod.title}>
+                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--tchoply-ink-secondary)' }}>
+                  {mod.desc}
+                </p>
+              </SurfaceCard>
+            </a>
+          ))}
+        </div>
       </div>
     </BackofficeFrame>
   );

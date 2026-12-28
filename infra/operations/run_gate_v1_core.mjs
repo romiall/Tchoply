@@ -5,6 +5,7 @@
  */
 import { createHmac, randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { CreateBucketCommand, HeadBucketCommand, S3Client } from '@aws-sdk/client-s3';
 
 const API_BASE = process.env.GATE_API_BASE_URL ?? 'http://127.0.0.1:4000';
 const ADMIN_EMAIL = process.env.BOOTSTRAP_ADMIN_EMAIL ?? 'admin@gate.invalid';
@@ -97,6 +98,24 @@ async function runGate() {
 
   const ctx = {};
 
+  await step('S3-BUCKET', 'Vérification / création automatique du bucket S3 privé sur MinIO', async () => {
+    const s3 = new S3Client({
+      endpoint: process.env.S3_ENDPOINT ?? 'http://127.0.0.1:9000',
+      region: process.env.S3_REGION ?? 'us-east-1',
+      forcePathStyle: true,
+      credentials: {
+        accessKeyId: process.env.S3_ACCESS_KEY_ID ?? 'tchoply_minio_admin',
+        secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? 'tchoply_minio_password'
+      }
+    });
+    const bucket = process.env.S3_BUCKET ?? 'tchoply-gate';
+    try {
+      await s3.send(new HeadBucketCommand({ Bucket: bucket }));
+    } catch {
+      await s3.send(new CreateBucketCommand({ Bucket: bucket }));
+    }
+  });
+
   await step('HEALTH', 'Sonde /health/ready (PostgreSQL + Redis + MinIO S3)', async () => {
     const res = await admin.req('/health/ready', { expectStatus: 200 });
     assert.equal(res.data.status, 'ready');
@@ -148,7 +167,7 @@ async function runGate() {
 
   await step('CATALOG-STOCK', 'Produit, tarif vente/coût (masquage coût commercial), zone livraison & stock initial = 10', async () => {
     const zone = await admin.req('/api/v1/settings/delivery-zones', {
-      method: 'POST',
+      method: 'PUT',
       json: { code: `ZONE_A_${Date.now() % 10000}`, name: 'Zone Centre', defaultFeeMinor: 500, currencyCode: 'USD' }
     });
     ctx.zoneId = zone.data.id;
@@ -186,7 +205,7 @@ async function runGate() {
   await step('E2E-1-WHA', 'Webhook Meta WhatsApp signé HMAC + rejet signature falsifiée + déduplication QA-WF-10', async () => {
     const phoneNumberId = `pn-gate-${Date.now()}`;
     await admin.req('/api/v1/whatsapp/integrations', {
-      method: 'POST',
+      method: 'PUT',
       json: {
         accountExternalId: 'waba-gate',
         phoneNumberId,

@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode
 } from 'react';
@@ -68,19 +69,31 @@ export function SessionProvider({
   const [csrfToken, setCsrfToken] = useState<string | null>(null);
   const [bootstrap, setBootstrap] = useState<InstanceBootstrap>(DEFAULT_BOOTSTRAP);
 
-  const client = useMemo(
-    () =>
-      createTchoplyApiClient({
+  // Référence mutable pour que apiRequest et refreshSession restent 100 % stables
+  // (évite toute boucle infinie lors du rafraîchissement du jeton CSRF).
+  const csrfTokenRef = useRef<string | null>(null);
+
+  const updateCsrfToken = useCallback((token: string | null) => {
+    csrfTokenRef.current = token;
+    setCsrfToken(token);
+  }, []);
+
+  const apiRequest = useCallback(
+    <T,>(path: string, init?: RequestInit & { idempotencyKey?: string }) => {
+      const client = createTchoplyApiClient({
         baseUrl: apiBaseUrl,
-        csrfToken: csrfToken ?? undefined
-      }),
-    [apiBaseUrl, csrfToken]
+        csrfToken: csrfTokenRef.current ?? undefined
+      });
+      return client.request<T>(path, init);
+    },
+    [apiBaseUrl]
   );
 
   const refreshSession = useCallback(async () => {
     setLoading(true);
     try {
-      const publicBoot = await client
+      const baseClient = createTchoplyApiClient({ baseUrl: apiBaseUrl });
+      const publicBoot = await baseClient
         .request<InstanceBootstrap>('/api/v1/settings/bootstrap')
         .catch(() => DEFAULT_BOOTSTRAP);
       setBootstrap(publicBoot);
@@ -92,21 +105,21 @@ export function SessionProvider({
         );
       }
 
-      const me = await client.request<WebActor>('/api/v1/auth/me');
-      const csrf = await client.request<{ csrfToken: string }>('/api/v1/auth/csrf');
+      const me = await baseClient.request<WebActor>('/api/v1/auth/me');
+      const csrf = await baseClient.request<{ csrfToken: string }>('/api/v1/auth/csrf');
       setActor(me);
-      setCsrfToken(csrf.csrfToken);
+      updateCsrfToken(csrf.csrfToken);
     } catch (error) {
       if (error instanceof TchoplyApiError && error.status === 401) {
         setActor(null);
-        setCsrfToken(null);
+        updateCsrfToken(null);
       } else {
         setActor(null);
       }
     } finally {
       setLoading(false);
     }
-  }, [client]);
+  }, [apiBaseUrl, updateCsrfToken]);
 
   useEffect(() => {
     void refreshSession();
@@ -114,7 +127,8 @@ export function SessionProvider({
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const res = await client.request<{
+      const baseClient = createTchoplyApiClient({ baseUrl: apiBaseUrl });
+      const res = await baseClient.request<{
         actor: WebActor;
         csrfToken: string;
         expiresAt: string;
@@ -124,25 +138,19 @@ export function SessionProvider({
         body: JSON.stringify({ email, password, deviceContext: 'web-backoffice' })
       });
       setActor(res.actor);
-      setCsrfToken(res.csrfToken);
+      updateCsrfToken(res.csrfToken);
     },
-    [client]
+    [apiBaseUrl, updateCsrfToken]
   );
 
   const logout = useCallback(async () => {
     try {
-      await client.request<void>('/api/v1/auth/logout', { method: 'POST' });
+      await apiRequest<void>('/api/v1/auth/logout', { method: 'POST' });
     } finally {
       setActor(null);
-      setCsrfToken(null);
+      updateCsrfToken(null);
     }
-  }, [client]);
-
-  const apiRequest = useCallback(
-    <T,>(path: string, init?: RequestInit & { idempotencyKey?: string }) =>
-      client.request<T>(path, init),
-    [client]
-  );
+  }, [apiRequest, updateCsrfToken]);
 
   const value = useMemo<SessionContextValue>(
     () => ({

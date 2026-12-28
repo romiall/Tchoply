@@ -1,6 +1,6 @@
 # Tchoply — Stack Docker locale légère pour l'exécution de la Gate V1 Core
-# Démarre uniquement PostgreSQL 16, Redis 7 et MinIO S3 (avec création automatique du bucket privé)
-# avec plafonds mémoire adaptés à un poste de développement 8 Go RAM.
+# Démarre uniquement PostgreSQL 16, Redis 7 et MinIO S3 (image publique durcie Chainguard)
+# avec plafonds mémoire adaptés à un poste de développement 8-16 Go RAM.
 
 name: tchoply-gate-v1
 
@@ -35,7 +35,7 @@ services:
       retries: 20
 
   minio:
-    image: minio/minio:RELEASE.2025-02-28T09-55-16Z
+    image: cgr.dev/chainguard/minio:latest
     restart: "no"
     mem_limit: 256m
     command: ["server", "/data", "--console-address", ":9001"]
@@ -45,21 +45,3 @@ services:
     ports:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-
-  minio-init:
-    image: minio/mc:RELEASE.2025-02-21T16-00-46Z
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set gate http://minio:9000 tchoply_minio_admin tchoply_minio_password &&
-      mc mb --ignore-existing gate/tchoply-gate &&
-      mc anonymous set none gate/tchoply-gate &&
-      echo 'Bucket privé tchoply-gate prêt.'
-      "

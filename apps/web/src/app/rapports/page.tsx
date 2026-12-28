@@ -9,6 +9,7 @@ interface DashboardResponse {
   computedAtUtc: string;
   period: { from: string; to: string };
   currencyCode: string;
+  currencyExponent: number;
   currencySymbol: string;
   definitions: Record<string, string>;
   commercial?: {
@@ -47,6 +48,11 @@ interface DashboardResponse {
     fallbackCount: number;
     cancelledByTakeoverCount: number;
   };
+}
+
+function formatDashAmount(amountMinor: number, exponent: number, symbol: string): string {
+  const factor = 10 ** Math.max(0, exponent);
+  return `${(amountMinor / factor).toFixed(Math.max(0, exponent))} ${symbol}`;
 }
 
 export default function RapportsPage() {
@@ -133,7 +139,11 @@ export default function RapportsPage() {
                   <div>
                     CA confirmé :{' '}
                     <strong>
-                      {data.commercial.confirmedRevenueMinor} {data.currencyCode}
+                      {formatDashAmount(
+                        data.commercial.confirmedRevenueMinor,
+                        data.currencyExponent,
+                        data.currencySymbol
+                      )}
                     </strong>
                   </div>
                   <div>Commandes confirmées : {data.commercial.confirmedOrdersCount}</div>
@@ -183,13 +193,21 @@ export default function RapportsPage() {
                   <div>
                     Encaissements vérifiés :{' '}
                     <strong>
-                      {data.finances.verifiedCollectedMinor} {data.currencyCode}
+                      {formatDashAmount(
+                        data.finances.verifiedCollectedMinor,
+                        data.currencyExponent,
+                        data.currencySymbol
+                      )}
                     </strong>
                   </div>
                   <div>
                     Déclarés (non vérifiés) :{' '}
                     <StatusBadge
-                      label={`${data.finances.declaredPendingMinor} ${data.currencyCode}`}
+                      label={formatDashAmount(
+                        data.finances.declaredPendingMinor,
+                        data.currencyExponent,
+                        data.currencySymbol
+                      )}
                       tone="warning"
                     />
                   </div>

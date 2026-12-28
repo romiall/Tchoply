@@ -160,7 +160,7 @@ export default function CommandesPage() {
                   style={{ padding: '0.45rem', borderRadius: '6px', border: '1px solid var(--tchoply-border-strong)' }}
                 />
               </label>
-              <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.85rem', width: '7rem' }}>
+              <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.85rem', width: '7rem', minWidth: 0 }}>
                 Quantité
                 <input
                   type="number"
@@ -168,7 +168,7 @@ export default function CommandesPage() {
                   required
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
-                  style={{ padding: '0.45rem', borderRadius: '6px', border: '1px solid var(--tchoply-border-strong)' }}
+                  style={{ width: '100%', minWidth: 0, padding: '0.45rem', borderRadius: '6px', border: '1px solid var(--tchoply-border-strong)' }}
                 />
               </label>
               <button
