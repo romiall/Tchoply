@@ -15,6 +15,7 @@ import { WhatsAppService } from '../whatsapp/whatsapp.service';
 import type {
   CreateAutomationDefinitionDto,
   ScheduleFollowUpAutomationDto,
+  ScheduleMultiStepSequenceDto,
   UpdateAutomationStatusDto
 } from './automations.dto';
 
@@ -322,6 +323,85 @@ export class AutomationsService {
   }
 
   /**
+   * Planifie une séquence de relances multi-étapes (V1 Extended US-14.02, QA-EXT-02)
+   * avec plafond de fréquence par contact et annulation automatique des étapes 2..N sur réponse/conversion.
+   */
+  async scheduleMultiStepSequence(
+    dto: ScheduleMultiStepSequenceDto,
+    actor: AuthenticatedActor,
+    correlationId: string,
+    now: Date = new Date()
+  ) {
+    const def = await this.prisma.automationDefinition.findUnique({
+      where: { id: dto.definitionId }
+    });
+    if (!def || def.status !== 'active') {
+      throw new BadRequestException({
+        code: 'AUTOMATION_RULE_UNAVAILABLE',
+        message: 'La règle d’automatisation est introuvable ou en pause.'
+      });
+    }
+
+    const delays = Array.isArray(dto.stepDelayMinutes)
+      ? dto.stepDelayMinutes.filter((d) => typeof d === 'number' && d > 0)
+      : [];
+    if (delays.length === 0) {
+      throw new BadRequestException({
+        code: 'SEQUENCE_STEPS_REQUIRED',
+        message: 'Au moins une étape de délai positif est requise.'
+      });
+    }
+
+    const maxCap = Math.min(Math.max(dto.maxPerContact7d ?? 3, 1), 10);
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 86400 * 1000);
+    const recentCount = await this.prisma.automationExecution.count({
+      where: {
+        contactId: dto.contactId,
+        createdAt: { gte: sevenDaysAgo },
+        status: { in: ['pending', 'succeeded'] }
+      }
+    });
+
+    if (recentCount + delays.length > maxCap) {
+      throw new ConflictException({
+        code: 'CONTACT_FREQUENCY_CAP_REACHED',
+        message: `Plafond de fréquence atteint pour ce contact (${recentCount}/${maxCap} sur 7 jours).`
+      });
+    }
+
+    const seqId = `seq:${def.id}:${dto.contactId}:${now.getTime()}`;
+    const createdSteps = [];
+    for (let idx = 0; idx < delays.length; idx += 1) {
+      const scheduledFor = new Date(now.getTime() + delays[idx]! * 60 * 1000);
+      const stepExec = await this.prisma.automationExecution.create({
+        data: {
+          definitionId: def.id,
+          definitionVersion: def.version,
+          sourceEventId: seqId,
+          actionKey: `seq_step_${idx + 1}`,
+          contactId: dto.contactId,
+          conversationId: dto.conversationId ?? null,
+          status: 'pending',
+          scheduledFor
+        }
+      });
+      createdSteps.push(stepExec);
+    }
+
+    return { sequenceId: seqId, steps: createdSteps };
+  }
+
+  /**
+   * Annule immédiatement les étapes restantes 2..N d'une séquence pour un contact (QA-EXT-02).
+   */
+  async cancelPendingStepsForContact(contactId: string, reason: string) {
+    return this.prisma.automationExecution.updateMany({
+      where: { contactId, status: 'pending' },
+      data: { status: 'cancelled', skipOrErrorReason: reason }
+    });
+  }
+
+  /**
    * Exécute une relance planifiée en appliquant les 7 revalidations préalables obligatoires
    * (Workflows §7.3, US-10.01, QA-WF-11, QA-WF-14).
    */
@@ -346,8 +426,8 @@ export class AutomationsService {
       return execution;
     }
 
-    const skip = async (reason: string) =>
-      this.prisma.automationExecution.update({
+    const skip = async (reason: string, cancelSubsequent = false) => {
+      const updated = await this.prisma.automationExecution.update({
         where: { id: execution.id },
         data: {
           status: 'skipped',
@@ -355,6 +435,19 @@ export class AutomationsService {
           executedAt: now
         }
       });
+      // QA-EXT-02 : une conversion, réponse entrante ou opt-out à l'étape 1 annule immédiatement les étapes 2..N
+      if (cancelSubsequent && execution.contactId && typeof this.prisma.automationExecution.updateMany === 'function') {
+        await this.prisma.automationExecution.updateMany({
+          where: {
+            contactId: execution.contactId,
+            status: 'pending',
+            id: { not: execution.id }
+          },
+          data: { status: 'cancelled', skipOrErrorReason: reason }
+        });
+      }
+      return updated;
+    };
 
     // 2. Règle toujours active ?
     if (execution.definition.status !== 'active') {
@@ -371,7 +464,7 @@ export class AutomationsService {
         }
       });
       if (consents.some((c) => c.status === 'opt_out')) {
-        return skip('contact_opted_out');
+        return skip('contact_opted_out', true);
       }
 
       // 4. Conversion commande confirmée depuis la planification ?
@@ -383,7 +476,7 @@ export class AutomationsService {
         }
       });
       if (convertedOrder) {
-        return skip('contact_already_converted');
+        return skip('contact_already_converted', true);
       }
     }
 
@@ -403,10 +496,10 @@ export class AutomationsService {
 
     // 5. Reprise humaine active ou réponse client survenue depuis la planification ?
     if (conversation.controlMode === 'human_active') {
-      return skip('human_takeover_active');
+      return skip('human_takeover_active', true);
     }
     if (conversation.lastInboundAt && conversation.lastInboundAt > execution.createdAt) {
-      return skip('customer_replied');
+      return skip('customer_replied', true);
     }
 
     // 6. Plages horaires silencieuses (quiet hours)

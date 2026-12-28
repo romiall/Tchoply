@@ -99,6 +99,7 @@ export default function DiscussionsPage() {
   const [replyText, setReplyText] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [noteText, setNoteText] = useState('');
+  const [internalSuggestion, setInternalSuggestion] = useState<{ kind: string; suggestedText: string } | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger' | 'info'; text: string } | null>(null);
 
   const loadConversations = useCallback(async () => {
@@ -274,6 +275,27 @@ export default function DiscussionsPage() {
       setFeedback({
         tone: 'danger',
         text: err instanceof TchoplyApiError ? err.message : 'Échec d’enregistrement de la note.'
+      });
+    }
+  };
+
+  const handleRequestSuggestion = async (kind: 'summary' | 'reply_draft') => {
+    if (!detail) return;
+    setFeedback(null);
+    try {
+      const res = await apiRequest<{ kind: string; suggestedText: string }>(
+        `/api/v1/ai/conversations/${detail.id}/suggest`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind })
+        }
+      );
+      setInternalSuggestion(res);
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof TchoplyApiError ? err.message : 'Impossible de générer la suggestion interne.'
       });
     }
   };
@@ -474,6 +496,13 @@ export default function DiscussionsPage() {
                   >
                     Réactiver IA
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleRequestSuggestion('reply_draft')}
+                    style={{ padding: '0.35rem 0.65rem', cursor: 'pointer' }}
+                  >
+                    Suggestion IA (interne)
+                  </button>
                 </PermissionGate>
                 <select
                   aria-label="Changer le statut de cycle"
@@ -548,6 +577,35 @@ export default function DiscussionsPage() {
                   ))
                 )}
               </div>
+
+              {/* Suggestion interne IA (US-14.03 / QA-EXT-03 : jamais transmise sans clic humain) */}
+              {internalSuggestion && (
+                <div
+                  style={{
+                    padding: '0.65rem',
+                    borderRadius: 'var(--tchoply-radius-sm)',
+                    border: '1px solid #2563eb',
+                    background: '#eff6ff',
+                    display: 'grid',
+                    gap: '0.4rem'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <StatusBadge label="Suggestion interne IA — non envoyée au client" tone="info" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setComposerTab('reply');
+                        setReplyText(internalSuggestion.suggestedText);
+                      }}
+                      style={{ padding: '0.25rem 0.55rem', cursor: 'pointer' }}
+                    >
+                      Copier dans Réponse client
+                    </button>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.88rem' }}>{internalSuggestion.suggestedText}</p>
+                </div>
+              )}
 
               {/* Notes internes isolées */}
               {detail.notes.length > 0 && (

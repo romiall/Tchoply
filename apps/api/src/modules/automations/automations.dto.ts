@@ -106,3 +106,28 @@ export class ScheduleFollowUpAutomationDto {
   @MaxLength(120)
   actionKey?: string;
 }
+
+export class ScheduleMultiStepSequenceDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  definitionId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  contactId!: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  conversationId?: string;
+
+  @ApiProperty({
+    description: 'Délais en minutes de chaque étape de la séquence (ex: [60, 1440, 4320])',
+    type: [Number]
+  })
+  stepDelayMinutes!: number[];
+
+  @ApiPropertyOptional({ description: 'Plafond maximal de relances par contact sur 7 jours', default: 3 })
+  @IsOptional()
+  maxPerContact7d?: number;
+}

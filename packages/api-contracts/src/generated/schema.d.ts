@@ -1450,6 +1450,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/conversations/{id}/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Générer une suggestion interne IA (résumé ou brouillon — jamais envoyée au client) */
+        post: operations["AiAdminController_suggestInternal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automations": {
         parameters: {
             query?: never;
@@ -1513,6 +1530,23 @@ export interface paths {
         put?: never;
         /** Planifier une relance commerciale individuelle encadrée */
         post: operations["AutomationsController_scheduleFollowUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automations/sequences/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Planifier une séquence de relances multi-étapes avec plafond de fréquence (V1 Extended) */
+        post: operations["AutomationsController_scheduleSequence"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1828,6 +1862,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les dépenses opérationnelles (V1 Extended M12_EXPENSES) */
+        get: operations["FinancesController_listExpenses"];
+        put?: never;
+        /** Créer une dépense opérationnelle en brouillon */
+        post: operations["FinancesController_createExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{id}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider une dépense opérationnelle */
+        post: operations["FinancesController_validateExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{id}/compensate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler par compensation une dépense opérationnelle avec motif */
+        post: operations["FinancesController_compensateExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/dashboard": {
         parameters: {
             query?: never;
@@ -1837,6 +1923,23 @@ export interface paths {
         };
         /** Tableau de bord opérationnel filtré par rôle et période (CA confirmé vs déclaré vs vérifié) */
         get: operations["ReportingController_getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/margins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marges brutes et résultat net opérationnel (V1 Extended M12_EXPENSES — coût manquant = marge inconnue) */
+        get: operations["ReportingController_getMargins"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1947,6 +2050,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exports/analytical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Générer un export analytique XLSX, PDF ou CSV filtré strictement par RBAC (V1 Extended) */
+        post: operations["ImportsExportsController_createAnalyticalExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exports/{id}/download": {
         parameters: {
             query?: never;
@@ -1958,6 +2078,162 @@ export interface paths {
         get: operations["ImportsExportsController_downloadExport"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les campagnes ciblées (V1 Extended M10_CAMPAIGNS) */
+        get: operations["CampaignsController_listCampaigns"];
+        put?: never;
+        /** Créer un brouillon de campagne ciblée */
+        post: operations["CampaignsController_createCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Détail d’une campagne et statuts par destinataire */
+        get: operations["CampaignsController_getCampaign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier une campagne (invalide toute approbation existante) */
+        patch: operations["CampaignsController_updateCampaign"];
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/prepare-audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prévisualiser et préparer l’audience (exclut les opt-out connus) */
+        post: operations["CampaignsController_prepareAudience"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approuver humainement une campagne avant envoi */
+        post: operations["CampaignsController_approveCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/launch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lancer l’envoi d’une campagne approuvée avec recontrôle opt-out individuel */
+        post: operations["CampaignsController_launchCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les devis formels (V1 Extended M06_QUOTES) */
+        get: operations["QuotesController_listQuotes"];
+        put?: never;
+        /** Créer un devis formel numéroté avec date de validité */
+        post: operations["QuotesController_createQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotes/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marquer un devis comme envoyé au client */
+        post: operations["QuotesController_markSent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotes/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marquer un devis comme accepté par le client */
+        post: operations["QuotesController_markAccepted"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotes/{id}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Convertir un devis en commande (revalidation obligatoire si expiré) */
+        post: operations["QuotesController_convertToOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2488,6 +2764,10 @@ export interface components {
             /** Format: uuid */
             sourceMessageId?: string;
         };
+        RequestInternalAiSuggestionDto: {
+            /** @enum {string} */
+            kind: "summary" | "reply_draft" | "followup_draft";
+        };
         CreateAutomationDefinitionDto: {
             /** @example ORDER_CONFIRMED_NOTIFY */
             code: string;
@@ -2524,6 +2804,21 @@ export interface components {
             /** @description Clé métier d’idempotence pour cette relance */
             actionKey?: string;
         };
+        ScheduleMultiStepSequenceDto: {
+            /** Format: uuid */
+            definitionId: string;
+            /** Format: uuid */
+            contactId: string;
+            /** Format: uuid */
+            conversationId?: string;
+            /** @description Délais en minutes de chaque étape de la séquence (ex: [60, 1440, 4320]) */
+            stepDelayMinutes: number[];
+            /**
+             * @description Plafond maximal de relances par contact sur 7 jours
+             * @default 3
+             */
+            maxPerContact7d: number;
+        };
         CreateMissionDto: {
             /** Format: uuid */
             orderId: string;
@@ -2541,6 +2836,8 @@ export interface components {
             /** Format: uuid */
             courierUserId: string;
             reason?: string;
+            /** @description Déclenche la notification de secours configurable si activée sur l’instance (US-15.03) */
+            urgent?: boolean;
         };
         DeliveryProofInputDto: {
             /** @enum {string} */
@@ -2634,6 +2931,21 @@ export interface components {
             /** Format: uuid */
             resolutionProofMediaId?: string;
         };
+        CreateExpenseDto: {
+            /** @example carburant_livraison */
+            category: string;
+            /** @example Carburant tournée hebdomadaire */
+            label: string;
+            amountMinor: number;
+            /** @description Date ISO-8601 de la dépense */
+            expenseDate?: string;
+            /** Format: uuid */
+            proofMediaAssetId?: string;
+            reason?: string;
+        };
+        CompensateExpenseDto: {
+            reason: string;
+        };
         StageImportBatchDto: {
             /** @enum {string} */
             targetType: "contacts" | "catalog" | "initial_stock";
@@ -2650,6 +2962,61 @@ export interface components {
              * @enum {string}
              */
             format: "json";
+        };
+        CreateAnalyticalExportDto: {
+            /** @enum {string} */
+            dataset: "orders" | "stocks" | "deliveries" | "finances";
+            /** @enum {string} */
+            format: "xlsx" | "pdf" | "csv";
+            from?: string;
+            to?: string;
+        };
+        CreateCampaignDto: {
+            /** @example REACTIVATION_Q4 */
+            code: string;
+            /** @example Relance clients inactifs */
+            name: string;
+            /** @example reactivation_offer */
+            templateName: string;
+            /** @default fr */
+            templateLanguage: string;
+            /** @description Critères de segmentation audience (lifecycleStatus, tag) */
+            audienceFilter?: Record<string, never>;
+            scheduledAt?: string;
+        };
+        UpdateCampaignDto: {
+            name?: string;
+            templateName?: string;
+            templateLanguage?: string;
+            audienceFilter?: Record<string, never>;
+        };
+        ApproveCampaignDto: {
+            approvalNotes?: string;
+        };
+        QuoteLineInputDto: {
+            /** Format: uuid */
+            variantId: string;
+            /** Format: uuid */
+            locationId?: string;
+            quantity: number;
+            discountMinor?: number;
+        };
+        CreateQuoteDto: {
+            /** Format: uuid */
+            contactId: string;
+            /** Format: uuid */
+            conversationId?: string;
+            /** @description Date/heure limite de validité UTC ISO-8601 */
+            validUntil: string;
+            /** Format: uuid */
+            deliveryZoneId?: string;
+            deliveryAddress?: string;
+            notes?: string;
+            lines: components["schemas"]["QuoteLineInputDto"][];
+        };
+        ConvertQuoteToOrderDto: {
+            /** @description Doit être explicitement true pour autoriser la conversion d’un devis expiré aux tarifs catalogue courants. */
+            revalidateCurrentPrices?: boolean;
         };
     };
     responses: never;
@@ -4816,6 +5183,29 @@ export interface operations {
             };
         };
     };
+    AiAdminController_suggestInternal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestInternalAiSuggestionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AutomationsController_listDefinitions: {
         parameters: {
             query?: never;
@@ -4908,6 +5298,27 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ScheduleFollowUpAutomationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AutomationsController_scheduleSequence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleMultiStepSequenceDto"];
             };
         };
         responses: {
@@ -5344,7 +5755,107 @@ export interface operations {
             };
         };
     };
+    FinancesController_listExpenses: {
+        parameters: {
+            query: {
+                status: string;
+                category: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinancesController_createExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExpenseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinancesController_validateExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinancesController_compensateExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompensateExpenseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ReportingController_getDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportingController_getMargins: {
         parameters: {
             query?: never;
             header?: never;
@@ -5475,6 +5986,27 @@ export interface operations {
             };
         };
     };
+    ImportsExportsController_createAnalyticalExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnalyticalExportDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ImportsExportsController_downloadExport: {
         parameters: {
             query?: never;
@@ -5487,6 +6019,246 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CampaignsController_listCampaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CampaignsController_createCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCampaignDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CampaignsController_getCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CampaignsController_updateCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCampaignDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CampaignsController_prepareAudience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CampaignsController_approveCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveCampaignDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CampaignsController_launchCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    QuotesController_listQuotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    QuotesController_createQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateQuoteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    QuotesController_markSent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    QuotesController_markAccepted: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    QuotesController_convertToOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertQuoteToOrderDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

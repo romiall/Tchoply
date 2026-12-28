@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import type { AuthenticatedActor } from '../auth/auth.types';
 import { StockLedgerService } from '../stocks/stock-ledger.service';
@@ -202,5 +202,116 @@ export class ReportingService {
     }
 
     return result;
+  }
+
+  /**
+   * Calcul des marges brutes et résultat net opérationnel (V1 Extended M12_EXPENSES,
+   * US-15.01, QA-EXT-05) : un coût manquant produit une marge « inconnue », JAMAIS 0.
+   */
+  async getMarginsReport(params: DashboardQueryParams, actor: AuthenticatedActor) {
+    const perms = new Set(actor.permissions);
+    if (!perms.has('catalog:view_cost:all') || (!perms.has('finances:view:all') && !perms.has('reports:view:all'))) {
+      throw new ForbiddenException({
+        code: 'MARGINS_ACCESS_FORBIDDEN',
+        message: 'L’accès aux marges requiert les permissions financières et de lecture des coûts.'
+      });
+    }
+
+    const now = new Date();
+    const fromDate = params.from ? new Date(params.from) : new Date(now.getTime() - 30 * 86400 * 1000);
+    const toDate = params.to ? new Date(params.to) : now;
+
+    const [profile, orders, expenses] = await Promise.all([
+      this.prisma.companyProfile.findUnique({ where: { singletonKey: 'default' } }),
+      this.prisma.salesOrder.findMany({
+        where: {
+          status: { in: ['confirmed', 'preparing', 'ready', 'in_delivery', 'delivery_issue', 'delivered'] },
+          createdAt: { gte: fromDate, lte: toDate }
+        },
+        include: { lines: true }
+      }),
+      this.prisma.expense.findMany({
+        where: { status: 'validated', expenseDate: { gte: fromDate, lte: toDate } }
+      })
+    ]);
+
+    const byProductMap = new Map<
+      string,
+      {
+        sku: string;
+        productName: string;
+        quantitySold: number;
+        revenueMinor: number;
+        costMinor: number | null;
+        grossMarginMinor: number | null;
+        marginStatus: 'known' | 'unknown';
+      }
+    >();
+
+    let totalRevenueMinor = 0;
+    let knownRevenueMinor = 0;
+    let knownCostMinor = 0;
+    let unknownCostLinesCount = 0;
+
+    for (const order of orders) {
+      for (const line of order.lines) {
+        const qty = Number(line.quantity);
+        totalRevenueMinor += line.lineTotalMinor;
+        const hasCost = line.unitCostMinorSnapshot !== null && line.unitCostMinorSnapshot !== undefined;
+        const lineCost = hasCost ? Math.round(line.unitCostMinorSnapshot! * qty) : null;
+
+        if (hasCost && lineCost !== null) {
+          knownRevenueMinor += line.lineTotalMinor;
+          knownCostMinor += lineCost;
+        } else {
+          unknownCostLinesCount += 1;
+        }
+
+        const existing = byProductMap.get(line.skuSnapshot);
+        if (!existing) {
+          byProductMap.set(line.skuSnapshot, {
+            sku: line.skuSnapshot,
+            productName: line.productNameSnapshot,
+            quantitySold: qty,
+            revenueMinor: line.lineTotalMinor,
+            costMinor: lineCost,
+            grossMarginMinor: lineCost !== null ? line.lineTotalMinor - lineCost : null,
+            marginStatus: lineCost !== null ? 'known' : 'unknown'
+          });
+        } else {
+          existing.quantitySold += qty;
+          existing.revenueMinor += line.lineTotalMinor;
+          if (existing.marginStatus === 'unknown' || lineCost === null) {
+            existing.marginStatus = 'unknown';
+            existing.costMinor = null;
+            existing.grossMarginMinor = null;
+          } else {
+            existing.costMinor = (existing.costMinor ?? 0) + lineCost;
+            existing.grossMarginMinor = existing.revenueMinor - existing.costMinor;
+          }
+        }
+      }
+    }
+
+    const validatedExpensesMinor = expenses.reduce((sum, e) => sum + e.amountMinor, 0);
+    const knownGrossMarginMinor = knownRevenueMinor - knownCostMinor;
+
+    return {
+      computedAtUtc: now.toISOString(),
+      period: { from: fromDate.toISOString(), to: toDate.toISOString() },
+      currencyCode: profile?.currencyCode ?? 'XXX',
+      currencyExponent: profile?.currencyExponent ?? 0,
+      currencySymbol: profile?.currencySymbol ?? '¤',
+      hasUnknownCosts: unknownCostLinesCount > 0,
+      unknownCostLinesCount,
+      totalRevenueMinor,
+      knownRevenueMinor,
+      knownCostMinor,
+      knownGrossMarginMinor,
+      validatedExpensesMinor,
+      netOperatingResultMinor: knownGrossMarginMinor - validatedExpensesMinor,
+      netOperatingStatus: unknownCostLinesCount > 0 ? 'partial_unknown_costs' : 'complete',
+      byProduct: [...byProductMap.values()]
+    };
   }
 }

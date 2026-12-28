@@ -14,7 +14,16 @@ import { normalizeContactIdentity } from '../crm/phone-normalizer';
 import { MediaService } from '../media/media.service';
 import { StockLedgerService } from '../stocks/stock-ledger.service';
 import { parseGenericCsv } from './csv-parser';
-import type { CreatePortabilityExportDto, StageImportBatchDto } from './imports-exports.dto';
+import {
+  buildSimpleCsvBuffer,
+  buildSimplePdfBuffer,
+  buildSimpleXlsxBuffer
+} from './document-generators';
+import type {
+  CreateAnalyticalExportDto,
+  CreatePortabilityExportDto,
+  StageImportBatchDto
+} from './imports-exports.dto';
 
 function readMappedField(
   raw: Record<string, string>,
@@ -472,6 +481,181 @@ export class ImportsExportsService {
     });
 
     return { job, recordCounts };
+  }
+
+  /**
+   * Export analytique multi-formats (XLSX / PDF / CSV) filtré strictement par RBAC
+   * (V1 Extended M13_EXPORTS_ADV, US-15.02, QA-EXT-06).
+   * Un commercial n'exporte jamais de colonnes de coûts/marges ni de commandes hors périmètre.
+   */
+  async createAnalyticalExport(
+    dto: CreateAnalyticalExportDto,
+    actor: AuthenticatedActor,
+    correlationId: string
+  ) {
+    const perms = new Set(actor.permissions);
+    const now = new Date();
+    const fromDate = dto.from ? new Date(dto.from) : new Date(now.getTime() - 30 * 86400 * 1000);
+    const toDate = dto.to ? new Date(dto.to) : now;
+
+    let headers: string[] = [];
+    let rows: Array<Array<string | number>> = [];
+    let title = 'Export Tchoply';
+
+    if (dto.dataset === 'orders') {
+      if (!perms.has('orders:view:all') && !perms.has('orders:view:assigned_only')) {
+        throw new ForbiddenException({
+          code: 'EXPORT_DATASET_FORBIDDEN',
+          message: 'Permission insuffisante pour exporter les commandes.'
+        });
+      }
+      const globalScope = perms.has('orders:view:all');
+      const canSeeCost = perms.has('catalog:view_cost:all');
+
+      const orders = await this.prisma.salesOrder.findMany({
+        where: {
+          createdAt: { gte: fromDate, lte: toDate },
+          ...(globalScope ? {} : { OR: [{ assignedToId: actor.userId }, { createdById: actor.userId }] })
+        },
+        include: { contact: { select: { fullName: true } }, lines: true },
+        orderBy: { createdAt: 'desc' },
+        take: 1000
+      });
+
+      title = 'Export Commandes';
+      headers = canSeeCost
+        ? ['Numero', 'Client', 'Statut', 'Total', 'Devise', 'CoutSnapshot', 'DateUTC']
+        : ['Numero', 'Client', 'Statut', 'Total', 'Devise', 'DateUTC'];
+
+      rows = orders.map((o) => {
+        const base: Array<string | number> = [
+          o.orderNumber ?? o.id.slice(0, 8),
+          o.contact.fullName,
+          o.status,
+          o.totalMinor,
+          o.currencyCode
+        ];
+        if (canSeeCost) {
+          const allHaveCost = o.lines.every((l) => l.unitCostMinorSnapshot !== null);
+          const totalCost = allHaveCost
+            ? o.lines.reduce((s, l) => s + Math.round((l.unitCostMinorSnapshot ?? 0) * Number(l.quantity)), 0)
+            : 'inconnu';
+          base.push(totalCost);
+        }
+        base.push(o.createdAt.toISOString());
+        return base;
+      });
+    } else if (dto.dataset === 'stocks') {
+      if (!perms.has('stocks:view:all')) {
+        throw new ForbiddenException({ code: 'EXPORT_DATASET_FORBIDDEN', message: 'Permission stocks requise.' });
+      }
+      const balances = await this.stockLedger.listBalances({});
+      title = 'Export Stocks';
+      headers = ['SKU', 'Produit', 'Emplacement', 'Physique', 'Reserve', 'Disponible'];
+      rows = balances.map((b) => [
+        b.sku,
+        b.productName,
+        b.locationCode,
+        b.physicalQty,
+        b.reservedQty,
+        b.availableQty
+      ]);
+    } else if (dto.dataset === 'deliveries') {
+      if (!perms.has('deliveries:view:all') && !perms.has('deliveries:manage:all')) {
+        throw new ForbiddenException({ code: 'EXPORT_DATASET_FORBIDDEN', message: 'Permission livraisons requise.' });
+      }
+      const missions = await this.prisma.deliveryMission.findMany({
+        where: { createdAt: { gte: fromDate, lte: toDate } },
+        orderBy: { createdAt: 'desc' },
+        take: 1000
+      });
+      title = 'Export Livraisons';
+      headers = ['Mission', 'Statut', 'Version', 'Adresse', 'DateUTC'];
+      rows = missions.map((m) => [
+        m.missionNumber,
+        m.status,
+        m.version,
+        m.deliveryAddress ?? '',
+        m.createdAt.toISOString()
+      ]);
+    } else {
+      if (!perms.has('finances:view:all') && !perms.has('finances:validate:all')) {
+        throw new ForbiddenException({ code: 'EXPORT_DATASET_FORBIDDEN', message: 'Permission finances requise.' });
+      }
+      const payments = await this.prisma.payment.findMany({
+        where: { createdAt: { gte: fromDate, lte: toDate } },
+        orderBy: { createdAt: 'desc' },
+        take: 1000
+      });
+      title = 'Export Finances';
+      headers = ['ID', 'Methode', 'Montant', 'Devise', 'Statut', 'Reference', 'DateUTC'];
+      rows = payments.map((p) => [
+        p.id.slice(0, 8),
+        p.paymentMethodCode,
+        p.amountMinor,
+        p.currencyCode,
+        p.status,
+        p.reference ?? '',
+        p.createdAt.toISOString()
+      ]);
+    }
+
+    const subtitle = `Periode: ${fromDate.toISOString().slice(0, 10)} au ${toDate.toISOString().slice(0, 10)} | Genere: ${now.toISOString()}`;
+    let buffer: Buffer;
+    let mimeType: string;
+    let ext: string;
+
+    if (dto.format === 'xlsx') {
+      buffer = buildSimpleXlsxBuffer(dto.dataset, headers, rows);
+      mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      ext = 'xlsx';
+    } else if (dto.format === 'pdf') {
+      buffer = buildSimplePdfBuffer(title, subtitle, headers, rows);
+      mimeType = 'application/pdf';
+      ext = 'pdf';
+    } else {
+      buffer = buildSimpleCsvBuffer(headers, rows);
+      mimeType = 'text/csv';
+      ext = 'csv';
+    }
+
+    const storedMedia = await this.media.uploadPrivateMedia({
+      category: 'export_file',
+      file: {
+        buffer,
+        originalFilename: `tchoply-${dto.dataset}-${Date.now()}.${ext}`,
+        mimeType
+      },
+      ownerEntityType: 'export_job',
+      uploadedById: actor.userId,
+      correlationId
+    });
+
+    const job = await this.prisma.exportJob.create({
+      data: {
+        exportType: `analytical_${dto.dataset}`,
+        format: dto.format,
+        filters: { from: fromDate.toISOString(), to: toDate.toISOString() },
+        status: 'completed',
+        mediaAssetId: storedMedia.id,
+        recordCounts: { rows: rows.length } as Prisma.InputJsonValue,
+        requestedById: actor.userId,
+        expiresAt: new Date(Date.now() + 24 * 3600 * 1000),
+        completedAt: new Date()
+      }
+    });
+
+    await this.audit.record({
+      actorType: 'user',
+      actorId: actor.userId,
+      action: 'exports.analytical_created',
+      entityType: 'export_job',
+      entityId: job.id,
+      afterState: { dataset: dto.dataset, format: dto.format, rowCount: rows.length, headers },
+      correlationId
+    });
+
+    return { job, headers, rowCount: rows.length };
   }
 
   async listExportJobs() {

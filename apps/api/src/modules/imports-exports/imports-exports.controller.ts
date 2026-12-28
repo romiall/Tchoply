@@ -2,7 +2,11 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req } from '@nestjs/
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentActor, RequirePermissions } from '../auth/auth.decorators';
 import type { AuthenticatedActor, RequestWithActor } from '../auth/auth.types';
-import { CreatePortabilityExportDto, StageImportBatchDto } from './imports-exports.dto';
+import {
+  CreateAnalyticalExportDto,
+  CreatePortabilityExportDto,
+  StageImportBatchDto
+} from './imports-exports.dto';
 import { ImportsExportsService } from './imports-exports.service';
 
 @ApiTags('imports-exports')
@@ -62,6 +66,24 @@ export class ImportsExportsController {
     @Req() req: RequestWithActor
   ) {
     return this.importsExports.createPortabilityExport(dto, actor, req.correlationId ?? 'exp-create');
+  }
+
+  @Post('exports/analytical')
+  @RequirePermissions(
+    'reports:export:all',
+    'orders:view:all',
+    'orders:view:assigned_only',
+    'stocks:view:all',
+    'deliveries:view:all',
+    'finances:view:all'
+  )
+  @ApiOperation({ summary: 'Générer un export analytique XLSX, PDF ou CSV filtré strictement par RBAC (V1 Extended)' })
+  createAnalyticalExport(
+    @Body() dto: CreateAnalyticalExportDto,
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() req: RequestWithActor
+  ) {
+    return this.importsExports.createAnalyticalExport(dto, actor, req.correlationId ?? 'exp-ana');
   }
 
   @Get('exports/:id/download')

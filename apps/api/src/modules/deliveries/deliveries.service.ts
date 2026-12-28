@@ -401,6 +401,44 @@ export class DeliveriesService {
       payload: { missionId: updated.id, courierUserId: updated.courierUserId, version: updated.version }
     });
 
+    // V1 Extended US-15.03 : notification de secours terrain configurable sur mission urgente
+    if (dto.urgent) {
+      const fallbackCfg = await this.settings.getSettingValue<{
+        enabled?: boolean;
+        channel?: string;
+        templateName?: string | null;
+      }>('deliveries.fallback_alert_channel', { enabled: false, channel: 'internal_sse', templateName: null });
+
+      if (fallbackCfg?.enabled) {
+        await this.outbox.enqueue({
+          aggregateType: 'delivery_mission',
+          aggregateId: updated.id,
+          eventType: 'delivery.urgent_fallback_alert',
+          payload: {
+            missionId: updated.id,
+            missionNumber: updated.missionNumber,
+            courierUserId: updated.courierUserId,
+            channel: fallbackCfg.channel ?? 'internal_sse',
+            templateName: fallbackCfg.templateName ?? null
+          },
+          correlationId
+        });
+
+        this.realtime.publish({
+          type: 'delivery.urgent_fallback_alert',
+          requiredPermissions: ['deliveries:execute:own', 'deliveries:manage:all'],
+          globalViewPermission: 'deliveries:manage:all',
+          assignedUserId: updated.courierUserId,
+          payload: {
+            missionId: updated.id,
+            missionNumber: updated.missionNumber,
+            channel: fallbackCfg.channel ?? 'internal_sse',
+            urgent: true
+          }
+        });
+      }
+    }
+
     return updated;
   }
 

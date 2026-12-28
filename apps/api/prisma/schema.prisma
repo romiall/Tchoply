@@ -466,6 +466,40 @@ enum ExportJobStatus {
   failed
 }
 
+enum CampaignStatus {
+  draft
+  audience_ready
+  pending_approval
+  approved
+  sending
+  completed
+  paused
+  cancelled
+}
+
+enum CampaignRecipientStatus {
+  pending
+  sent
+  skipped_opt_out
+  skipped_error
+  failed
+}
+
+enum QuoteStatus {
+  draft
+  sent
+  accepted
+  expired
+  converted
+  cancelled
+}
+
+enum ExpenseStatus {
+  draft
+  validated
+  compensated
+}
+
 // =============================================================================
 // TABLES — J0 (Socle technique)
 // =============================================================================
@@ -1037,6 +1071,8 @@ model Contact {
   consents          CommunicationConsent[]
   consentEvents     ConsentEvent[]
   orders            SalesOrder[]
+  quotes            Quote[]
+  campaignEntries   CampaignRecipient[]
 
   @@index([lifecycleStatus, assignedToId], map: "idx_contact_status_assignee")
   @@index([fullName], map: "idx_contact_full_name")
@@ -2006,4 +2042,127 @@ model ExportJob {
 
   @@index([requestedById, createdAt], map: "idx_export_job_requester")
   @@map("export_job")
+}
+
+// =============================================================================
+// TABLES — J5 (V1 Extended activable par instance : EP-14 & EP-15)
+// =============================================================================
+
+model Campaign {
+  id               String         @id @default(uuid()) @db.Uuid
+  code             String         @unique @db.VarChar(80)
+  name             String         @db.VarChar(180)
+  templateName     String         @map("template_name") @db.VarChar(128)
+  templateLanguage String         @default("fr") @map("template_language") @db.VarChar(16)
+  audienceFilter   Json           @default("{}") @map("audience_filter")
+  status           CampaignStatus @default(draft)
+  revision         Int            @default(1)
+  approvedRevision Int?           @map("approved_revision")
+  approvedById     String?        @map("approved_by_id") @db.Uuid
+  approvedAt       DateTime?      @map("approved_at") @db.Timestamptz(6)
+  scheduledAt      DateTime?      @map("scheduled_at") @db.Timestamptz(6)
+  startedAt        DateTime?      @map("started_at") @db.Timestamptz(6)
+  completedAt      DateTime?      @map("completed_at") @db.Timestamptz(6)
+  createdById      String         @map("created_by_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  recipients CampaignRecipient[]
+
+  @@index([status, createdAt], map: "idx_campaign_status_created")
+  @@map("campaign")
+}
+
+model CampaignRecipient {
+  id                String                  @id @default(uuid()) @db.Uuid
+  campaignId        String                  @map("campaign_id") @db.Uuid
+  contactId         String                  @map("contact_id") @db.Uuid
+  status            CampaignRecipientStatus @default(pending)
+  consentSnapshot   ConsentStatus           @default(unknown) @map("consent_snapshot")
+  skipOrErrorReason String?                 @map("skip_or_error_reason") @db.VarChar(300)
+  externalMessageId String?                 @map("external_message_id") @db.VarChar(180)
+  sentAt            DateTime?               @map("sent_at") @db.Timestamptz(6)
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact  Contact  @relation(fields: [contactId], references: [id], onDelete: Restrict)
+
+  @@unique([campaignId, contactId], map: "uq_campaign_recipient_contact")
+  @@index([campaignId, status], map: "idx_campaign_recipient_status")
+  @@map("campaign_recipient")
+}
+
+model Quote {
+  id               String      @id @default(uuid()) @db.Uuid
+  quoteNumber      String      @unique @map("quote_number") @db.VarChar(64)
+  contactId        String      @map("contact_id") @db.Uuid
+  conversationId   String?     @map("conversation_id") @db.Uuid
+  assignedToId     String?     @map("assigned_to_id") @db.Uuid
+  status           QuoteStatus @default(draft)
+  validUntil       DateTime    @map("valid_until") @db.Timestamptz(6)
+  currencyCode     String      @map("currency_code") @db.Char(3)
+  currencyExponent Int         @default(0) @map("currency_exponent")
+  subtotalMinor    Int         @default(0) @map("subtotal_minor")
+  discountMinor    Int         @default(0) @map("discount_minor")
+  deliveryFeeMinor Int         @default(0) @map("delivery_fee_minor")
+  totalMinor       Int         @default(0) @map("total_minor")
+  deliveryZoneId   String?     @map("delivery_zone_id") @db.Uuid
+  deliveryAddress  String?     @map("delivery_address") @db.VarChar(300)
+  notes            String?     @db.VarChar(500)
+  convertedOrderId String?     @map("converted_order_id") @db.Uuid
+  version          Int         @default(1)
+  createdById      String      @map("created_by_id") @db.Uuid
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  contact Contact     @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  lines   QuoteLine[]
+
+  @@index([status, validUntil], map: "idx_quote_status_valid")
+  @@index([contactId], map: "idx_quote_contact")
+  @@map("quote")
+}
+
+model QuoteLine {
+  id                  String           @id @default(uuid()) @db.Uuid
+  quoteId             String           @map("quote_id") @db.Uuid
+  variantId           String           @map("variant_id") @db.Uuid
+  locationId          String?          @map("location_id") @db.Uuid
+  skuSnapshot         String           @map("sku_snapshot") @db.VarChar(80)
+  productNameSnapshot String           @map("product_name_snapshot") @db.VarChar(200)
+  quantity            Decimal          @db.Decimal(14, 3)
+  unitPriceMinor      Int              @map("unit_price_minor")
+  priceTypeSnapshot   ProductPriceType @default(sale) @map("price_type_snapshot")
+  discountMinor       Int              @default(0) @map("discount_minor")
+  lineTotalMinor      Int              @map("line_total_minor")
+  sortOrder           Int              @default(0) @map("sort_order")
+
+  quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId], map: "idx_quote_line_quote")
+  @@map("quote_line")
+}
+
+model Expense {
+  id                String        @id @default(uuid()) @db.Uuid
+  category          String        @db.VarChar(80)
+  label             String        @db.VarChar(200)
+  amountMinor       Int           @map("amount_minor")
+  currencyCode      String        @map("currency_code") @db.Char(3)
+  currencyExponent  Int           @default(0) @map("currency_exponent")
+  expenseDate       DateTime      @map("expense_date") @db.Timestamptz(6)
+  proofMediaAssetId String?       @map("proof_media_asset_id") @db.Uuid
+  status            ExpenseStatus @default(draft)
+  reason            String?       @db.VarChar(500)
+  createdById       String        @map("created_by_id") @db.Uuid
+  validatedById     String?       @map("validated_by_id") @db.Uuid
+  validatedAt       DateTime?     @map("validated_at") @db.Timestamptz(6)
+  compensatedById   String?       @map("compensated_by_id") @db.Uuid
+  compensatedAt     DateTime?     @map("compensated_at") @db.Timestamptz(6)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, expenseDate], map: "idx_expense_status_date")
+  @@index([category], map: "idx_expense_category")
+  @@map("expense")
 }

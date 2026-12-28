@@ -137,3 +137,46 @@ export class ResolveDiscrepancyDto {
   @IsUUID()
   resolutionProofMediaId?: string;
 }
+
+export class CreateExpenseDto {
+  @ApiProperty({ example: 'carburant_livraison' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  category!: string;
+
+  @ApiProperty({ example: 'Carburant tournée hebdomadaire' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(200)
+  label!: string;
+
+  @ApiProperty({ minimum: 1 })
+  @IsInt()
+  @Min(1)
+  amountMinor!: number;
+
+  @ApiPropertyOptional({ description: 'Date ISO-8601 de la dépense' })
+  @IsOptional()
+  @IsString()
+  expenseDate?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  proofMediaAssetId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
+}
+
+export class CompensateExpenseDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
+}

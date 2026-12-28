@@ -105,6 +105,7 @@ async function seed(): Promise<void> {
       { code: 'M13', label: 'Reporting essentiel', tier: 'v1_core', enabled: true, isMandatory: false },
       { code: 'M14', label: 'Imports et portabilité', tier: 'v1_core', enabled: true, isMandatory: false },
       { code: 'M15', label: 'Audit et opérations', tier: 'v1_core', enabled: true, isMandatory: true },
+      { code: 'M06_QUOTES', label: 'Devis formels (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false },
       { code: 'M10_CAMPAIGNS', label: 'Campagnes ciblées (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false },
       { code: 'M12_EXPENSES', label: 'Dépenses et marges (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false },
       { code: 'M13_EXPORTS_ADV', label: 'Exports Excel/PDF (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false }
@@ -252,6 +253,15 @@ async function seed(): Promise<void> {
     await prisma.instanceSetting.upsert({
       where: { key: 'finances.enforce_remittance_separation' },
       create: { key: 'finances.enforce_remittance_separation', value: true, version: 1 },
+      update: {}
+    });
+    await prisma.instanceSetting.upsert({
+      where: { key: 'deliveries.fallback_alert_channel' },
+      create: {
+        key: 'deliveries.fallback_alert_channel',
+        value: { enabled: false, channel: 'internal_sse', templateName: null },
+        version: 1
+      },
       update: {}
     });
 

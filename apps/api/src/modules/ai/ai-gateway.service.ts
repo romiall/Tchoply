@@ -3,7 +3,8 @@ import {
   ConflictException,
   Inject,
   Injectable,
-  NotFoundException
+  NotFoundException,
+  Optional
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { AuditService } from '../../common/audit/audit.service';
@@ -13,8 +14,10 @@ import type { AuthenticatedActor } from '../auth/auth.types';
 import { ConversationsService } from '../conversations/conversations.service';
 import { WhatsAppService } from '../whatsapp/whatsapp.service';
 import {
+  AI_MEDIA_ADAPTER_TOKEN,
   AI_STT_ADAPTER_TOKEN,
   AI_TEXT_ADAPTER_TOKEN,
+  MediaAnalysisAdapter,
   SpeechToTextAdapter,
   TextProviderAdapter,
   type AiTextGenerationResult
@@ -45,7 +48,8 @@ export class AiGatewayService {
     private readonly realtime: RealtimeEventsService,
     private readonly audit: AuditService,
     @Inject(AI_TEXT_ADAPTER_TOKEN) private readonly textAdapter: TextProviderAdapter,
-    @Inject(AI_STT_ADAPTER_TOKEN) private readonly sttAdapter: SpeechToTextAdapter
+    @Inject(AI_STT_ADAPTER_TOKEN) private readonly sttAdapter: SpeechToTextAdapter,
+    @Optional() @Inject(AI_MEDIA_ADAPTER_TOKEN) private readonly mediaAdapter?: MediaAnalysisAdapter
   ) {}
 
   async listConfigurations() {
@@ -725,6 +729,183 @@ export class AiGatewayService {
       interactionId: params.interactionId,
       sentMessageId: null,
       errorCode
+    };
+  }
+
+  /**
+   * Analyse d'image / média conditionnée par activation d'instance et support fournisseur
+   * (V1 Extended US-14.03, QA-EXT-03) : fallback humain explicite si désactivé/non supporté.
+   */
+  async analyzeMediaMessage(params: {
+    conversationId: string;
+    messageId: string;
+    mediaBuffer: Buffer;
+    mimeType: string;
+    instruction: string;
+    correlationId: string;
+  }) {
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: params.conversationId }
+    });
+    if (!conversation) {
+      throw new NotFoundException({ code: 'CONVERSATION_NOT_FOUND', message: 'Conversation introuvable.' });
+    }
+
+    const mediaConfig = await this.prisma.aiConfiguration.findUnique({
+      where: { category: 'media' }
+    });
+
+    const unavailableReason =
+      !mediaConfig || !mediaConfig.enabled
+        ? 'MEDIA_CAPABILITY_DISABLED'
+        : !this.mediaAdapter || !this.mediaAdapter.supportsProvider(mediaConfig.primaryProvider)
+          ? 'MEDIA_PROVIDER_UNSUPPORTED'
+          : mediaConfig.monthlyBudgetMinor > 0 &&
+              mediaConfig.currentSpendMinor >= mediaConfig.monthlyBudgetMinor
+            ? 'MEDIA_MONTHLY_BUDGET_EXCEEDED'
+            : null;
+
+    if (unavailableReason) {
+      const interaction = await this.prisma.aiInteraction.create({
+        data: {
+          conversationId: conversation.id,
+          sourceMessageId: params.messageId,
+          category: 'media',
+          controlVersionAtStart: conversation.controlVersion,
+          provider: mediaConfig?.primaryProvider ?? 'none',
+          model: mediaConfig?.primaryModel ?? 'none',
+          status: 'fallback',
+          errorCode: unavailableReason,
+          correlationId: params.correlationId,
+          completedAt: new Date()
+        }
+      });
+
+      return {
+        status: 'fallback' as const,
+        reason: unavailableReason,
+        summary: null,
+        interactionId: interaction.id
+      };
+    }
+
+    const activeCfg = mediaConfig!;
+    const startMs = Date.now();
+    try {
+      const res = await this.mediaAdapter!.analyze({
+        provider: activeCfg.primaryProvider,
+        model: activeCfg.primaryModel,
+        mediaBuffer: params.mediaBuffer,
+        mimeType: params.mimeType,
+        instruction: params.instruction,
+        correlationId: params.correlationId
+      });
+
+      const interaction = await this.prisma.aiInteraction.create({
+        data: {
+          conversationId: conversation.id,
+          sourceMessageId: params.messageId,
+          category: 'media',
+          controlVersionAtStart: conversation.controlVersion,
+          provider: res.provider,
+          model: res.model,
+          status: 'completed',
+          durationMs: Date.now() - startMs,
+          estimatedCostMinor: res.estimatedCostMinor,
+          correlationId: params.correlationId,
+          completedAt: new Date()
+        }
+      });
+      await this.recordSpendAndThresholdAlert(activeCfg.id, res.estimatedCostMinor, params.correlationId);
+
+      return { status: 'completed' as const, summary: res.summary, interactionId: interaction.id };
+    } catch (err) {
+      const interaction = await this.prisma.aiInteraction.create({
+        data: {
+          conversationId: conversation.id,
+          sourceMessageId: params.messageId,
+          category: 'media',
+          controlVersionAtStart: conversation.controlVersion,
+          provider: activeCfg.primaryProvider,
+          model: activeCfg.primaryModel,
+          status: 'fallback',
+          durationMs: Date.now() - startMs,
+          errorCode: err instanceof Error ? err.message.slice(0, 80) : 'MEDIA_ANALYSIS_ERROR',
+          correlationId: params.correlationId,
+          completedAt: new Date()
+        }
+      });
+      return { status: 'fallback' as const, reason: 'MEDIA_ANALYSIS_ERROR', summary: null, interactionId: interaction.id };
+    }
+  }
+
+  /**
+   * Assistance interne IA dans Discussions (US-14.03, QA-EXT-03) :
+   * génère un résumé ou brouillon de réponse / relance STRICTEMENT interne.
+   * Ne déclenche JAMAIS d'envoi WhatsApp client sans clic explicite de l'opérateur.
+   */
+  async generateInternalSuggestion(params: {
+    conversationId: string;
+    kind: 'summary' | 'reply_draft' | 'followup_draft';
+    actor: AuthenticatedActor;
+    correlationId: string;
+  }) {
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: params.conversationId },
+      include: { messages: { orderBy: { createdAt: 'desc' }, take: 10 } }
+    });
+    if (!conversation) {
+      throw new NotFoundException({ code: 'CONVERSATION_NOT_FOUND', message: 'Conversation introuvable.' });
+    }
+
+    const textConfig = await this.prisma.aiConfiguration.findUnique({ where: { category: 'text' } });
+    const ordered = [...conversation.messages].reverse();
+    const lastCustomer = [...ordered].reverse().find((m) => m.direction === 'inbound');
+
+    const promptInstruction =
+      params.kind === 'summary'
+        ? 'Résume en 2 phrases l’échange client pour un opérateur interne.'
+        : params.kind === 'followup_draft'
+          ? 'Propose un brouillon court de relance courtoise pour validation humaine.'
+          : 'Propose un brouillon de réponse claire pour validation humaine avant envoi.';
+
+    const generated = await this.textAdapter.generate({
+      provider: textConfig?.primaryProvider ?? 'stub',
+      model: textConfig?.primaryModel ?? 'default',
+      systemPrompt: promptInstruction,
+      userMessage: lastCustomer?.bodyText ?? 'Aucun message client récent.',
+      conversationHistory: ordered
+        .filter((m) => Boolean(m.bodyText))
+        .map((m) => ({
+          role: (m.direction === 'inbound' ? 'customer' : 'assistant') as 'customer' | 'assistant',
+          content: m.bodyText!
+        })),
+      allowedTools: [],
+      correlationId: params.correlationId
+    });
+
+    const interaction = await this.prisma.aiInteraction.create({
+      data: {
+        conversationId: conversation.id,
+        category: 'text',
+        controlVersionAtStart: conversation.controlVersion,
+        provider: generated.provider,
+        model: generated.model,
+        status: 'completed',
+        inputTokens: generated.inputTokens,
+        outputTokens: generated.outputTokens,
+        estimatedCostMinor: generated.estimatedCostMinor,
+        correlationId: params.correlationId,
+        completedAt: new Date()
+      }
+    });
+
+    return {
+      isInternalSuggestion: true as const,
+      sentToCustomer: false as const,
+      kind: params.kind,
+      suggestedText: generated.replyText,
+      interactionId: interaction.id
     };
   }
 

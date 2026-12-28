@@ -121,6 +121,16 @@ export function BackofficeFrame({
       active: pathname.startsWith('/commandes')
     });
   }
+  if (
+    enabledModules.has('M06_QUOTES') &&
+    (permSet.has('orders:view:all') || permSet.has('orders:view:assigned_only'))
+  ) {
+    navItems.push({
+      href: '/devis',
+      label: 'Devis',
+      active: pathname.startsWith('/devis')
+    });
+  }
   if (enabledModules.has('M04') && permSet.has('catalog:view:all')) {
     navItems.push({ href: '/catalogue', label: 'Catalogue', active: pathname.startsWith('/catalogue') });
   }
@@ -165,6 +175,16 @@ export function BackofficeFrame({
       href: '/automatisations',
       label: 'Automatisations',
       active: pathname.startsWith('/automatisations')
+    });
+  }
+  if (
+    enabledModules.has('M10_CAMPAIGNS') &&
+    (permSet.has('automations:manage:all') || permSet.has('admin:view:all'))
+  ) {
+    navItems.push({
+      href: '/campagnes',
+      label: 'Campagnes',
+      active: pathname.startsWith('/campagnes')
     });
   }
   if (

@@ -2819,6 +2819,40 @@
         ]
       }
     },
+    "/api/v1/ai/conversations/{id}/suggest": {
+      "post": {
+        "operationId": "AiAdminController_suggestInternal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestInternalAiSuggestionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Générer une suggestion interne IA (résumé ou brouillon — jamais envoyée au client)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/automations": {
       "get": {
         "operationId": "AutomationsController_listDefinitions",
@@ -2951,6 +2985,31 @@
           }
         },
         "summary": "Planifier une relance commerciale individuelle encadrée",
+        "tags": [
+          "automations"
+        ]
+      }
+    },
+    "/api/v1/automations/sequences/schedule": {
+      "post": {
+        "operationId": "AutomationsController_scheduleSequence",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleMultiStepSequenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Planifier une séquence de relances multi-étapes avec plafond de fréquence (V1 Extended)",
         "tags": [
           "automations"
         ]
@@ -3483,6 +3542,119 @@
         ]
       }
     },
+    "/api/v1/expenses": {
+      "get": {
+        "operationId": "FinancesController_listExpenses",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les dépenses opérationnelles (V1 Extended M12_EXPENSES)",
+        "tags": [
+          "finances"
+        ]
+      },
+      "post": {
+        "operationId": "FinancesController_createExpense",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExpenseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer une dépense opérationnelle en brouillon",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/expenses/{id}/validate": {
+      "post": {
+        "operationId": "FinancesController_validateExpense",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Valider une dépense opérationnelle",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
+    "/api/v1/expenses/{id}/compensate": {
+      "post": {
+        "operationId": "FinancesController_compensateExpense",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompensateExpenseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Annuler par compensation une dépense opérationnelle avec motif",
+        "tags": [
+          "finances"
+        ]
+      }
+    },
     "/api/v1/reports/dashboard": {
       "get": {
         "operationId": "ReportingController_getDashboard",
@@ -3493,6 +3665,21 @@
           }
         },
         "summary": "Tableau de bord opérationnel filtré par rôle et période (CA confirmé vs déclaré vs vérifié)",
+        "tags": [
+          "reporting"
+        ]
+      }
+    },
+    "/api/v1/reports/margins": {
+      "get": {
+        "operationId": "ReportingController_getMargins",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Marges brutes et résultat net opérationnel (V1 Extended M12_EXPENSES — coût manquant = marge inconnue)",
         "tags": [
           "reporting"
         ]
@@ -3626,6 +3813,31 @@
         ]
       }
     },
+    "/api/v1/exports/analytical": {
+      "post": {
+        "operationId": "ImportsExportsController_createAnalyticalExport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnalyticalExportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Générer un export analytique XLSX, PDF ou CSV filtré strictement par RBAC (V1 Extended)",
+        "tags": [
+          "imports-exports"
+        ]
+      }
+    },
     "/api/v1/exports/{id}/download": {
       "get": {
         "operationId": "ImportsExportsController_downloadExport",
@@ -3647,6 +3859,302 @@
         "summary": "Obtenir une URL temporaire signée après double vérification RBAC",
         "tags": [
           "imports-exports"
+        ]
+      }
+    },
+    "/api/v1/campaigns": {
+      "get": {
+        "operationId": "CampaignsController_listCampaigns",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les campagnes ciblées (V1 Extended M10_CAMPAIGNS)",
+        "tags": [
+          "campaigns"
+        ]
+      },
+      "post": {
+        "operationId": "CampaignsController_createCampaign",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un brouillon de campagne ciblée",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/v1/campaigns/{id}": {
+      "get": {
+        "operationId": "CampaignsController_getCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Détail d’une campagne et statuts par destinataire",
+        "tags": [
+          "campaigns"
+        ]
+      },
+      "patch": {
+        "operationId": "CampaignsController_updateCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Modifier une campagne (invalide toute approbation existante)",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/v1/campaigns/{id}/prepare-audience": {
+      "post": {
+        "operationId": "CampaignsController_prepareAudience",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Prévisualiser et préparer l’audience (exclut les opt-out connus)",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/v1/campaigns/{id}/approve": {
+      "post": {
+        "operationId": "CampaignsController_approveCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveCampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Approuver humainement une campagne avant envoi",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/v1/campaigns/{id}/launch": {
+      "post": {
+        "operationId": "CampaignsController_launchCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Lancer l’envoi d’une campagne approuvée avec recontrôle opt-out individuel",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/v1/quotes": {
+      "get": {
+        "operationId": "QuotesController_listQuotes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les devis formels (V1 Extended M06_QUOTES)",
+        "tags": [
+          "quotes"
+        ]
+      },
+      "post": {
+        "operationId": "QuotesController_createQuote",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un devis formel numéroté avec date de validité",
+        "tags": [
+          "quotes"
+        ]
+      }
+    },
+    "/api/v1/quotes/{id}/send": {
+      "post": {
+        "operationId": "QuotesController_markSent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Marquer un devis comme envoyé au client",
+        "tags": [
+          "quotes"
+        ]
+      }
+    },
+    "/api/v1/quotes/{id}/accept": {
+      "post": {
+        "operationId": "QuotesController_markAccepted",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Marquer un devis comme accepté par le client",
+        "tags": [
+          "quotes"
+        ]
+      }
+    },
+    "/api/v1/quotes/{id}/convert": {
+      "post": {
+        "operationId": "QuotesController_convertToOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvertQuoteToOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Convertir un devis en commande (revalidation obligatoire si expiré)",
+        "tags": [
+          "quotes"
         ]
       }
     }
@@ -5363,6 +5871,22 @@
           }
         }
       },
+      "RequestInternalAiSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "reply_draft",
+              "followup_draft"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
       "CreateAutomationDefinitionDto": {
         "type": "object",
         "properties": {
@@ -5460,6 +5984,40 @@
           "scheduledFor"
         ]
       },
+      "ScheduleMultiStepSequenceDto": {
+        "type": "object",
+        "properties": {
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stepDelayMinutes": {
+            "description": "Délais en minutes de chaque étape de la séquence (ex: [60, 1440, 4320])",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "maxPerContact7d": {
+            "type": "number",
+            "description": "Plafond maximal de relances par contact sur 7 jours",
+            "default": 3
+          }
+        },
+        "required": [
+          "definitionId",
+          "contactId",
+          "stepDelayMinutes"
+        ]
+      },
       "CreateMissionDto": {
         "type": "object",
         "properties": {
@@ -5497,6 +6055,10 @@
           },
           "reason": {
             "type": "string"
+          },
+          "urgent": {
+            "type": "boolean",
+            "description": "Déclenche la notification de secours configurable si activée sur l’instance (US-15.03)"
           }
         },
         "required": [
@@ -5818,6 +6380,50 @@
           "resolutionNotes"
         ]
       },
+      "CreateExpenseDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "example": "carburant_livraison"
+          },
+          "label": {
+            "type": "string",
+            "example": "Carburant tournée hebdomadaire"
+          },
+          "amountMinor": {
+            "type": "number",
+            "minimum": 1
+          },
+          "expenseDate": {
+            "type": "string",
+            "description": "Date ISO-8601 de la dépense"
+          },
+          "proofMediaAssetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "label",
+          "amountMinor"
+        ]
+      },
+      "CompensateExpenseDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "StageImportBatchDto": {
         "type": "object",
         "properties": {
@@ -5857,6 +6463,168 @@
               "json"
             ],
             "default": "json"
+          }
+        }
+      },
+      "CreateAnalyticalExportDto": {
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "enum": [
+              "orders",
+              "stocks",
+              "deliveries",
+              "finances"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "xlsx",
+              "pdf",
+              "csv"
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset",
+          "format"
+        ]
+      },
+      "CreateCampaignDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "REACTIVATION_Q4"
+          },
+          "name": {
+            "type": "string",
+            "example": "Relance clients inactifs"
+          },
+          "templateName": {
+            "type": "string",
+            "example": "reactivation_offer"
+          },
+          "templateLanguage": {
+            "type": "string",
+            "default": "fr"
+          },
+          "audienceFilter": {
+            "type": "object",
+            "description": "Critères de segmentation audience (lifecycleStatus, tag)"
+          },
+          "scheduledAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "templateName"
+        ]
+      },
+      "UpdateCampaignDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "templateName": {
+            "type": "string"
+          },
+          "templateLanguage": {
+            "type": "string"
+          },
+          "audienceFilter": {
+            "type": "object"
+          }
+        }
+      },
+      "ApproveCampaignDto": {
+        "type": "object",
+        "properties": {
+          "approvalNotes": {
+            "type": "string"
+          }
+        }
+      },
+      "QuoteLineInputDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 0.001
+          },
+          "discountMinor": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
+      "CreateQuoteDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "validUntil": {
+            "type": "string",
+            "description": "Date/heure limite de validité UTC ISO-8601"
+          },
+          "deliveryZoneId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deliveryAddress": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteLineInputDto"
+            }
+          }
+        },
+        "required": [
+          "contactId",
+          "validUntil",
+          "lines"
+        ]
+      },
+      "ConvertQuoteToOrderDto": {
+        "type": "object",
+        "properties": {
+          "revalidateCurrentPrices": {
+            "type": "boolean",
+            "description": "Doit être explicitement true pour autoriser la conversion d’un devis expiré aux tarifs catalogue courants."
           }
         }
       }

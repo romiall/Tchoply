@@ -48,6 +48,12 @@ export class AssignMissionDto {
   @IsString()
   @MaxLength(300)
   reason?: string;
+
+  @ApiPropertyOptional({
+    description: 'Déclenche la notification de secours configurable si activée sur l’instance (US-15.03)'
+  })
+  @IsOptional()
+  urgent?: boolean;
 }
 
 export class DeliveryProofInputDto {

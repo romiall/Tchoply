@@ -49,6 +49,16 @@ interface DiscrepancyRow {
   remittance?: { remittanceNumber: string; currencyCode: string };
 }
 
+interface ExpenseRow {
+  id: string;
+  category: string;
+  label: string;
+  amountMinor: number;
+  currencyCode: string;
+  status: 'draft' | 'validated' | 'compensated';
+  expenseDate: string;
+}
+
 function payTone(status: PaymentRow['status']): StatusTone {
   if (status === 'verified') return 'success';
   if (status === 'rejected') return 'danger';
@@ -66,21 +76,29 @@ export default function FinancesPage() {
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [remittances, setRemittances] = useState<RemittanceRow[]>([]);
   const [discrepancies, setDiscrepancies] = useState<DiscrepancyRow[]>([]);
+  const [expenses, setExpenses] = useState<ExpenseRow[]>([]);
+  const [expCategory, setExpCategory] = useState('logistique');
+  const [expLabel, setExpLabel] = useState('');
+  const [expAmount, setExpAmount] = useState('');
   const [observedByRemit, setObservedByRemit] = useState<Record<string, string>>({});
   const [reasonByRemit, setReasonByRemit] = useState<Record<string, string>>({});
   const [resolveNoteByDisc, setResolveNoteByDisc] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
 
+  const expensesEnabled = bootstrap.enabledModules.includes('M12_EXPENSES');
+
   const loadData = useCallback(async () => {
-    const [p, r, d] = await Promise.all([
+    const [p, r, d, ex] = await Promise.all([
       apiRequest<PaymentRow[]>('/api/v1/payments'),
       apiRequest<RemittanceRow[]>('/api/v1/cash/remittances'),
-      apiRequest<DiscrepancyRow[]>('/api/v1/cash/discrepancies')
+      apiRequest<DiscrepancyRow[]>('/api/v1/cash/discrepancies'),
+      expensesEnabled ? apiRequest<ExpenseRow[]>('/api/v1/expenses').catch(() => []) : Promise.resolve([])
     ]);
     setPayments(p);
     setRemittances(r);
     setDiscrepancies(d);
-  }, [apiRequest]);
+    setExpenses(ex);
+  }, [apiRequest, expensesEnabled]);
 
   useEffect(() => {
     if (actor) void loadData();
@@ -149,6 +167,45 @@ export default function FinancesPage() {
       setFeedback({
         tone: 'danger',
         text: err instanceof TchoplyApiError ? err.message : 'Échec de clôture de l’écart.'
+      });
+    }
+  };
+
+  const handleCreateExpense = async () => {
+    if (!expLabel.trim() || Number(expAmount) <= 0) return;
+    setFeedback(null);
+    try {
+      await apiRequest('/api/v1/expenses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: expCategory,
+          label: expLabel,
+          amountMinor: Number(expAmount)
+        })
+      });
+      setExpLabel('');
+      setExpAmount('');
+      setFeedback({ tone: 'success', text: 'Dépense créée en brouillon.' });
+      await loadData();
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof TchoplyApiError ? err.message : 'Échec d’enregistrement de la dépense.'
+      });
+    }
+  };
+
+  const handleValidateExpense = async (expenseId: string) => {
+    setFeedback(null);
+    try {
+      await apiRequest(`/api/v1/expenses/${expenseId}/validate`, { method: 'POST' });
+      setFeedback({ tone: 'success', text: 'Dépense validée.' });
+      await loadData();
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof TchoplyApiError ? err.message : 'Échec de validation.'
       });
     }
   };
@@ -392,6 +449,79 @@ export default function FinancesPage() {
             emptyTitle="Aucun écart de caisse."
           />
         </SurfaceCard>
+
+        {expensesEnabled && (
+          <SurfaceCard
+            title="4. Dépenses opérationnelles (V1 Extended M12_EXPENSES)"
+            subtitle="Activé sur cette instance — aucune suppression physique, annulation par compensation tracée."
+          >
+            <PermissionGate actorPermissions={actor?.permissions ?? []} anyOf={['finances:validate:all']}>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+                <input
+                  placeholder="Catégorie"
+                  value={expCategory}
+                  onChange={(e) => setExpCategory(e.target.value)}
+                  style={{ padding: '0.4rem' }}
+                />
+                <input
+                  placeholder="Libellé de dépense"
+                  value={expLabel}
+                  onChange={(e) => setExpLabel(e.target.value)}
+                  style={{ padding: '0.4rem', flex: 1, minWidth: '12rem' }}
+                />
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Montant mineur"
+                  value={expAmount}
+                  onChange={(e) => setExpAmount(e.target.value)}
+                  style={{ padding: '0.4rem', width: '9rem' }}
+                />
+                <button type="button" onClick={() => void handleCreateExpense()}>
+                  Ajouter brouillon
+                </button>
+              </div>
+            </PermissionGate>
+            <DataTable
+              columns={[
+                { key: 'cat', header: 'Catégorie', render: (r) => r.category },
+                { key: 'lbl', header: 'Libellé', render: (r) => r.label },
+                {
+                  key: 'amt',
+                  header: 'Montant',
+                  render: (r) => formatAmount(r.amountMinor, bootstrap.currencyExponent, r.currencyCode)
+                },
+                {
+                  key: 'st',
+                  header: 'Statut',
+                  render: (r) => (
+                    <StatusBadge
+                      label={r.status}
+                      tone={r.status === 'validated' ? 'success' : r.status === 'compensated' ? 'neutral' : 'warning'}
+                    />
+                  )
+                },
+                {
+                  key: 'act',
+                  header: 'Validation',
+                  render: (r) =>
+                    r.status === 'draft' ? (
+                      <PermissionGate actorPermissions={actor?.permissions ?? []} anyOf={['finances:validate:all']}>
+                        <button type="button" onClick={() => void handleValidateExpense(r.id)}>
+                          Valider
+                        </button>
+                      </PermissionGate>
+                    ) : (
+                      '—'
+                    )
+                }
+              ]}
+              rows={expenses}
+              rowKey={(r) => r.id}
+              emptyTitle="Aucune dépense enregistrée."
+            />
+          </SurfaceCard>
+        )}
       </div>
     </BackofficeFrame>
   );

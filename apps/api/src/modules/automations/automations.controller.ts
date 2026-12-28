@@ -6,6 +6,7 @@ import type { AuthenticatedActor, RequestWithActor } from '../auth/auth.types';
 import {
   CreateAutomationDefinitionDto,
   ScheduleFollowUpAutomationDto,
+  ScheduleMultiStepSequenceDto,
   UpdateAutomationStatusDto
 } from './automations.dto';
 import { AutomationsService } from './automations.service';
@@ -69,6 +70,17 @@ export class AutomationsController {
     @Req() req: RequestWithActor
   ) {
     return this.automations.scheduleFollowUp(dto, actor, req.correlationId ?? 'auto-followup');
+  }
+
+  @Post('sequences/schedule')
+  @RequirePermissions('automations:manage:all')
+  @ApiOperation({ summary: 'Planifier une séquence de relances multi-étapes avec plafond de fréquence (V1 Extended)' })
+  scheduleSequence(
+    @Body() dto: ScheduleMultiStepSequenceDto,
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() req: RequestWithActor
+  ) {
+    return this.automations.scheduleMultiStepSequence(dto, actor, req.correlationId ?? 'auto-seq');
   }
 
   @Post('executions/:id/run')

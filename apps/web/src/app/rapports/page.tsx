@@ -55,24 +55,76 @@ function formatDashAmount(amountMinor: number, exponent: number, symbol: string)
   return `${(amountMinor / factor).toFixed(Math.max(0, exponent))} ${symbol}`;
 }
 
+interface MarginsResponse {
+  currencyCode: string;
+  currencyExponent: number;
+  currencySymbol: string;
+  hasUnknownCosts: boolean;
+  unknownCostLinesCount: number;
+  knownGrossMarginMinor: number;
+  validatedExpensesMinor: number;
+  netOperatingResultMinor: number;
+  netOperatingStatus: 'complete' | 'partial_unknown_costs';
+  byProduct: Array<{
+    sku: string;
+    productName: string;
+    revenueMinor: number;
+    grossMarginMinor: number | null;
+    marginStatus: 'known' | 'unknown';
+  }>;
+}
+
 export default function RapportsPage() {
-  const { actor, apiRequest } = useSession();
+  const { actor, bootstrap, apiRequest } = useSession();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<DashboardResponse | null>(null);
+  const [margins, setMargins] = useState<MarginsResponse | null>(null);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const expensesEnabled = bootstrap.enabledModules.includes('M12_EXPENSES');
+  const advExportsEnabled = bootstrap.enabledModules.includes('M13_EXPORTS_ADV');
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiRequest<DashboardResponse>('/api/v1/reports/dashboard');
+      const canSeeMargins =
+        expensesEnabled && (actor?.permissions.includes('catalog:view_cost:all') ?? false);
+      const [res, m] = await Promise.all([
+        apiRequest<DashboardResponse>('/api/v1/reports/dashboard'),
+        canSeeMargins ? apiRequest<MarginsResponse>('/api/v1/reports/margins').catch(() => null) : Promise.resolve(null)
+      ]);
       setData(res);
+      setMargins(m);
     } catch {
       setError('Impossible de charger les indicateurs du tableau de bord.');
     } finally {
       setLoading(false);
     }
-  }, [apiRequest]);
+  }, [actor, apiRequest, expensesEnabled]);
+
+  const handleAnalyticalExport = async (
+    dataset: 'orders' | 'stocks' | 'deliveries' | 'finances',
+    format: 'xlsx' | 'pdf'
+  ) => {
+    setExportNotice(null);
+    try {
+      const res = await apiRequest<{ job: { id: string }; rowCount: number }>(
+        '/api/v1/exports/analytical',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataset, format })
+        }
+      );
+      setExportNotice(
+        `Export ${format.toUpperCase()} (${dataset}) généré (${res.rowCount} ligne(s)). Téléchargeable dans Imports & Exports.`
+      );
+    } catch {
+      setError('Export analytique refusé ou non autorisé pour ce jeu de données.');
+    }
+  };
 
   useEffect(() => {
     if (actor) void loadDashboard();
@@ -239,6 +291,66 @@ export default function RapportsPage() {
               ))}
             </ul>
           </SurfaceCard>
+
+          {margins && (
+            <SurfaceCard
+              title="Marges brutes & Résultat net opérationnel (V1 Extended M12_EXPENSES)"
+              subtitle={
+                margins.hasUnknownCosts
+                  ? `Attention : ${margins.unknownCostLinesCount} ligne(s) sans coût d’achat — affichées en « marge inconnue » (jamais 0).`
+                  : 'Couverture complète des coûts d’achat sur la période.'
+              }
+            >
+              <div style={{ display: 'grid', gap: '0.4rem', fontSize: '0.9rem' }}>
+                <div>
+                  Marge brute connue :{' '}
+                  <strong>
+                    {formatDashAmount(margins.knownGrossMarginMinor, margins.currencyExponent, margins.currencySymbol)}
+                  </strong>
+                </div>
+                <div>
+                  Dépenses validées :{' '}
+                  {formatDashAmount(margins.validatedExpensesMinor, margins.currencyExponent, margins.currencySymbol)}
+                </div>
+                <div>
+                  Résultat net opérationnel :{' '}
+                  <strong>
+                    {formatDashAmount(margins.netOperatingResultMinor, margins.currencyExponent, margins.currencySymbol)}
+                  </strong>{' '}
+                  {margins.hasUnknownCosts && <StatusBadge label="Partiel (coûts manquants)" tone="warning" />}
+                </div>
+              </div>
+            </SurfaceCard>
+          )}
+
+          {advExportsEnabled && (
+            <SurfaceCard
+              title="Exports analytiques multi-formats (V1 Extended M13_EXPORTS_ADV)"
+              subtitle="Filtrés strictement selon les permissions et le périmètre de votre rôle."
+            >
+              {exportNotice && (
+                <div style={{ marginBottom: '0.6rem' }}>
+                  <InlineAlert tone="success" title="Export généré">
+                    {exportNotice}
+                  </InlineAlert>
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <button type="button" onClick={() => void handleAnalyticalExport('orders', 'xlsx')}>
+                  Commandes (.xlsx)
+                </button>
+                <button type="button" onClick={() => void handleAnalyticalExport('orders', 'pdf')}>
+                  Commandes (.pdf)
+                </button>
+                <button type="button" onClick={() => void handleAnalyticalExport('stocks', 'xlsx')}>
+                  Stocks (.xlsx)
+                </button>
+                <button type="button" onClick={() => void handleAnalyticalExport('finances', 'pdf')}>
+                  Finances (.pdf)
+                </button>
+              </div>
+            </SurfaceCard>
+          )}
         </div>
       )}
     </BackofficeFrame>

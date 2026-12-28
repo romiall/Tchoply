@@ -10,6 +10,7 @@ import { RealtimeModule } from './common/realtime/realtime.module';
 import { AiModule } from './modules/ai/ai.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AutomationsModule } from './modules/automations/automations.module';
+import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { ConversationsModule } from './modules/conversations/conversations.module';
 import { CrmModule } from './modules/crm/crm.module';
@@ -19,6 +20,7 @@ import { HealthModule } from './modules/health/health.module';
 import { ImportsExportsModule } from './modules/imports-exports/imports-exports.module';
 import { MediaModule } from './modules/media/media.module';
 import { OrdersModule } from './modules/orders/orders.module';
+import { QuotesModule } from './modules/quotes/quotes.module';
 import { ReportingModule } from './modules/reporting/reporting.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { StocksModule } from './modules/stocks/stocks.module';
@@ -48,7 +50,9 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
     DeliveriesModule,
     FinancesModule,
     ReportingModule,
-    ImportsExportsModule
+    ImportsExportsModule,
+    CampaignsModule,
+    QuotesModule
   ]
 })
 export class AppModule implements NestModule {

@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException
 } from '@nestjs/common';
-import type { CashDiscrepancyStatus, CashRemittanceStatus, PaymentStatus } from '@prisma/client';
+import type { CashDiscrepancyStatus, CashRemittanceStatus, ExpenseStatus, PaymentStatus } from '@prisma/client';
 import { AuditService } from '../../common/audit/audit.service';
 import { OutboxService } from '../../common/outbox/outbox.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -13,6 +13,8 @@ import type { AuthenticatedActor } from '../auth/auth.types';
 import { NumberingService } from '../settings/numbering.service';
 import { SettingsService } from '../settings/settings.service';
 import type {
+  CompensateExpenseDto,
+  CreateExpenseDto,
   CreateRefundDto,
   DeclarePaymentDto,
   ResolveDiscrepancyDto,
@@ -734,6 +736,117 @@ export class FinancesService {
       correlationId
     });
 
+    return updated;
+  }
+
+  // =========================================================================
+  // V1 Extended M12_EXPENSES — Dépenses opérationnelles (US-15.01, QA-EXT-05)
+  // =========================================================================
+
+  async listExpenses(params?: { status?: ExpenseStatus; category?: string }) {
+    return this.prisma.expense.findMany({
+      where: {
+        ...(params?.status ? { status: params.status } : {}),
+        ...(params?.category ? { category: params.category } : {})
+      },
+      orderBy: { expenseDate: 'desc' },
+      take: 100
+    });
+  }
+
+  async createExpense(dto: CreateExpenseDto, actor: AuthenticatedActor, correlationId: string) {
+    const profile = await this.prisma.companyProfile.findUnique({ where: { singletonKey: 'default' } });
+    const expense = await this.prisma.expense.create({
+      data: {
+        category: dto.category.trim().toLowerCase(),
+        label: dto.label.trim(),
+        amountMinor: dto.amountMinor,
+        currencyCode: profile?.currencyCode ?? 'XXX',
+        currencyExponent: profile?.currencyExponent ?? 0,
+        expenseDate: dto.expenseDate ? new Date(dto.expenseDate) : new Date(),
+        proofMediaAssetId: dto.proofMediaAssetId ?? null,
+        status: 'draft',
+        reason: dto.reason?.trim() ?? null,
+        createdById: actor.userId
+      }
+    });
+
+    await this.audit.record({
+      actorType: 'user',
+      actorId: actor.userId,
+      action: 'finances.expense_created',
+      entityType: 'expense',
+      entityId: expense.id,
+      afterState: { category: expense.category, amountMinor: expense.amountMinor, status: 'draft' },
+      correlationId
+    });
+    return expense;
+  }
+
+  async validateExpense(expenseId: string, actor: AuthenticatedActor, correlationId: string) {
+    const existing = await this.prisma.expense.findUnique({ where: { id: expenseId } });
+    if (!existing) {
+      throw new NotFoundException({ code: 'EXPENSE_NOT_FOUND', message: 'Dépense introuvable.' });
+    }
+    if (existing.status !== 'draft') {
+      throw new ConflictException({
+        code: 'EXPENSE_NOT_DRAFT',
+        message: `Cette dépense est déjà au statut "${existing.status}".`
+      });
+    }
+
+    const updated = await this.prisma.expense.update({
+      where: { id: expenseId },
+      data: { status: 'validated', validatedById: actor.userId, validatedAt: new Date() }
+    });
+
+    await this.audit.record({
+      actorType: 'user',
+      actorId: actor.userId,
+      action: 'finances.expense_validated',
+      entityType: 'expense',
+      entityId: expenseId,
+      afterState: { status: 'validated', amountMinor: existing.amountMinor },
+      correlationId
+    });
+    return updated;
+  }
+
+  async compensateExpense(
+    expenseId: string,
+    dto: CompensateExpenseDto,
+    actor: AuthenticatedActor,
+    correlationId: string
+  ) {
+    const existing = await this.prisma.expense.findUnique({ where: { id: expenseId } });
+    if (!existing) {
+      throw new NotFoundException({ code: 'EXPENSE_NOT_FOUND', message: 'Dépense introuvable.' });
+    }
+    if (existing.status === 'compensated') {
+      return existing;
+    }
+
+    const updated = await this.prisma.expense.update({
+      where: { id: expenseId },
+      data: {
+        status: 'compensated',
+        reason: dto.reason.trim(),
+        compensatedById: actor.userId,
+        compensatedAt: new Date()
+      }
+    });
+
+    await this.audit.record({
+      actorType: 'user',
+      actorId: actor.userId,
+      action: 'finances.expense_compensated',
+      entityType: 'expense',
+      entityId: expenseId,
+      beforeState: { status: existing.status },
+      afterState: { status: 'compensated' },
+      reason: dto.reason.trim(),
+      correlationId
+    });
     return updated;
   }
 }

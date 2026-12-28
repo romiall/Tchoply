@@ -28,4 +28,17 @@ export class ReportingController {
   ) {
     return this.reporting.getDashboardSummary({ from, to }, actor);
   }
+
+  @Get('margins')
+  @RequirePermissions('catalog:view_cost:all')
+  @ApiOperation({
+    summary: 'Marges brutes et résultat net opérationnel (V1 Extended M12_EXPENSES — coût manquant = marge inconnue)'
+  })
+  getMargins(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @CurrentActor() actor: AuthenticatedActor
+  ) {
+    return this.reporting.getMarginsReport({ from, to }, actor);
+  }
 }

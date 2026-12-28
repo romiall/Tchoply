@@ -117,3 +117,9 @@ export class TriggerAiConversationProcessingDto {
   @IsUUID()
   sourceMessageId?: string;
 }
+
+export class RequestInternalAiSuggestionDto {
+  @ApiProperty({ enum: ['summary', 'reply_draft', 'followup_draft'] })
+  @IsIn(['summary', 'reply_draft', 'followup_draft'])
+  kind!: 'summary' | 'reply_draft' | 'followup_draft';
+}

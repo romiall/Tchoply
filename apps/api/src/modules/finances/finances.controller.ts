@@ -1,9 +1,11 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { CashDiscrepancyStatus, CashRemittanceStatus, PaymentStatus } from '@prisma/client';
+import type { CashDiscrepancyStatus, CashRemittanceStatus, ExpenseStatus, PaymentStatus } from '@prisma/client';
 import { CurrentActor, RequirePermissions } from '../auth/auth.decorators';
 import type { AuthenticatedActor, RequestWithActor } from '../auth/auth.types';
 import {
+  CompensateExpenseDto,
+  CreateExpenseDto,
   CreateRefundDto,
   DeclarePaymentDto,
   ResolveDiscrepancyDto,
@@ -139,5 +141,49 @@ export class FinancesController {
     @Req() req: RequestWithActor
   ) {
     return this.finances.resolveDiscrepancy(id, dto, actor, req.correlationId ?? 'disc-resolve');
+  }
+
+  @Get('expenses')
+  @RequirePermissions('finances:view:all', 'finances:validate:all')
+  @ApiOperation({ summary: 'Lister les dépenses opérationnelles (V1 Extended M12_EXPENSES)' })
+  listExpenses(
+    @Query('status') status?: ExpenseStatus,
+    @Query('category') category?: string
+  ) {
+    return this.finances.listExpenses({ status, category });
+  }
+
+  @Post('expenses')
+  @RequirePermissions('finances:validate:all')
+  @ApiOperation({ summary: 'Créer une dépense opérationnelle en brouillon' })
+  createExpense(
+    @Body() dto: CreateExpenseDto,
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() req: RequestWithActor
+  ) {
+    return this.finances.createExpense(dto, actor, req.correlationId ?? 'exp-create');
+  }
+
+  @Post('expenses/:id/validate')
+  @RequirePermissions('finances:validate:all')
+  @ApiOperation({ summary: 'Valider une dépense opérationnelle' })
+  validateExpense(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() req: RequestWithActor
+  ) {
+    return this.finances.validateExpense(id, actor, req.correlationId ?? 'exp-validate');
+  }
+
+  @Post('expenses/:id/compensate')
+  @RequirePermissions('finances:validate:all')
+  @ApiOperation({ summary: 'Annuler par compensation une dépense opérationnelle avec motif' })
+  compensateExpense(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CompensateExpenseDto,
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() req: RequestWithActor
+  ) {
+    return this.finances.compensateExpense(id, dto, actor, req.correlationId ?? 'exp-comp');
   }
 }

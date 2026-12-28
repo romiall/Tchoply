@@ -5,6 +5,7 @@ import type { AuthenticatedActor, RequestWithActor } from '../auth/auth.types';
 import { AiGatewayService } from './ai-gateway.service';
 import {
   CreateAiPromptProfileDto,
+  RequestInternalAiSuggestionDto,
   TriggerAiConversationProcessingDto,
   UpsertAiConfigurationDto
 } from './ai.dto';
@@ -76,6 +77,25 @@ export class AiAdminController {
       conversationId: id,
       sourceMessageId: dto.sourceMessageId,
       correlationId: req.correlationId ?? 'ai-process'
+    });
+  }
+
+  @Post('conversations/:id/suggest')
+  @RequirePermissions('conversations:reply:assigned_only', 'ai:manage:all')
+  @ApiOperation({
+    summary: 'Générer une suggestion interne IA (résumé ou brouillon — jamais envoyée au client)'
+  })
+  suggestInternal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RequestInternalAiSuggestionDto,
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() req: RequestWithActor
+  ) {
+    return this.aiGateway.generateInternalSuggestion({
+      conversationId: id,
+      kind: dto.kind,
+      actor,
+      correlationId: req.correlationId ?? 'ai-suggest'
     });
   }
 }

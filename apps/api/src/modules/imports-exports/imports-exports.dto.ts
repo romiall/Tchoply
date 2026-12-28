@@ -32,3 +32,23 @@ export class CreatePortabilityExportDto {
   @IsIn(['json'])
   format?: 'json';
 }
+
+export class CreateAnalyticalExportDto {
+  @ApiProperty({ enum: ['orders', 'stocks', 'deliveries', 'finances'] })
+  @IsIn(['orders', 'stocks', 'deliveries', 'finances'])
+  dataset!: 'orders' | 'stocks' | 'deliveries' | 'finances';
+
+  @ApiProperty({ enum: ['xlsx', 'pdf', 'csv'] })
+  @IsIn(['xlsx', 'pdf', 'csv'])
+  format!: 'xlsx' | 'pdf' | 'csv';
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  from?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  to?: string;
+}

@@ -44,6 +44,8 @@ export { SessionService } from './modules/auth/session.service';
 export type { AuthenticatedActor } from './modules/auth/auth.types';
 export { AutomationsModule } from './modules/automations/automations.module';
 export { AutomationsService } from './modules/automations/automations.service';
+export { CampaignsModule } from './modules/campaigns/campaigns.module';
+export { CampaignsService } from './modules/campaigns/campaigns.service';
 export { CatalogModule } from './modules/catalog/catalog.module';
 export { CatalogService } from './modules/catalog/catalog.service';
 export { PricingService } from './modules/catalog/pricing.service';
@@ -59,6 +61,8 @@ export { ImportsExportsModule } from './modules/imports-exports/imports-exports.
 export { ImportsExportsService } from './modules/imports-exports/imports-exports.service';
 export { OrdersModule } from './modules/orders/orders.module';
 export { OrdersService } from './modules/orders/orders.service';
+export { QuotesModule } from './modules/quotes/quotes.module';
+export { QuotesService } from './modules/quotes/quotes.service';
 export { ReportingModule } from './modules/reporting/reporting.module';
 export { ReportingService } from './modules/reporting/reporting.service';
 export {
