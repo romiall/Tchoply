@@ -38,6 +38,11 @@
     reverse_proxy api:4000
   }
 
+  # Métriques Prometheus strictement confinées au réseau Docker interne (Doc 08 §7.2)
+  handle /metrics* {
+    respond 403
+  }
+
   # Back-office Web et PWA terrain
   handle {
     reverse_proxy web:3000

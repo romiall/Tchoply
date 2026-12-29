@@ -75,7 +75,16 @@ const apiSchema = baseBackendSchema
 
 const workerSchema = baseBackendSchema.merge(s3ConfigSchema).extend({
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(5),
-  WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65535).default(4010)
+  WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65535).default(4010),
+  WORKER_SCHEDULER_INTERVAL_MS: z.coerce.number().int().min(5000).max(600000).default(30000),
+  META_VERIFY_TOKEN: z.string().optional(),
+  META_APP_SECRET: z.string().optional(),
+  META_ACCESS_TOKEN: z.string().optional(),
+  META_GRAPH_API_BASE_URL: z.string().url().default('https://graph.facebook.com'),
+  AI_PROVIDER_API_KEY: z.string().optional(),
+  AI_PROVIDER_BASE_URL: z.string().url().optional(),
+  GEMINI_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional()
 });
 
 const webSchema = z.object({

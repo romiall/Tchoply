@@ -342,6 +342,8 @@ export class WhatsAppService {
                 messageId: message.id,
                 contactId: contact.id,
                 messageType: msgType,
+                externalMediaId: incoming.audio?.id ?? incoming.image?.id ?? null,
+                apiVersion: integration.apiVersion,
                 optedOut,
                 controlMode: conversation.controlMode,
                 controlVersion: conversation.controlVersion
@@ -443,13 +445,16 @@ export class WhatsAppService {
       }
     }
 
+    const channel = conversation.integration.channel;
+    const isSocialChannel = channel === 'facebook_messenger' || channel === 'instagram_dm';
+
     // Garde-fou opt-out (FR-WHA-011 / QA-WF-11)
     if (command.purpose === 'marketing' || command.purpose === 'followup') {
       const consent = await this.prisma.communicationConsent.findUnique({
         where: {
           contactId_channel_purpose: {
             contactId: conversation.contactId,
-            channel: 'whatsapp',
+            channel,
             purpose: command.purpose
           }
         }
@@ -465,7 +470,7 @@ export class WhatsAppService {
     const within24h = isWithinMeta24hWindow(conversation.lastInboundAt, now);
 
     if (command.messageType === 'text') {
-      if (!within24h) {
+      if (!isSocialChannel && !within24h) {
         throw new UnprocessableEntityException({
           code: 'WHATSAPP_24H_WINDOW_CLOSED',
           message:
@@ -482,6 +487,12 @@ export class WhatsAppService {
 
     let approvedTemplate: { name: string; languageCode: string; bodyPreview: string } | null = null;
     if (command.messageType === 'template') {
+      if (isSocialChannel) {
+        throw new UnprocessableEntityException({
+          code: 'SOCIAL_TEMPLATE_UNSUPPORTED',
+          message: 'Les templates WhatsApp ne s’appliquent pas aux canaux Messenger / Instagram DM.'
+        });
+      }
       const lang = command.templateLanguage ?? 'fr';
       const tpl = await this.prisma.messageTemplate.findUnique({
         where: {
@@ -502,17 +513,24 @@ export class WhatsAppService {
       approvedTemplate = tpl;
     }
 
-    const identity = await this.prisma.contactIdentity.findFirst({
-      where: {
-        contactId: conversation.contactId,
-        identityType: { in: ['whatsapp', 'phone'] }
-      },
-      orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }]
-    });
+    const identity = isSocialChannel
+      ? await this.prisma.contactIdentity.findFirst({
+          where: { contactId: conversation.contactId, identityType: 'social' },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }]
+        })
+      : await this.prisma.contactIdentity.findFirst({
+          where: {
+            contactId: conversation.contactId,
+            identityType: { in: ['whatsapp', 'phone'] }
+          },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }]
+        });
     if (!identity) {
       throw new UnprocessableEntityException({
-        code: 'CONTACT_WHATSAPP_IDENTITY_MISSING',
-        message: 'Aucun numéro WhatsApp/téléphone n’est rattaché à ce contact.'
+        code: isSocialChannel ? 'CONTACT_SOCIAL_IDENTITY_MISSING' : 'CONTACT_WHATSAPP_IDENTITY_MISSING',
+        message: isSocialChannel
+          ? 'Aucun identifiant Messenger/Instagram n’est rattaché à ce contact.'
+          : 'Aucun numéro WhatsApp/téléphone n’est rattaché à ce contact.'
       });
     }
 
@@ -531,22 +549,42 @@ export class WhatsAppService {
     });
 
     try {
-      const sent =
-        command.messageType === 'text'
-          ? await this.adapter.sendTextMessage({
-              phoneNumberId: conversation.integration.phoneNumberId,
-              apiVersion: conversation.integration.apiVersion,
-              toPhone: identity.normalizedValue,
-              bodyText: command.bodyText!.trim()
-            })
-          : await this.adapter.sendTemplateMessage({
-              phoneNumberId: conversation.integration.phoneNumberId,
-              apiVersion: conversation.integration.apiVersion,
-              toPhone: identity.normalizedValue,
-              templateName: approvedTemplate!.name,
-              languageCode: approvedTemplate!.languageCode,
-              variables: command.templateVariables
-            });
+      let sent: { externalMessageId: string };
+      if (isSocialChannel) {
+        if (!this.adapter.sendSocialTextMessage) {
+          throw new Error('SOCIAL_SEND_ADAPTER_UNSUPPORTED');
+        }
+        const prefix = `${channel}:`;
+        const recipientPsid = identity.normalizedValue.startsWith(prefix)
+          ? identity.normalizedValue.slice(prefix.length)
+          : identity.rawValue.startsWith(prefix)
+            ? identity.rawValue.slice(prefix.length)
+            : identity.rawValue;
+        sent = await this.adapter.sendSocialTextMessage({
+          channel,
+          pageOrIgId: conversation.integration.phoneNumberId,
+          apiVersion: conversation.integration.apiVersion,
+          recipientPsid,
+          bodyText: command.bodyText!.trim()
+        });
+      } else {
+        sent =
+          command.messageType === 'text'
+            ? await this.adapter.sendTextMessage({
+                phoneNumberId: conversation.integration.phoneNumberId,
+                apiVersion: conversation.integration.apiVersion,
+                toPhone: identity.normalizedValue,
+                bodyText: command.bodyText!.trim()
+              })
+            : await this.adapter.sendTemplateMessage({
+                phoneNumberId: conversation.integration.phoneNumberId,
+                apiVersion: conversation.integration.apiVersion,
+                toPhone: identity.normalizedValue,
+                templateName: approvedTemplate!.name,
+                languageCode: approvedTemplate!.languageCode,
+                variables: command.templateVariables
+              });
+      }
 
       const updated = await this.prisma.message.update({
         where: { id: message.id },

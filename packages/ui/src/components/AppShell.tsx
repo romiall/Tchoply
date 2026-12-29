@@ -216,7 +216,7 @@ export function AppShell({
   const initials = getInitials(displayName);
 
   return (
-    <div className="flex min-h-screen w-full bg-canvas text-ink-primary">
+    <div className="flex min-h-screen w-full overflow-x-clip bg-canvas text-ink-primary">
       {/* Navigation latérale desktop */}
       <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col border-r border-line-subtle bg-surface sticky top-0 h-screen">
         <div className="flex h-14 items-center border-b border-line-subtle px-4">

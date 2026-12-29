@@ -39,13 +39,22 @@ export interface SyncedMetaTemplate {
   bodyPreview: string;
 }
 
+export interface SendSocialTextInput {
+  channel: 'facebook_messenger' | 'instagram_dm';
+  pageOrIgId: string;
+  apiVersion: string;
+  recipientPsid: string;
+  bodyText: string;
+}
+
 /**
- * Interface d'abstraction WhatsApp Cloud API (ADR-0007).
+ * Interface d'abstraction WhatsApp Cloud API & Meta Omnicanal (ADR-0007 / ADR-0012).
  * Isole totalement les appels HTTP Meta des services domaine.
  */
 export interface WhatsAppChannelAdapter {
   sendTextMessage(input: SendWhatsAppTextInput): Promise<WhatsAppSendResult>;
   sendTemplateMessage(input: SendWhatsAppTemplateInput): Promise<WhatsAppSendResult>;
+  sendSocialTextMessage?(input: SendSocialTextInput): Promise<WhatsAppSendResult>;
   downloadMedia?(input: DownloadWhatsAppMediaInput): Promise<DownloadedWhatsAppMedia>;
   fetchTemplates?(input: { accountExternalId: string; apiVersion: string }): Promise<SyncedMetaTemplate[]>;
 }
@@ -171,6 +180,35 @@ export class MetaCloudWhatsAppAdapter implements WhatsAppChannelAdapter {
     }
     const data = (await response.json()) as { messages?: Array<{ id: string }> };
     return { externalMessageId: data.messages?.[0]?.id ?? `wamid.tpl.${Date.now()}` };
+  }
+
+  /**
+   * Envoi sortant Facebook Messenger & Instagram DM via Meta Send API (Phase 2 — M08_OMNICHANNEL).
+   */
+  async sendSocialTextMessage(input: SendSocialTextInput): Promise<WhatsAppSendResult> {
+    if (!this.accessToken) {
+      throw new Error('META_ACCESS_TOKEN non configuré sur cette instance.');
+    }
+    const url = `${this.graphBaseUrl}/${input.apiVersion}/${encodeURIComponent(input.pageOrIgId)}/messages`;
+    const response = await this.fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        recipient: { id: input.recipientPsid },
+        messaging_type: 'RESPONSE',
+        message: { text: input.bodyText }
+      }),
+      signal: AbortSignal.timeout(15_000)
+    });
+
+    if (!response.ok) {
+      throw new Error(await formatMetaHttpError(response));
+    }
+    const data = (await response.json()) as { message_id?: string };
+    return { externalMessageId: data.message_id ?? `mid.social.${Date.now()}` };
   }
 
   /**
@@ -316,6 +354,17 @@ export class InMemoryWhatsAppAdapter implements WhatsAppChannelAdapter {
     }
     const id = `wamid.mock.tpl.${this.sentMessages.length + 1}`;
     this.sentMessages.push({ kind: 'template', id, ...input });
+    return { externalMessageId: id };
+  }
+
+  async sendSocialTextMessage(input: SendSocialTextInput): Promise<WhatsAppSendResult> {
+    if (this.failNextWith) {
+      const err = this.failNextWith;
+      this.failNextWith = null;
+      throw new Error(err);
+    }
+    const id = `mid.mock.${input.channel}.${this.sentMessages.length + 1}`;
+    this.sentMessages.push({ kind: input.channel, id, ...input });
     return { externalMessageId: id };
   }
 

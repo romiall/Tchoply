@@ -514,6 +514,10 @@ export function formatDocumentTypeLabel(docType: string): string {
       return 'Missions de livraison';
     case 'cash_remittance':
       return 'Remises de caisse';
+    case 'purchase_order':
+      return 'Bons de commande fournisseurs';
+    case 'stock_transfer':
+      return 'Transferts de stock';
     default:
       return docType;
   }

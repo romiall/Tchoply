@@ -70,6 +70,7 @@ export function SessionProvider({
   const [bootstrap, setBootstrap] = useState<InstanceBootstrap>(DEFAULT_BOOTSTRAP);
 
   const csrfTokenRef = useRef<string | null>(null);
+  const authSeqRef = useRef(0);
 
   const updateCsrfToken = useCallback((token: string | null) => {
     csrfTokenRef.current = token;
@@ -88,12 +89,14 @@ export function SessionProvider({
   );
 
   const refreshSession = useCallback(async () => {
+    const seq = ++authSeqRef.current;
     setLoading(true);
     try {
       const baseClient = createTchoplyApiClient({ baseUrl: apiBaseUrl });
       const publicBoot = await baseClient
         .request<InstanceBootstrap>('/api/v1/settings/bootstrap')
         .catch(() => DEFAULT_BOOTSTRAP);
+      if (seq !== authSeqRef.current) return;
       setBootstrap(publicBoot);
 
       if (typeof document !== 'undefined' && /^#[0-9a-fA-F]{6}$/.test(publicBoot.brandAccentColor)) {
@@ -107,9 +110,11 @@ export function SessionProvider({
 
       const me = await baseClient.request<WebActor>('/api/v1/auth/me');
       const csrf = await baseClient.request<{ csrfToken: string }>('/api/v1/auth/csrf');
+      if (seq !== authSeqRef.current) return;
       setActor(me);
       updateCsrfToken(csrf.csrfToken);
     } catch (error) {
+      if (seq !== authSeqRef.current) return;
       if (error instanceof TchoplyApiError && error.status === 401) {
         setActor(null);
         updateCsrfToken(null);
@@ -117,7 +122,9 @@ export function SessionProvider({
         setActor(null);
       }
     } finally {
-      setLoading(false);
+      if (seq === authSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [apiBaseUrl, updateCsrfToken]);
 
@@ -127,6 +134,7 @@ export function SessionProvider({
 
   const login = useCallback(
     async (email: string, password: string) => {
+      const seq = ++authSeqRef.current;
       const baseClient = createTchoplyApiClient({ baseUrl: apiBaseUrl });
       const res = await baseClient.request<{
         actor: WebActor;
@@ -137,18 +145,22 @@ export function SessionProvider({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, deviceContext: 'web-backoffice' })
       });
+      if (seq !== authSeqRef.current) return;
       setActor(res.actor);
       updateCsrfToken(res.csrfToken);
+      setLoading(false);
     },
     [apiBaseUrl, updateCsrfToken]
   );
 
   const logout = useCallback(async () => {
+    authSeqRef.current += 1;
     try {
       await apiRequest<void>('/api/v1/auth/logout', { method: 'POST' });
     } finally {
       setActor(null);
       updateCsrfToken(null);
+      setLoading(false);
     }
   }, [apiRequest, updateCsrfToken]);
 

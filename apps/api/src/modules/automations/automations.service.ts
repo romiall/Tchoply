@@ -693,4 +693,35 @@ export class AutomationsService {
       data: { status: 'succeeded', attempts: { increment: 1 }, executedAt: new Date() }
     });
   }
+
+  /**
+   * Dépile par lot toutes les relances et étapes de séquences planifiées arrivées à échéance
+   * (appelé périodiquement par apps/worker — v1.2.0).
+   */
+  async processDueFollowUps(
+    now: Date = new Date(),
+    limit = 25
+  ): Promise<{ scanned: number; processed: number; failed: number }> {
+    const due = await this.prisma.automationExecution.findMany({
+      where: {
+        status: 'pending',
+        scheduledFor: { lte: now }
+      },
+      orderBy: { scheduledFor: 'asc' },
+      take: Math.min(Math.max(limit, 1), 100),
+      select: { id: true }
+    });
+
+    let processed = 0;
+    let failed = 0;
+    for (const item of due) {
+      try {
+        await this.executeScheduledFollowUp(item.id, `worker-followup-${item.id}`, now);
+        processed += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    return { scanned: due.length, processed, failed };
+  }
 }

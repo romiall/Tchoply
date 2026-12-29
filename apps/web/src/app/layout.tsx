@@ -29,10 +29,14 @@ export const viewport: Viewport = {
 export const dynamic = 'force-dynamic';
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const resolvedApiBaseUrl =
+    process.env.API_PUBLIC_URL ??
+    process.env.NEXT_PUBLIC_API_BASE_URL ??
+    (process.env.API_INTERNAL_URL ? '' : undefined);
+
   const webConfig = parseWebConfig({
     NODE_ENV: process.env.NODE_ENV,
-    NEXT_PUBLIC_API_BASE_URL:
-      process.env.API_PUBLIC_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL,
+    NEXT_PUBLIC_API_BASE_URL: resolvedApiBaseUrl,
     NEXT_PUBLIC_APP_NAME:
       process.env.APP_PUBLIC_NAME ?? process.env.NEXT_PUBLIC_APP_NAME
   });

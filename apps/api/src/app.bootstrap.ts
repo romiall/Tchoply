@@ -9,6 +9,7 @@ export function configureApp(app: INestApplication, config: ApiConfig): void {
     exclude: [
       { path: 'health/live', method: RequestMethod.GET },
       { path: 'health/ready', method: RequestMethod.GET },
+      { path: 'metrics', method: RequestMethod.GET },
       { path: 'webhooks/(.*)', method: RequestMethod.ALL }
     ]
   });
@@ -42,7 +43,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setDescription(
       'API métier modulaire de Tchoply déployée en instance dédiée (/api/v1). Contrats OpenAPI faisant autorité pour le back-office Web et la PWA terrain.'
     )
-    .setVersion('1.1.0')
+    .setVersion('1.2.0')
     .addCookieAuth('tchoply_session')
     .build();
 

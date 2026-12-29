@@ -417,4 +417,45 @@ export class CampaignsService {
 
     return { campaign: completed, sentCount, skippedOptOutCount, failedCount };
   }
+
+  /**
+   * Exécute automatiquement les campagnes APPROUVÉES HUMAINEMENT dont la date programmée est échue
+   * (appelé par apps/worker — conserve intégralement QA-EXT-01 : jamais de campagne non approuvée).
+   */
+  async processScheduledApprovedCampaigns(
+    now: Date = new Date()
+  ): Promise<{ scanned: number; launched: number; failed: number }> {
+    const due = await this.prisma.campaign.findMany({
+      where: {
+        status: 'approved',
+        scheduledAt: { not: null, lte: now }
+      },
+      orderBy: { scheduledAt: 'asc' },
+      take: 10,
+      select: { id: true, approvedById: true }
+    });
+
+    let launched = 0;
+    let failed = 0;
+    for (const item of due) {
+      try {
+        await this.launchCampaign(
+          item.id,
+          {
+            userId: item.approvedById ?? '00000000-0000-4000-8000-000000000002',
+            email: 'worker-scheduler@tchoply.internal',
+            fullName: 'Planificateur Campagnes Tchoply',
+            sessionId: 'worker-scheduler',
+            roleCodes: ['system'],
+            permissions: ['automations:manage:all']
+          },
+          `worker-campaign-${item.id}`
+        );
+        launched += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    return { scanned: due.length, launched, failed };
+  }
 }

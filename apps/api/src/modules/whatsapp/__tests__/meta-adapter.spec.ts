@@ -100,4 +100,28 @@ describe('MetaCloudWhatsAppAdapter — production & anti-SSRF (Doc 08 §4.5)', (
       category: 'utility'
     });
   });
+
+  it('envoie un message sortant Facebook Messenger / Instagram DM via Meta Send API', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(JSON.stringify({ message_id: 'mid.social.9001' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+    );
+
+    const adapter = new MetaCloudWhatsAppAdapter('token-social', { fetchImpl: fetchMock });
+    const res = await adapter.sendSocialTextMessage({
+      channel: 'instagram_dm',
+      pageOrIgId: 'ig-acc-42',
+      apiVersion: 'v21.0',
+      recipientPsid: 'ig-user-77',
+      bodyText: 'Merci pour votre message sur Instagram !'
+    });
+
+    expect(res.externalMessageId).toBe('mid.social.9001');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://graph.facebook.com/v21.0/ig-acc-42/messages',
+      expect.objectContaining({ method: 'POST' })
+    );
+  });
 });

@@ -21,7 +21,7 @@ async function bootstrap(): Promise<void> {
         JSON.stringify({
           status: 'ok',
           service: 'tchoply-worker',
-          version: '0.1.0',
+          version: '1.2.0',
           timestamp: new Date().toISOString()
         })
       );

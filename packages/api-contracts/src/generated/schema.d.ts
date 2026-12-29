@@ -400,6 +400,369 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Métriques opérationnelles Prometheus (réseau interne uniquement) */
+        get: operations["MetricsController_getPrometheusMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulter les compteurs Outbox/DLQ et les messages sortants en échec */
+        get: operations["OpsAdminController_getOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/outbox/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remettre en file un événement outbox en échec (DLQ) */
+        post: operations["OpsAdminController_retryOutbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/messages/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Relancer un message sortant en échec depuis la console d’exploitation */
+        post: operations["OpsAdminController_retryMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/meta/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Challenge de vérification initial Meta WhatsApp Cloud API */
+        get: operations["WhatsAppWebhookController_verifyChallenge"];
+        put?: never;
+        /** Réception authentifiée HMAC et idempotente des événements Meta WhatsApp */
+        post: operations["WhatsAppWebhookController_receiveWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les intégrations WhatsApp Cloud API configurées */
+        get: operations["WhatsAppAdminController_listIntegrations"];
+        /** Configurer un compte / numéro WhatsApp dédié (référence secret hors table) */
+        put: operations["WhatsAppAdminController_upsertIntegration"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les templates WhatsApp enregistrés et leur statut d’approbation Meta */
+        get: operations["WhatsAppAdminController_listTemplates"];
+        /** Enregistrer ou synchroniser un template WhatsApp */
+        put: operations["WhatsAppAdminController_upsertTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/integrations/{id}/sync-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Synchroniser les templates approuvés directement depuis Meta Cloud API */
+        post: operations["WhatsAppAdminController_syncTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/meta/omnichannel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Challenge de vérification Meta Messenger / Instagram DM (Phase 2) */
+        get: operations["OmnichannelWebhookController_verify"];
+        put?: never;
+        /** Ingestion HMAC idempotente Messenger & Instagram DM vers Discussions SSE */
+        post: operations["OmnichannelWebhookController_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/omnichannel/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Configurer un canal Messenger ou Instagram DM (Phase 2 — M08_OMNICHANNEL) */
+        put: operations["OmnichannelAdminController_upsert"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rechercher et lister les contacts dans la portée RBAC autorisée */
+        get: operations["CrmController_listContacts"];
+        put?: never;
+        /** Créer un contact avec normalisation de l’identité selon l’instance */
+        post: operations["CrmController_createContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Détecter les doublons probables partageant une identité normalisée */
+        get: operations["CrmController_detectDuplicates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fusionner deux fiches contact avec priorité stricte à l’opt-out */
+        post: operations["CrmController_mergeContacts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulter la fiche complète et la chronologie d’un contact */
+        get: operations["CrmController_getTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mettre à jour les informations d’un contact */
+        patch: operations["CrmController_updateContact"];
+        trace?: never;
+    };
+    "/api/v1/contacts/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Affecter un contact à un commercial avec historisation */
+        post: operations["CrmController_assignContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter une note interne à une fiche contact */
+        post: operations["CrmController_addNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{id}/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Programmer une relance individuelle */
+        post: operations["CrmController_createFollowUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{id}/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enregistrer un changement de consentement ou d’opt-out tracé */
+        post: operations["CrmController_recordConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opportunities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulter le pipeline commercial et les opportunités autorisées */
+        get: operations["CrmController_listOpportunities"];
+        put?: never;
+        /** Créer une opportunité rattachée à un contact */
+        post: operations["CrmController_createOpportunity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opportunities/{id}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Faire évoluer l’étape pipeline d’une opportunité avec historique */
+        patch: operations["CrmController_changeStage"];
+        trace?: never;
+    };
     "/api/v1/catalog/categories": {
         parameters: {
             query?: never;
@@ -813,195 +1176,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/contacts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Rechercher et lister les contacts dans la portée RBAC autorisée */
-        get: operations["CrmController_listContacts"];
-        put?: never;
-        /** Créer un contact avec normalisation de l’identité selon l’instance */
-        post: operations["CrmController_createContact"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/contacts/duplicates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Détecter les doublons probables partageant une identité normalisée */
-        get: operations["CrmController_detectDuplicates"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/contacts/merge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Fusionner deux fiches contact avec priorité stricte à l’opt-out */
-        post: operations["CrmController_mergeContacts"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/contacts/{id}/timeline": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Consulter la fiche complète et la chronologie d’un contact */
-        get: operations["CrmController_getTimeline"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/contacts/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Mettre à jour les informations d’un contact */
-        patch: operations["CrmController_updateContact"];
-        trace?: never;
-    };
-    "/api/v1/contacts/{id}/assign": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Affecter un contact à un commercial avec historisation */
-        post: operations["CrmController_assignContact"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/contacts/{id}/notes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ajouter une note interne à une fiche contact */
-        post: operations["CrmController_addNote"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/contacts/{id}/follow-ups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Programmer une relance individuelle */
-        post: operations["CrmController_createFollowUp"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/contacts/{id}/consents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Enregistrer un changement de consentement ou d’opt-out tracé */
-        post: operations["CrmController_recordConsent"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/opportunities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Consulter le pipeline commercial et les opportunités autorisées */
-        get: operations["CrmController_listOpportunities"];
-        put?: never;
-        /** Créer une opportunité rattachée à un contact */
-        post: operations["CrmController_createOpportunity"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/opportunities/{id}/stage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Faire évoluer l’étape pipeline d’une opportunité avec historique */
-        patch: operations["CrmController_changeStage"];
-        trace?: never;
-    };
     "/api/v1/orders": {
         parameters: {
             query?: never;
@@ -1168,112 +1342,6 @@ export interface paths {
         put?: never;
         /** Contrôler et traiter un retour (remise en stock si revendable et approuvé) */
         post: operations["OrdersController_processReturn"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/webhooks/meta/whatsapp": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Challenge de vérification initial Meta WhatsApp Cloud API */
-        get: operations["WhatsAppWebhookController_verifyChallenge"];
-        put?: never;
-        /** Réception authentifiée HMAC et idempotente des événements Meta WhatsApp */
-        post: operations["WhatsAppWebhookController_receiveWebhook"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/whatsapp/integrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lister les intégrations WhatsApp Cloud API configurées */
-        get: operations["WhatsAppAdminController_listIntegrations"];
-        /** Configurer un compte / numéro WhatsApp dédié (référence secret hors table) */
-        put: operations["WhatsAppAdminController_upsertIntegration"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/whatsapp/templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lister les templates WhatsApp enregistrés et leur statut d’approbation Meta */
-        get: operations["WhatsAppAdminController_listTemplates"];
-        /** Enregistrer ou synchroniser un template WhatsApp */
-        put: operations["WhatsAppAdminController_upsertTemplate"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/whatsapp/integrations/{id}/sync-templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Synchroniser les templates approuvés directement depuis Meta Cloud API */
-        post: operations["WhatsAppAdminController_syncTemplates"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/webhooks/meta/omnichannel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Challenge de vérification Meta Messenger / Instagram DM (Phase 2) */
-        get: operations["OmnichannelWebhookController_verify"];
-        put?: never;
-        /** Ingestion HMAC idempotente Messenger & Instagram DM vers Discussions SSE */
-        post: operations["OmnichannelWebhookController_receive"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/omnichannel/integrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Configurer un canal Messenger ou Instagram DM (Phase 2 — M08_OMNICHANNEL) */
-        put: operations["OmnichannelAdminController_upsert"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2690,6 +2758,115 @@ export interface components {
             timestamp: string;
             checks: components["schemas"]["ReadinessChecksDto"];
         };
+        UpsertChannelIntegrationDto: {
+            accountExternalId: string;
+            phoneNumberId: string;
+            displayPhone: string;
+            /** @default v21.0 */
+            apiVersion: string;
+            /** @description Référence symbolique du secret runtime (jamais la valeur brute) */
+            secretRef: string;
+        };
+        UpsertMessageTemplateDto: {
+            /** Format: uuid */
+            integrationId: string;
+            name: string;
+            /** @default fr */
+            languageCode: string;
+            /** @enum {string} */
+            category: "service" | "utility" | "marketing" | "authentication";
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "paused";
+            bodyPreview: string;
+            variablesSchema?: string[];
+        };
+        UpsertOmnichannelIntegrationDto: {
+            /** @enum {string} */
+            channel: "facebook_messenger" | "instagram_dm";
+            accountExternalId: string;
+            pageOrIgId: string;
+            displayHandle: string;
+            secretRef: string;
+        };
+        CreateContactDto: {
+            fullName: string;
+            /**
+             * @default individual
+             * @enum {string}
+             */
+            contactType: "individual" | "business";
+            /**
+             * @default phone
+             * @enum {string}
+             */
+            identityType: "phone" | "whatsapp" | "email" | "social";
+            /** @description Numéro de téléphone, identifiant WhatsApp ou e-mail */
+            identityValue: string;
+            acquisitionSourceCode?: string;
+            /** Format: uuid */
+            assignedToId?: string;
+            customFields?: Record<string, never>;
+        };
+        MergeContactsDto: {
+            /**
+             * Format: uuid
+             * @description Contact doublon source à absorber
+             */
+            sourceContactId: string;
+            /**
+             * Format: uuid
+             * @description Contact cible conservé
+             */
+            targetContactId: string;
+            reason: string;
+        };
+        UpdateContactDto: {
+            fullName?: string;
+            /** @enum {string} */
+            contactType?: "individual" | "business";
+            customFields?: Record<string, never>;
+        };
+        AssignContactDto: {
+            /** Format: uuid */
+            assignedToId: string;
+            reason?: string;
+        };
+        AddContactNoteDto: {
+            content: string;
+        };
+        CreateFollowUpDto: {
+            /** Format: uuid */
+            opportunityId?: string;
+            /** @description Échéance UTC ISO-8601 */
+            dueAt: string;
+            /** @default whatsapp */
+            channel: string;
+            notes?: string;
+        };
+        RecordConsentDto: {
+            /** @enum {string} */
+            channel: "whatsapp" | "sms" | "email" | "other";
+            /** @enum {string} */
+            purpose: "transactional" | "marketing" | "followup";
+            /** @enum {string} */
+            status: "unknown" | "opt_in" | "opt_out";
+            source: string;
+            reason?: string;
+        };
+        CreateOpportunityDto: {
+            /** Format: uuid */
+            contactId: string;
+            title: string;
+            /** @default new */
+            stageCode: string;
+            estimatedValueMinor?: number;
+            /** Format: uuid */
+            assignedToId?: string;
+        };
+        ChangeOpportunityStageDto: {
+            stageCode: string;
+            reason?: string;
+        };
         CreateCategoryDto: {
             code: string;
             name: string;
@@ -2806,85 +2983,6 @@ export interface components {
             reason: string;
             lines: components["schemas"]["StockTransferLineInputDto"][];
         };
-        CreateContactDto: {
-            fullName: string;
-            /**
-             * @default individual
-             * @enum {string}
-             */
-            contactType: "individual" | "business";
-            /**
-             * @default phone
-             * @enum {string}
-             */
-            identityType: "phone" | "whatsapp" | "email" | "social";
-            /** @description Numéro de téléphone, identifiant WhatsApp ou e-mail */
-            identityValue: string;
-            acquisitionSourceCode?: string;
-            /** Format: uuid */
-            assignedToId?: string;
-            customFields?: Record<string, never>;
-        };
-        MergeContactsDto: {
-            /**
-             * Format: uuid
-             * @description Contact doublon source à absorber
-             */
-            sourceContactId: string;
-            /**
-             * Format: uuid
-             * @description Contact cible conservé
-             */
-            targetContactId: string;
-            reason: string;
-        };
-        UpdateContactDto: {
-            fullName?: string;
-            /** @enum {string} */
-            contactType?: "individual" | "business";
-            customFields?: Record<string, never>;
-        };
-        AssignContactDto: {
-            /** Format: uuid */
-            assignedToId: string;
-            reason?: string;
-        };
-        AddContactNoteDto: {
-            content: string;
-        };
-        CreateFollowUpDto: {
-            /** Format: uuid */
-            opportunityId?: string;
-            /** @description Échéance UTC ISO-8601 */
-            dueAt: string;
-            /** @default whatsapp */
-            channel: string;
-            notes?: string;
-        };
-        RecordConsentDto: {
-            /** @enum {string} */
-            channel: "whatsapp" | "sms" | "email" | "other";
-            /** @enum {string} */
-            purpose: "transactional" | "marketing" | "followup";
-            /** @enum {string} */
-            status: "unknown" | "opt_in" | "opt_out";
-            source: string;
-            reason?: string;
-        };
-        CreateOpportunityDto: {
-            /** Format: uuid */
-            contactId: string;
-            title: string;
-            /** @default new */
-            stageCode: string;
-            estimatedValueMinor?: number;
-            /** Format: uuid */
-            assignedToId?: string;
-        };
-        ChangeOpportunityStageDto: {
-            stageCode: string;
-            reason?: string;
-        };
         OrderLineInputDto: {
             /** Format: uuid */
             variantId: string;
@@ -2952,36 +3050,6 @@ export interface components {
             decision: "restocked" | "rejected";
             lineDecisions?: components["schemas"]["ProcessReturnLineDecisionDto"][];
             reason?: string;
-        };
-        UpsertChannelIntegrationDto: {
-            accountExternalId: string;
-            phoneNumberId: string;
-            displayPhone: string;
-            /** @default v21.0 */
-            apiVersion: string;
-            /** @description Référence symbolique du secret runtime (jamais la valeur brute) */
-            secretRef: string;
-        };
-        UpsertMessageTemplateDto: {
-            /** Format: uuid */
-            integrationId: string;
-            name: string;
-            /** @default fr */
-            languageCode: string;
-            /** @enum {string} */
-            category: "service" | "utility" | "marketing" | "authentication";
-            /** @enum {string} */
-            status: "pending" | "approved" | "rejected" | "paused";
-            bodyPreview: string;
-            variablesSchema?: string[];
-        };
-        UpsertOmnichannelIntegrationDto: {
-            /** @enum {string} */
-            channel: "facebook_messenger" | "instagram_dm";
-            accountExternalId: string;
-            pageOrIgId: string;
-            displayHandle: string;
-            secretRef: string;
         };
         SendConversationReplyDto: {
             /** @enum {string} */
@@ -3982,6 +4050,548 @@ export interface operations {
             };
         };
     };
+    MetricsController_getPrometheusMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsAdminController_getOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsAdminController_retryOutbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsAdminController_retryMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsAppWebhookController_verifyChallenge: {
+        parameters: {
+            query: {
+                "hub.mode": string;
+                "hub.verify_token": string;
+                "hub.challenge": string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsAppWebhookController_receiveWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsAppAdminController_listIntegrations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsAppAdminController_upsertIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertChannelIntegrationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsAppAdminController_listTemplates: {
+        parameters: {
+            query?: {
+                integrationId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsAppAdminController_upsertTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertMessageTemplateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WhatsAppAdminController_syncTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OmnichannelWebhookController_verify: {
+        parameters: {
+            query: {
+                "hub.mode": string;
+                "hub.verify_token": string;
+                "hub.challenge": string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OmnichannelWebhookController_receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OmnichannelAdminController_upsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertOmnichannelIntegrationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_listContacts: {
+        parameters: {
+            query?: {
+                search?: string;
+                lifecycleStatus?: "prospect" | "customer" | "archived";
+                page?: string;
+                pageSize?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_createContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateContactDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_detectDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_mergeContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeContactsDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_getTimeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_updateContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateContactDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_assignContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignContactDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_addNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddContactNoteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_createFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFollowUpDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_recordConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordConsentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_listOpportunities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_createOpportunity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOpportunityDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrmController_changeStage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeOpportunityStageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CatalogController_listCategories: {
         parameters: {
             query?: never;
@@ -4566,282 +5176,6 @@ export interface operations {
             };
         };
     };
-    CrmController_listContacts: {
-        parameters: {
-            query?: {
-                search?: string;
-                lifecycleStatus?: "prospect" | "customer" | "archived";
-                page?: string;
-                pageSize?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_createContact: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateContactDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_detectDuplicates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_mergeContacts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MergeContactsDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_getTimeline: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_updateContact: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateContactDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_assignContact: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssignContactDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_addNote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddContactNoteDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_createFollowUp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateFollowUpDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_recordConsent: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecordConsentDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_listOpportunities: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_createOpportunity: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateOpportunityDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CrmController_changeStage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangeOpportunityStageDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     OrdersController_listOrders: {
         parameters: {
             query?: {
@@ -5092,200 +5426,6 @@ export interface operations {
         };
         responses: {
             201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WhatsAppWebhookController_verifyChallenge: {
-        parameters: {
-            query: {
-                "hub.mode": string;
-                "hub.verify_token": string;
-                "hub.challenge": string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WhatsAppWebhookController_receiveWebhook: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WhatsAppAdminController_listIntegrations: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WhatsAppAdminController_upsertIntegration: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpsertChannelIntegrationDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WhatsAppAdminController_listTemplates: {
-        parameters: {
-            query?: {
-                integrationId?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WhatsAppAdminController_upsertTemplate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpsertMessageTemplateDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    WhatsAppAdminController_syncTemplates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    OmnichannelWebhookController_verify: {
-        parameters: {
-            query: {
-                "hub.mode": string;
-                "hub.verify_token": string;
-                "hub.challenge": string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    OmnichannelWebhookController_receive: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    OmnichannelAdminController_upsert: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpsertOmnichannelIntegrationDto"];
-            };
-        };
-        responses: {
-            200: {
                 headers: {
                     [name: string]: unknown;
                 };

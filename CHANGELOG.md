@@ -4,6 +4,22 @@ Toutes les évolutions notables du socle commun **Tchoply** sont consignées dan
 
 ---
 
+## [1.2.0] — 2026-12-29
+
+Finalisation de l’autonomie opérationnelle de production (sans aucune modification de schéma PostgreSQL — 100 % rétrocompatible avec `v1.1.0`).
+
+### Nouveautés
+- **Worker BullMQ métier câblé de bout en bout (`apps/worker`) :**
+  - `DomainEventsProcessor` exécute désormais le téléchargement vocal Meta anti-SSRF + transcription STT (`AiGatewayService.processVoiceMessage`), la passerelle IA contrôlée (`AiGatewayService.processInboundMessage`) sur les messages entrants non opt-out, ainsi que le routage automatique vers `AutomationsService.handleDomainEvent`.
+  - Nouveau `WorkerSchedulerService` dépilant périodiquement les relances/séquences à échéance (`processDueFollowUps`), les campagnes approuvées programmées (`processScheduledApprovedCampaigns`) et la purge S3 des médias/exports expirés (`cleanupExpiredAssets`, conservation de la trace `sha256`).
+- **Envoi sortant Messenger & Instagram DM (`M08_OMNICHANNEL`) :** `MetaCloudWhatsAppAdapter.sendSocialTextMessage` et routage natif dans `WhatsAppService.sendOutboundMessage` permettant aux opérateurs de répondre directement depuis `/discussions`.
+- **Capture photo preuve hors-ligne sur la PWA Livreur (`/terrain`) :** sélecteur caméra/galerie (`capture="environment"`), compression JPEG client (`max 1280px`), persistance IndexedDB hors-ligne (`pendingPhoto`), puis upload S3 différé automatique avant `/api/v1/deliveries/sync` à la reconnexion.
+- **Observabilité Prometheus interne & Console Outbox/DLQ (`Doc 08 §7.2`) :**
+  - Endpoint `GET /metrics` au format Prometheus (explicitement bloqué `403` en externe par `Caddyfile`, accessible sur le réseau Docker interne uniquement).
+  - Endpoints `GET /api/v1/admin/ops/overview`, `POST /api/v1/admin/ops/outbox/:id/retry`, `POST /api/v1/admin/ops/messages/:id/retry` et nouvel onglet **Exploitation & DLQ** dans `/administration`.
+
+---
+
 ## [1.1.0] — 2026-12-29
 
 Montée de version rétrocompatible (migration additive `Expand`, `ADR-0012`) ajoutant le kit d’exploitation Linux clé en main, les adaptateurs externes de production réels, les suites QA `T6` (charge) & `T4` (Playwright PWA offline) ainsi que les 4 premiers modules **Phase 2** activables par instance (`disabled` par défaut).

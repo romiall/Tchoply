@@ -64,25 +64,25 @@ test.describe('Suite E2E Playwright T4 (Doc 08 §2.5 & §5.2)', () => {
     await expect(page).not.toHaveURL(/\/login/, { timeout: 15_000 });
 
     await page.goto('/terrain');
-    await expect(page.getByText('PWA Livreur — Terrain')).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/Statut serveur : in_transit/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { name: 'Espace livreur' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/En tournée|in_transit/i).first()).toBeVisible({ timeout: 10_000 });
 
     // 1. Passer en mode avion (hors-ligne complet)
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
-    await expect(page.getByText('Hors-ligne (Mode local)')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText(/Hors-ligne/i).first()).toBeVisible({ timeout: 5_000 });
 
     // 2. Saisir la preuve destinataire obligatoire + encaissement déclaré et valider hors-ligne
-    await page.getByPlaceholder('Preuve (code destinataire / réf)').fill('CODE-PWA-9942');
-    await page.getByPlaceholder('Encaissement déclaré (optionnel)').fill('5000');
-    await page.getByRole('button', { name: 'Valider la livraison' }).click();
+    await page.getByPlaceholder('Ex. Code client').fill('CODE-PWA-9942');
+    await page.getByPlaceholder('Optionnel').fill('50');
+    await page.getByRole('button', { name: 'Confirmer la livraison' }).click();
 
-    // 3. Vérifier la distinction explicite "En attente de synchronisation" (jamais "confirmé")
-    await expect(page.getByText(/EN ATTENTE DE SYNCHRONISATION/i)).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByText(/1 en attente sync/i)).toBeVisible({ timeout: 5_000 });
+    // 3. Vérifier la distinction explicite "en attente de synchronisation" (jamais "confirmé")
+    await expect(page.getByText(/en attente de synchronisation/i).first()).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText(/1 à synchroniser/i)).toBeVisible({ timeout: 5_000 });
 
     // Vérifier l'onglet Synchronisation (IndexedDB)
-    await page.getByRole('button', { name: /Synchronisation \(1\)/ }).click();
+    await page.getByRole('tab', { name: /Sync \(1\)/ }).click();
     await expect(page.getByText(/En attente de synchronisation/i).first()).toBeVisible();
 
     // 4. Rétablir le réseau -> synchronisation automatique idempotente
@@ -94,9 +94,9 @@ test.describe('Suite E2E Playwright T4 (Doc 08 §2.5 & §5.2)', () => {
     });
     await expect(page.getByText('Synchronisé', { exact: true })).toBeVisible({ timeout: 10_000 });
 
-    // 5. Retour à l'onglet missions -> statut serveur mis à jour à delivered
-    await page.getByRole('button', { name: /Mes missions/ }).click();
-    await expect(page.getByText(/Statut serveur : delivered/i)).toBeVisible({ timeout: 10_000 });
+    // 5. Retour à l'onglet missions -> statut serveur mis à jour à Livrée / delivered
+    await page.getByRole('tab', { name: /Mes missions/ }).click();
+    await expect(page.getByText(/Livrée|delivered/i).first()).toBeVisible({ timeout: 10_000 });
 
     // 6. Vérifier côté API (admin) : stock décrémenté 1 fois (9) et paiement déclaré (non vérifié)
     if (ORDER_ID && VARIANT_ID) {

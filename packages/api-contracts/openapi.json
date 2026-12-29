@@ -749,6 +749,706 @@
         ]
       }
     },
+    "/metrics": {
+      "get": {
+        "operationId": "MetricsController_getPrometheusMetrics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Métriques opérationnelles Prometheus (réseau interne uniquement)",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/admin/ops/overview": {
+      "get": {
+        "operationId": "OpsAdminController_getOverview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter les compteurs Outbox/DLQ et les messages sortants en échec",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ops/outbox/{id}/retry": {
+      "post": {
+        "operationId": "OpsAdminController_retryOutbox",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Remettre en file un événement outbox en échec (DLQ)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ops/messages/{id}/retry": {
+      "post": {
+        "operationId": "OpsAdminController_retryMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Relancer un message sortant en échec depuis la console d’exploitation",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/webhooks/meta/whatsapp": {
+      "get": {
+        "operationId": "WhatsAppWebhookController_verifyChallenge",
+        "parameters": [
+          {
+            "name": "hub.mode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.verify_token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.challenge",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Challenge de vérification initial Meta WhatsApp Cloud API",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "post": {
+        "operationId": "WhatsAppWebhookController_receiveWebhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Réception authentifiée HMAC et idempotente des événements Meta WhatsApp",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/integrations": {
+      "get": {
+        "operationId": "WhatsAppAdminController_listIntegrations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les intégrations WhatsApp Cloud API configurées",
+        "tags": [
+          "whatsapp"
+        ]
+      },
+      "put": {
+        "operationId": "WhatsAppAdminController_upsertIntegration",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertChannelIntegrationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Configurer un compte / numéro WhatsApp dédié (référence secret hors table)",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/templates": {
+      "get": {
+        "operationId": "WhatsAppAdminController_listTemplates",
+        "parameters": [
+          {
+            "name": "integrationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les templates WhatsApp enregistrés et leur statut d’approbation Meta",
+        "tags": [
+          "whatsapp"
+        ]
+      },
+      "put": {
+        "operationId": "WhatsAppAdminController_upsertTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertMessageTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Enregistrer ou synchroniser un template WhatsApp",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/integrations/{id}/sync-templates": {
+      "post": {
+        "operationId": "WhatsAppAdminController_syncTemplates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Synchroniser les templates approuvés directement depuis Meta Cloud API",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/webhooks/meta/omnichannel": {
+      "get": {
+        "operationId": "OmnichannelWebhookController_verify",
+        "parameters": [
+          {
+            "name": "hub.mode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.verify_token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.challenge",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Challenge de vérification Meta Messenger / Instagram DM (Phase 2)",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "post": {
+        "operationId": "OmnichannelWebhookController_receive",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Ingestion HMAC idempotente Messenger & Instagram DM vers Discussions SSE",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/v1/omnichannel/integrations": {
+      "put": {
+        "operationId": "OmnichannelAdminController_upsert",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertOmnichannelIntegrationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Configurer un canal Messenger ou Instagram DM (Phase 2 — M08_OMNICHANNEL)",
+        "tags": [
+          "omnichannel"
+        ]
+      }
+    },
+    "/api/v1/contacts": {
+      "get": {
+        "operationId": "CrmController_listContacts",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lifecycleStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "prospect",
+                "customer",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Rechercher et lister les contacts dans la portée RBAC autorisée",
+        "tags": [
+          "crm"
+        ]
+      },
+      "post": {
+        "operationId": "CrmController_createContact",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un contact avec normalisation de l’identité selon l’instance",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/duplicates": {
+      "get": {
+        "operationId": "CrmController_detectDuplicates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Détecter les doublons probables partageant une identité normalisée",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/merge": {
+      "post": {
+        "operationId": "CrmController_mergeContacts",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeContactsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Fusionner deux fiches contact avec priorité stricte à l’opt-out",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}/timeline": {
+      "get": {
+        "operationId": "CrmController_getTimeline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter la fiche complète et la chronologie d’un contact",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}": {
+      "patch": {
+        "operationId": "CrmController_updateContact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mettre à jour les informations d’un contact",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}/assign": {
+      "post": {
+        "operationId": "CrmController_assignContact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Affecter un contact à un commercial avec historisation",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}/notes": {
+      "post": {
+        "operationId": "CrmController_addNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddContactNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Ajouter une note interne à une fiche contact",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}/follow-ups": {
+      "post": {
+        "operationId": "CrmController_createFollowUp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFollowUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Programmer une relance individuelle",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/contacts/{id}/consents": {
+      "post": {
+        "operationId": "CrmController_recordConsent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Enregistrer un changement de consentement ou d’opt-out tracé",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/opportunities": {
+      "get": {
+        "operationId": "CrmController_listOpportunities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter le pipeline commercial et les opportunités autorisées",
+        "tags": [
+          "crm"
+        ]
+      },
+      "post": {
+        "operationId": "CrmController_createOpportunity",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOpportunityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer une opportunité rattachée à un contact",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
+    "/api/v1/opportunities/{id}/stage": {
+      "patch": {
+        "operationId": "CrmController_changeStage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeOpportunityStageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Faire évoluer l’étape pipeline d’une opportunité avec historique",
+        "tags": [
+          "crm"
+        ]
+      }
+    },
     "/api/v1/catalog/categories": {
       "get": {
         "operationId": "CatalogController_listCategories",
@@ -1508,388 +2208,6 @@
         ]
       }
     },
-    "/api/v1/contacts": {
-      "get": {
-        "operationId": "CrmController_listContacts",
-        "parameters": [
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "lifecycleStatus",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "enum": [
-                "prospect",
-                "customer",
-                "archived"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "pageSize",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Rechercher et lister les contacts dans la portée RBAC autorisée",
-        "tags": [
-          "crm"
-        ]
-      },
-      "post": {
-        "operationId": "CrmController_createContact",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateContactDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Créer un contact avec normalisation de l’identité selon l’instance",
-        "tags": [
-          "crm"
-        ]
-      }
-    },
-    "/api/v1/contacts/duplicates": {
-      "get": {
-        "operationId": "CrmController_detectDuplicates",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Détecter les doublons probables partageant une identité normalisée",
-        "tags": [
-          "crm"
-        ]
-      }
-    },
-    "/api/v1/contacts/merge": {
-      "post": {
-        "operationId": "CrmController_mergeContacts",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MergeContactsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Fusionner deux fiches contact avec priorité stricte à l’opt-out",
-        "tags": [
-          "crm"
-        ]
-      }
-    },
-    "/api/v1/contacts/{id}/timeline": {
-      "get": {
-        "operationId": "CrmController_getTimeline",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Consulter la fiche complète et la chronologie d’un contact",
-        "tags": [
-          "crm"
-        ]
-      }
-    },
-    "/api/v1/contacts/{id}": {
-      "patch": {
-        "operationId": "CrmController_updateContact",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateContactDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Mettre à jour les informations d’un contact",
-        "tags": [
-          "crm"
-        ]
-      }
-    },
-    "/api/v1/contacts/{id}/assign": {
-      "post": {
-        "operationId": "CrmController_assignContact",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignContactDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Affecter un contact à un commercial avec historisation",
-        "tags": [
-          "crm"
-        ]
-      }
-    },
-    "/api/v1/contacts/{id}/notes": {
-      "post": {
-        "operationId": "CrmController_addNote",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddContactNoteDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Ajouter une note interne à une fiche contact",
-        "tags": [
-          "crm"
-        ]
-      }
-    },
-    "/api/v1/contacts/{id}/follow-ups": {
-      "post": {
-        "operationId": "CrmController_createFollowUp",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateFollowUpDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Programmer une relance individuelle",
-        "tags": [
-          "crm"
-        ]
-      }
-    },
-    "/api/v1/contacts/{id}/consents": {
-      "post": {
-        "operationId": "CrmController_recordConsent",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordConsentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Enregistrer un changement de consentement ou d’opt-out tracé",
-        "tags": [
-          "crm"
-        ]
-      }
-    },
-    "/api/v1/opportunities": {
-      "get": {
-        "operationId": "CrmController_listOpportunities",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Consulter le pipeline commercial et les opportunités autorisées",
-        "tags": [
-          "crm"
-        ]
-      },
-      "post": {
-        "operationId": "CrmController_createOpportunity",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateOpportunityDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Créer une opportunité rattachée à un contact",
-        "tags": [
-          "crm"
-        ]
-      }
-    },
-    "/api/v1/opportunities/{id}/stage": {
-      "patch": {
-        "operationId": "CrmController_changeStage",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeOpportunityStageDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Faire évoluer l’étape pipeline d’une opportunité avec historique",
-        "tags": [
-          "crm"
-        ]
-      }
-    },
     "/api/v1/orders": {
       "get": {
         "operationId": "OrdersController_listOrders",
@@ -2256,246 +2574,6 @@
         "summary": "Contrôler et traiter un retour (remise en stock si revendable et approuvé)",
         "tags": [
           "orders"
-        ]
-      }
-    },
-    "/webhooks/meta/whatsapp": {
-      "get": {
-        "operationId": "WhatsAppWebhookController_verifyChallenge",
-        "parameters": [
-          {
-            "name": "hub.mode",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "hub.verify_token",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "hub.challenge",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Challenge de vérification initial Meta WhatsApp Cloud API",
-        "tags": [
-          "webhooks"
-        ]
-      },
-      "post": {
-        "operationId": "WhatsAppWebhookController_receiveWebhook",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Réception authentifiée HMAC et idempotente des événements Meta WhatsApp",
-        "tags": [
-          "webhooks"
-        ]
-      }
-    },
-    "/api/v1/whatsapp/integrations": {
-      "get": {
-        "operationId": "WhatsAppAdminController_listIntegrations",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Lister les intégrations WhatsApp Cloud API configurées",
-        "tags": [
-          "whatsapp"
-        ]
-      },
-      "put": {
-        "operationId": "WhatsAppAdminController_upsertIntegration",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpsertChannelIntegrationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Configurer un compte / numéro WhatsApp dédié (référence secret hors table)",
-        "tags": [
-          "whatsapp"
-        ]
-      }
-    },
-    "/api/v1/whatsapp/templates": {
-      "get": {
-        "operationId": "WhatsAppAdminController_listTemplates",
-        "parameters": [
-          {
-            "name": "integrationId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Lister les templates WhatsApp enregistrés et leur statut d’approbation Meta",
-        "tags": [
-          "whatsapp"
-        ]
-      },
-      "put": {
-        "operationId": "WhatsAppAdminController_upsertTemplate",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpsertMessageTemplateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Enregistrer ou synchroniser un template WhatsApp",
-        "tags": [
-          "whatsapp"
-        ]
-      }
-    },
-    "/api/v1/whatsapp/integrations/{id}/sync-templates": {
-      "post": {
-        "operationId": "WhatsAppAdminController_syncTemplates",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Synchroniser les templates approuvés directement depuis Meta Cloud API",
-        "tags": [
-          "whatsapp"
-        ]
-      }
-    },
-    "/webhooks/meta/omnichannel": {
-      "get": {
-        "operationId": "OmnichannelWebhookController_verify",
-        "parameters": [
-          {
-            "name": "hub.mode",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "hub.verify_token",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "hub.challenge",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Challenge de vérification Meta Messenger / Instagram DM (Phase 2)",
-        "tags": [
-          "webhooks"
-        ]
-      },
-      "post": {
-        "operationId": "OmnichannelWebhookController_receive",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Ingestion HMAC idempotente Messenger & Instagram DM vers Discussions SSE",
-        "tags": [
-          "webhooks"
-        ]
-      }
-    },
-    "/api/v1/omnichannel/integrations": {
-      "put": {
-        "operationId": "OmnichannelAdminController_upsert",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpsertOmnichannelIntegrationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Configurer un canal Messenger ou Instagram DM (Phase 2 — M08_OMNICHANNEL)",
-        "tags": [
-          "omnichannel"
         ]
       }
     },
@@ -4666,7 +4744,7 @@
   "info": {
     "title": "Tchoply API",
     "description": "API métier modulaire de Tchoply déployée en instance dédiée (/api/v1). Contrats OpenAPI faisant autorité pour le back-office Web et la PWA terrain.",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "contact": {}
   },
   "tags": [],
@@ -5297,6 +5375,356 @@
           "checks"
         ]
       },
+      "UpsertChannelIntegrationDto": {
+        "type": "object",
+        "properties": {
+          "accountExternalId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "phoneNumberId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "displayPhone": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "apiVersion": {
+            "type": "string",
+            "default": "v21.0"
+          },
+          "secretRef": {
+            "type": "string",
+            "description": "Référence symbolique du secret runtime (jamais la valeur brute)",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "accountExternalId",
+          "phoneNumberId",
+          "displayPhone",
+          "secretRef"
+        ]
+      },
+      "UpsertMessageTemplateDto": {
+        "type": "object",
+        "properties": {
+          "integrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "languageCode": {
+            "type": "string",
+            "default": "fr"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "service",
+              "utility",
+              "marketing",
+              "authentication"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "paused"
+            ]
+          },
+          "bodyPreview": {
+            "type": "string"
+          },
+          "variablesSchema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "integrationId",
+          "name",
+          "category",
+          "status",
+          "bodyPreview"
+        ]
+      },
+      "UpsertOmnichannelIntegrationDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "facebook_messenger",
+              "instagram_dm"
+            ]
+          },
+          "accountExternalId": {
+            "type": "string"
+          },
+          "pageOrIgId": {
+            "type": "string"
+          },
+          "displayHandle": {
+            "type": "string"
+          },
+          "secretRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "accountExternalId",
+          "pageOrIgId",
+          "displayHandle",
+          "secretRef"
+        ]
+      },
+      "CreateContactDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 180
+          },
+          "contactType": {
+            "type": "string",
+            "enum": [
+              "individual",
+              "business"
+            ],
+            "default": "individual"
+          },
+          "identityType": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "whatsapp",
+              "email",
+              "social"
+            ],
+            "default": "phone"
+          },
+          "identityValue": {
+            "type": "string",
+            "description": "Numéro de téléphone, identifiant WhatsApp ou e-mail"
+          },
+          "acquisitionSourceCode": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "assignedToId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customFields": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "fullName",
+          "identityType",
+          "identityValue"
+        ]
+      },
+      "MergeContactsDto": {
+        "type": "object",
+        "properties": {
+          "sourceContactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contact doublon source à absorber"
+          },
+          "targetContactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contact cible conservé"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "sourceContactId",
+          "targetContactId",
+          "reason"
+        ]
+      },
+      "UpdateContactDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 180
+          },
+          "contactType": {
+            "type": "string",
+            "enum": [
+              "individual",
+              "business"
+            ]
+          },
+          "customFields": {
+            "type": "object"
+          }
+        }
+      },
+      "AssignContactDto": {
+        "type": "object",
+        "properties": {
+          "assignedToId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "assignedToId"
+        ]
+      },
+      "AddContactNoteDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "CreateFollowUpDto": {
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dueAt": {
+            "type": "string",
+            "description": "Échéance UTC ISO-8601"
+          },
+          "channel": {
+            "type": "string",
+            "default": "whatsapp"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "dueAt"
+        ]
+      },
+      "RecordConsentDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "sms",
+              "email",
+              "other"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "transactional",
+              "marketing",
+              "followup"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "opt_in",
+              "opt_out"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "channel",
+          "purpose",
+          "status",
+          "source"
+        ]
+      },
+      "CreateOpportunityDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "stageCode": {
+            "type": "string",
+            "default": "new"
+          },
+          "estimatedValueMinor": {
+            "type": "number",
+            "minimum": 0
+          },
+          "assignedToId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "contactId",
+          "title"
+        ]
+      },
+      "ChangeOpportunityStageDto": {
+        "type": "object",
+        "properties": {
+          "stageCode": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "stageCode"
+        ]
+      },
       "CreateCategoryDto": {
         "type": "object",
         "properties": {
@@ -5659,242 +6087,6 @@
           "lines"
         ]
       },
-      "CreateContactDto": {
-        "type": "object",
-        "properties": {
-          "fullName": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 180
-          },
-          "contactType": {
-            "type": "string",
-            "enum": [
-              "individual",
-              "business"
-            ],
-            "default": "individual"
-          },
-          "identityType": {
-            "type": "string",
-            "enum": [
-              "phone",
-              "whatsapp",
-              "email",
-              "social"
-            ],
-            "default": "phone"
-          },
-          "identityValue": {
-            "type": "string",
-            "description": "Numéro de téléphone, identifiant WhatsApp ou e-mail"
-          },
-          "acquisitionSourceCode": {
-            "type": "string",
-            "maxLength": 64
-          },
-          "assignedToId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "customFields": {
-            "type": "object"
-          }
-        },
-        "required": [
-          "fullName",
-          "identityType",
-          "identityValue"
-        ]
-      },
-      "MergeContactsDto": {
-        "type": "object",
-        "properties": {
-          "sourceContactId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Contact doublon source à absorber"
-          },
-          "targetContactId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Contact cible conservé"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "sourceContactId",
-          "targetContactId",
-          "reason"
-        ]
-      },
-      "UpdateContactDto": {
-        "type": "object",
-        "properties": {
-          "fullName": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 180
-          },
-          "contactType": {
-            "type": "string",
-            "enum": [
-              "individual",
-              "business"
-            ]
-          },
-          "customFields": {
-            "type": "object"
-          }
-        }
-      },
-      "AssignContactDto": {
-        "type": "object",
-        "properties": {
-          "assignedToId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 300
-          }
-        },
-        "required": [
-          "assignedToId"
-        ]
-      },
-      "AddContactNoteDto": {
-        "type": "object",
-        "properties": {
-          "content": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "content"
-        ]
-      },
-      "CreateFollowUpDto": {
-        "type": "object",
-        "properties": {
-          "opportunityId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "dueAt": {
-            "type": "string",
-            "description": "Échéance UTC ISO-8601"
-          },
-          "channel": {
-            "type": "string",
-            "default": "whatsapp"
-          },
-          "notes": {
-            "type": "string",
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "dueAt"
-        ]
-      },
-      "RecordConsentDto": {
-        "type": "object",
-        "properties": {
-          "channel": {
-            "type": "string",
-            "enum": [
-              "whatsapp",
-              "sms",
-              "email",
-              "other"
-            ]
-          },
-          "purpose": {
-            "type": "string",
-            "enum": [
-              "transactional",
-              "marketing",
-              "followup"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "unknown",
-              "opt_in",
-              "opt_out"
-            ]
-          },
-          "source": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 300
-          }
-        },
-        "required": [
-          "channel",
-          "purpose",
-          "status",
-          "source"
-        ]
-      },
-      "CreateOpportunityDto": {
-        "type": "object",
-        "properties": {
-          "contactId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 200
-          },
-          "stageCode": {
-            "type": "string",
-            "default": "new"
-          },
-          "estimatedValueMinor": {
-            "type": "number",
-            "minimum": 0
-          },
-          "assignedToId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "contactId",
-          "title"
-        ]
-      },
-      "ChangeOpportunityStageDto": {
-        "type": "object",
-        "properties": {
-          "stageCode": {
-            "type": "string",
-            "maxLength": 64
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 300
-          }
-        },
-        "required": [
-          "stageCode"
-        ]
-      },
       "OrderLineInputDto": {
         "type": "object",
         "properties": {
@@ -6129,120 +6321,6 @@
         },
         "required": [
           "decision"
-        ]
-      },
-      "UpsertChannelIntegrationDto": {
-        "type": "object",
-        "properties": {
-          "accountExternalId": {
-            "type": "string",
-            "maxLength": 128
-          },
-          "phoneNumberId": {
-            "type": "string",
-            "maxLength": 128
-          },
-          "displayPhone": {
-            "type": "string",
-            "maxLength": 40
-          },
-          "apiVersion": {
-            "type": "string",
-            "default": "v21.0"
-          },
-          "secretRef": {
-            "type": "string",
-            "description": "Référence symbolique du secret runtime (jamais la valeur brute)",
-            "maxLength": 128
-          }
-        },
-        "required": [
-          "accountExternalId",
-          "phoneNumberId",
-          "displayPhone",
-          "secretRef"
-        ]
-      },
-      "UpsertMessageTemplateDto": {
-        "type": "object",
-        "properties": {
-          "integrationId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 128
-          },
-          "languageCode": {
-            "type": "string",
-            "default": "fr"
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "service",
-              "utility",
-              "marketing",
-              "authentication"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "approved",
-              "rejected",
-              "paused"
-            ]
-          },
-          "bodyPreview": {
-            "type": "string"
-          },
-          "variablesSchema": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "integrationId",
-          "name",
-          "category",
-          "status",
-          "bodyPreview"
-        ]
-      },
-      "UpsertOmnichannelIntegrationDto": {
-        "type": "object",
-        "properties": {
-          "channel": {
-            "type": "string",
-            "enum": [
-              "facebook_messenger",
-              "instagram_dm"
-            ]
-          },
-          "accountExternalId": {
-            "type": "string"
-          },
-          "pageOrIgId": {
-            "type": "string"
-          },
-          "displayHandle": {
-            "type": "string"
-          },
-          "secretRef": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "channel",
-          "accountExternalId",
-          "pageOrIgId",
-          "displayHandle",
-          "secretRef"
         ]
       },
       "SendConversationReplyDto": {

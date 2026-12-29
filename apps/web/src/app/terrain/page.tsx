@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
+  Camera,
   CheckCircle2,
   CloudOff,
   MapPin,
@@ -35,6 +36,8 @@ import {
   getMissionStatusMeta
 } from '@/lib/formatters';
 import {
+  base64ToBlob,
+  compressPhotoFileToBase64,
   enqueueOfflineOperation,
   listQueuedOperations,
   loadMissionsCache,
@@ -42,6 +45,7 @@ import {
   removeQueuedOperation,
   saveMissionsCache,
   type CachedMissionRecord,
+  type PendingOfflinePhoto,
   type QueuedDeliveryOperation
 } from '@/lib/pwa-offline-queue';
 import { useSession } from '@/lib/session-provider';
@@ -72,6 +76,7 @@ export default function TerrainPwaPage() {
   } | null>(null);
 
   const [proofCodeByMission, setProofCodeByMission] = useState<Record<string, string>>({});
+  const [photoByMission, setPhotoByMission] = useState<Record<string, PendingOfflinePhoto | null>>({});
   const [cashAmountByMission, setCashAmountByMission] = useState<Record<string, string>>({});
   const [incidentReasonByMission, setIncidentReasonByMission] = useState<Record<string, string>>({});
   const [declaredRemittance, setDeclaredRemittance] = useState('');
@@ -148,6 +153,42 @@ export default function TerrainPwaPage() {
 
     setSyncing(true);
     try {
+      // Étape 1 : téléverser vers S3 privé toute photo preuve capturée hors-ligne avant /deliveries/sync (Doc 08 §5.2)
+      const preparedOps: QueuedDeliveryOperation[] = [];
+      for (const op of toSend) {
+        if (op.pendingPhoto) {
+          const blob = base64ToBlob(op.pendingPhoto.dataBase64, op.pendingPhoto.mimeType);
+          const form = new FormData();
+          form.append('category', 'delivery_proof');
+          form.append('ownerEntityType', 'delivery_mission');
+          form.append('ownerEntityId', op.missionId);
+          form.append('file', blob, op.pendingPhoto.filename);
+
+          const uploaded = await apiRequest<{ id: string }>('/api/v1/media/upload', {
+            method: 'POST',
+            body: form
+          });
+
+          const existingProofs = op.proofs ?? [];
+          const enrichedOp: QueuedDeliveryOperation = {
+            ...op,
+            proofs: [
+              ...existingProofs,
+              {
+                proofType: 'photo',
+                mediaAssetId: uploaded.id,
+                capturedAt: op.createdAtIso
+              }
+            ],
+            pendingPhoto: undefined
+          };
+          await enqueueOfflineOperation(enrichedOp);
+          preparedOps.push(enrichedOp);
+        } else {
+          preparedOps.push(op);
+        }
+      }
+
       const res = await apiRequest<{
         results: Array<{
           clientOperationUuid: string;
@@ -158,7 +199,7 @@ export default function TerrainPwaPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          operations: toSend.map((o) => ({
+          operations: preparedOps.map((o) => ({
             clientOperationUuid: o.clientOperationUuid,
             missionId: o.missionId,
             expectedVersion: o.expectedVersion,
@@ -247,6 +288,7 @@ export default function TerrainPwaPage() {
     setFeedback(null);
 
     const code = proofCodeByMission[mission.id]?.trim();
+    const pendingPhoto = toStatus === 'delivered' ? (photoByMission[mission.id] ?? undefined) : undefined;
     const factor = 10 ** Math.max(0, bootstrap.currencyExponent);
     const cashInput = Number(cashAmountByMission[mission.id] ?? 0);
     const cashMinor = Math.round(cashInput * factor);
@@ -273,6 +315,7 @@ export default function TerrainPwaPage() {
         toStatus === 'delivered' && code
           ? [{ proofType: 'recipient_code', codeValue: code, capturedAt: new Date().toISOString() }]
           : undefined,
+      pendingPhoto,
       declaredPayment:
         toStatus === 'delivered' && Number.isInteger(cashMinor) && cashMinor > 0
           ? { paymentMethodCode: 'cash', amountMinor: cashMinor }
@@ -282,6 +325,9 @@ export default function TerrainPwaPage() {
     };
 
     await enqueueOfflineOperation(op);
+    if (pendingPhoto) {
+      setPhotoByMission((prev) => ({ ...prev, [mission.id]: null }));
+    }
     await refreshLocalQueue();
 
     if (isOnline) {
@@ -452,6 +498,36 @@ export default function TerrainPwaPage() {
                           </div>
 
                           <Separator />
+
+                          {/* Capture photo preuve (caméra / galerie, compressée et stockée hors-ligne IndexedDB) */}
+                          <div className="rounded-md border border-line-subtle bg-surface-subtle p-3">
+                            <Label htmlFor={`photo-${m.id}`} className="inline-flex items-center gap-1.5 text-ink-secondary">
+                              <Camera className="h-4 w-4" aria-hidden="true" />
+                              Photo preuve de livraison (caméra / galerie — compatible hors-ligne)
+                            </Label>
+                            <div className="mt-2 flex flex-wrap items-center gap-3">
+                              <input
+                                id={`photo-${m.id}`}
+                                type="file"
+                                accept="image/*"
+                                capture="environment"
+                                onChange={(e) => {
+                                  const selected = e.target.files?.[0];
+                                  if (!selected) return;
+                                  void compressPhotoFileToBase64(selected).then((compressed) => {
+                                    setPhotoByMission((prev) => ({ ...prev, [m.id]: compressed }));
+                                  });
+                                }}
+                                className="text-xs text-ink-secondary file:mr-3 file:rounded file:border file:border-line-subtle file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-medium"
+                              />
+                              {photoByMission[m.id] ? (
+                                <StatusBadge
+                                  tone="info"
+                                  label={`Photo prête (${Math.max(1, Math.round(photoByMission[m.id]!.sizeBytes / 1024))} Ko)`}
+                                />
+                              ) : null}
+                            </div>
+                          </div>
 
                           {/* Clôture livraison & encaissement déclaré */}
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">

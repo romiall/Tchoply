@@ -8,6 +8,7 @@ export interface DomainEventJobData {
   eventType: string;
   schemaVersion: number;
   correlationId: string;
+  payload?: Record<string, unknown>;
 }
 
 export interface DeadLetterJobData {

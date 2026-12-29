@@ -125,4 +125,37 @@ export class MediaService {
       expiresInSeconds
     };
   }
+
+  /**
+   * Purge les objets S3 privés arrivés à expiration tout en conservant la trace métier
+   * et l'empreinte SHA-256 dans `media_asset` (Doc 08 §4.4 — appelé périodiquement par apps/worker).
+   */
+  async cleanupExpiredAssets(
+    now: Date = new Date(),
+    limit = 50
+  ): Promise<{ scanned: number; expired: number; failed: number }> {
+    const due = await this.prisma.mediaAsset.findMany({
+      where: {
+        status: 'ready',
+        retentionUntil: { not: null, lte: now }
+      },
+      take: Math.min(Math.max(limit, 1), 200)
+    });
+
+    let expired = 0;
+    let failed = 0;
+    for (const asset of due) {
+      try {
+        await this.storage.deleteObject(asset.objectKey).catch(() => undefined);
+        await this.prisma.mediaAsset.update({
+          where: { id: asset.id },
+          data: { status: 'expired' }
+        });
+        expired += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    return { scanned: due.length, expired, failed };
+  }
 }

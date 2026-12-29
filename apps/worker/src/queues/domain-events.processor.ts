@@ -1,5 +1,12 @@
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { StructuredLoggerService } from '@tchoply/api';
+import {
+  AiGatewayService,
+  AutomationsService,
+  PrismaService,
+  StructuredLoggerService,
+  WHATSAPP_ADAPTER_TOKEN,
+  type WhatsAppChannelAdapter
+} from '@tchoply/api';
 import type { WorkerConfig } from '@tchoply/config';
 import { Job, Worker } from 'bullmq';
 import {
@@ -14,9 +21,9 @@ import {
 } from './queue.constants';
 
 /**
- * Consommateur BullMQ des événements domaine (ADR-0005).
- * Les gestionnaires métier (WhatsApp, IA, automatisations, exports) s'y enregistrent
- * dans les jalons suivants sans dupliquer les règles de apps/api.
+ * Consommateur BullMQ métier des événements domaine (ADR-0005 / v1.2.0) :
+ * - `whatsapp.message_received` / omnicanal -> téléchargement vocal anti-SSRF + STT + passerelle IA contrôlée
+ * - événements métier (`order.confirmed`, `conversation.waiting_followup`, etc.) -> moteur d'automatisations
  */
 @Injectable()
 export class DomainEventsProcessor implements OnModuleInit, OnModuleDestroy {
@@ -25,7 +32,11 @@ export class DomainEventsProcessor implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(WORKER_CONFIG_TOKEN) private readonly config: WorkerConfig,
     @Inject(EVENT_PUBLISHER_TOKEN) private readonly publisher: DomainEventPublisher,
-    private readonly logger: StructuredLoggerService
+    private readonly logger: StructuredLoggerService,
+    private readonly prisma: PrismaService,
+    private readonly aiGateway: AiGatewayService,
+    private readonly automations: AutomationsService,
+    @Inject(WHATSAPP_ADAPTER_TOKEN) private readonly whatsappAdapter: WhatsAppChannelAdapter
   ) {}
 
   onModuleInit(): void {
@@ -70,13 +81,93 @@ export class DomainEventsProcessor implements OnModuleInit, OnModuleDestroy {
   }
 
   async handleJob(job: Job<DomainEventJobData>): Promise<void> {
-    this.logger.info('Événement domaine reçu par le worker', {
+    const { eventType, correlationId, outboxEventId, aggregateType, aggregateId } = job.data;
+
+    // Résoudre le payload depuis PostgreSQL (Redis ne transporte que les références minimales — ADR-0005)
+    let payload: Record<string, unknown> = job.data.payload ?? {};
+    if (!job.data.payload) {
+      const row = await this.prisma.outboxEvent.findUnique({
+        where: { id: outboxEventId },
+        select: { payload: true }
+      });
+      if (row?.payload && typeof row.payload === 'object' && !Array.isArray(row.payload)) {
+        payload = row.payload as Record<string, unknown>;
+      }
+    }
+
+    // 1. Messages entrants WhatsApp / Messenger / Instagram -> STT vocal + Assistant IA contrôlé
+    if (
+      eventType === 'whatsapp.message_received' ||
+      eventType === 'meta_messenger.message_received' ||
+      eventType === 'meta_instagram.message_received'
+    ) {
+      const conversationId = typeof payload.conversationId === 'string' ? payload.conversationId : null;
+      const messageId = typeof payload.messageId === 'string' ? payload.messageId : null;
+      const messageType = typeof payload.messageType === 'string' ? payload.messageType : 'text';
+      const externalMediaId =
+        typeof payload.externalMediaId === 'string' ? payload.externalMediaId : null;
+      const apiVersion = typeof payload.apiVersion === 'string' ? payload.apiVersion : 'v21.0';
+      const optedOut = payload.optedOut === true;
+
+      if (conversationId && !optedOut) {
+        // Transcription vocale automatique si note audio reçue avec mediaId Meta
+        if (
+          messageType === 'audio' &&
+          messageId &&
+          externalMediaId &&
+          this.whatsappAdapter.downloadMedia
+        ) {
+          try {
+            const media = await this.whatsappAdapter.downloadMedia({
+              mediaId: externalMediaId,
+              apiVersion
+            });
+            await this.aiGateway.processVoiceMessage({
+              conversationId,
+              messageId,
+              audioBuffer: media.buffer,
+              mimeType: media.mimeType,
+              correlationId
+            });
+          } catch (voiceErr) {
+            this.logger.warn('Échec téléchargement ou transcription vocale (fallback humain)', {
+              module: 'worker-domain-events',
+              correlationId,
+              conversationId,
+              messageId,
+              error: voiceErr instanceof Error ? voiceErr.message : 'VOICE_ERROR'
+            });
+          }
+        }
+
+        // Déclenchement contrôlé de l'assistant IA (vérifie controlMode, budget & activation côté serveur)
+        await this.aiGateway.processInboundMessage({
+          conversationId,
+          sourceMessageId: messageId ?? undefined,
+          correlationId
+        });
+      }
+    }
+
+    // 2. Routage vers le moteur d'automatisations commerciales (order.confirmed, etc.)
+    const contactId = typeof payload.contactId === 'string' ? payload.contactId : null;
+    const conversationId = typeof payload.conversationId === 'string' ? payload.conversationId : null;
+    await this.automations.handleDomainEvent({
+      sourceEventId: outboxEventId,
+      eventType,
+      contactId,
+      conversationId,
+      payload,
+      correlationId
+    });
+
+    this.logger.info('Événement domaine traité par le worker', {
       module: 'worker-domain-events',
-      correlationId: job.data.correlationId,
+      correlationId,
       status: 'processed',
-      eventType: job.data.eventType,
-      aggregateType: job.data.aggregateType,
-      aggregateId: job.data.aggregateId
+      eventType,
+      aggregateType,
+      aggregateId
     });
   }
 

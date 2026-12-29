@@ -2,7 +2,8 @@
 
 /**
  * Stockage local IndexedDB de la PWA Livreur (ADR-0006 & ADR-0011).
- * - Conserve uniquement les données minimales des missions affectées et la file d'opérations locales.
+ * - Conserve uniquement les données minimales des missions affectées, les photos compressées en attente
+ *   et la file d'opérations locales.
  * - Zéro secret ni jeton d'authentification stocké.
  * - Cloisonné par userId : purge immédiate en cas de changement de compte ou révocation serveur (QA-WF-17).
  */
@@ -24,6 +25,13 @@ export interface CachedMissionRecord {
   cachedAtIso: string;
 }
 
+export interface PendingOfflinePhoto {
+  filename: string;
+  mimeType: string;
+  dataBase64: string;
+  sizeBytes: number;
+}
+
 export interface QueuedDeliveryOperation {
   clientOperationUuid: string;
   ownerUserId: string;
@@ -35,10 +43,12 @@ export interface QueuedDeliveryOperation {
   reasonCode?: string;
   proofs?: Array<{
     proofType: 'photo' | 'recipient_code' | 'signature' | 'note';
+    mediaAssetId?: string;
     codeValue?: string;
     notes?: string;
     capturedAt: string;
   }>;
+  pendingPhoto?: PendingOfflinePhoto;
   declaredPayment?: {
     paymentMethodCode: string;
     amountMinor: number;
@@ -54,6 +64,71 @@ const DB_VERSION = 1;
 const STORE_MISSIONS = 'missions_cache';
 const STORE_OPS = 'pending_ops';
 const OWNER_KEY = 'tchoply_pwa_owner_user_id';
+
+/**
+ * Compresse une photo capturée sur smartphone (max 1280px, JPEG 0.78) pour le stockage IndexedDB
+ * et un téléversement rapide sur connexion 3G dégradée (Doc 08 §5.2).
+ */
+export async function compressPhotoFileToBase64(file: File): Promise<PendingOfflinePhoto> {
+  const safeName = (file.name || `preuve-${Date.now()}.jpg`).replace(/[^a-zA-Z0-9._-]/g, '_');
+
+  const readRawBase64 = async (blob: Blob, filename: string, mimeType: string): Promise<PendingOfflinePhoto> => {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.onerror = () => reject(reader.error ?? new Error('FILE_READ_ERROR'));
+      reader.readAsDataURL(blob);
+    });
+    const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] ?? '' : dataUrl;
+    return { filename, mimeType, dataBase64: base64, sizeBytes: blob.size };
+  };
+
+  if (typeof document === 'undefined' || !file.type.startsWith('image/')) {
+    return readRawBase64(file, safeName, file.type || 'image/jpeg');
+  }
+
+  try {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('IMAGE_DECODE_ERROR'));
+        el.src = objectUrl;
+      });
+      const maxDim = 1280;
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return readRawBase64(file, safeName, file.type || 'image/jpeg');
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const compressedBlob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.78)
+      );
+      if (!compressedBlob) return readRawBase64(file, safeName, file.type || 'image/jpeg');
+      const jpegName = safeName.replace(/\.[^.]+$/, '') + '.jpg';
+      return readRawBase64(compressedBlob, jpegName, 'image/jpeg');
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch {
+    return readRawBase64(file, safeName, file.type || 'image/jpeg');
+  }
+}
+
+export function base64ToBlob(dataBase64: string, mimeType: string): Blob {
+  const binary = atob(dataBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mimeType });
+}
 
 function openPwaDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

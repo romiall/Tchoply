@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
+  Activity,
   Building2,
   Hash,
   Layers,
@@ -88,6 +89,29 @@ interface NumberingRuleRow {
   padLength: number;
 }
 
+interface OpsOverview {
+  outboxCounts: { pending: number; processing: number; published: number; failed: number };
+  failedMessagesCount: number;
+  pendingAutomationsCount: number;
+  failedOutboxEvents: Array<{
+    id: string;
+    eventType: string;
+    status: string;
+    attempts: number;
+    lastError: string | null;
+    createdAt: string;
+  }>;
+  failedMessages: Array<{
+    id: string;
+    conversationId: string;
+    origin: string;
+    messageType: string;
+    errorCode: string | null;
+    errorMessage: string | null;
+    createdAt: string;
+  }>;
+}
+
 export default function AdministrationPage() {
   const { actor, apiRequest, refreshSession } = useSession();
   const [loading, setLoading] = useState(true);
@@ -96,6 +120,7 @@ export default function AdministrationPage() {
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const [numbering, setNumbering] = useState<NumberingRuleRow[]>([]);
+  const [opsOverview, setOpsOverview] = useState<OpsOverview | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
   // Modal nouvel utilisateur
@@ -113,18 +138,20 @@ export default function AdministrationPage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [p, m, u, n, r] = await Promise.all([
+      const [p, m, u, n, r, ops] = await Promise.all([
         apiRequest<CompanyProfile>('/api/v1/settings/profile'),
         apiRequest<ModuleRow[]>('/api/v1/settings/modules'),
         apiRequest<AdminUserRow[]>('/api/v1/admin/users'),
         apiRequest<NumberingRuleRow[]>('/api/v1/settings/numbering-rules'),
-        apiRequest<RoleRow[]>('/api/v1/admin/roles').catch(() => [])
+        apiRequest<RoleRow[]>('/api/v1/admin/roles').catch(() => []),
+        apiRequest<OpsOverview>('/api/v1/admin/ops/overview').catch(() => null)
       ]);
       setProfile({ ...p, displayName: sanitizeBrandName(p.displayName) });
       setModules(m);
       setUsers(u);
       setNumbering(n);
       setRoles(r);
+      setOpsOverview(ops);
     } catch (err) {
       setFeedback({
         tone: 'danger',
@@ -215,6 +242,42 @@ export default function AdministrationPage() {
     }
   };
 
+  const handleRetryOutbox = async (id: string) => {
+    setFeedback(null);
+    try {
+      await apiRequest(`/api/v1/admin/ops/outbox/${id}/retry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      setFeedback({ tone: 'success', text: 'Événement outbox remis en file pour traitement.' });
+      await loadAll();
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof TchoplyApiError ? err.message : 'Échec de relance outbox.'
+      });
+    }
+  };
+
+  const handleRetryMessage = async (id: string) => {
+    setFeedback(null);
+    try {
+      await apiRequest(`/api/v1/admin/ops/messages/${id}/retry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      setFeedback({ tone: 'success', text: 'Message sortant relancé avec succès.' });
+      await loadAll();
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof TchoplyApiError ? err.message : 'Échec de relance du message.'
+      });
+    }
+  };
+
   return (
     <BackofficeFrame requiredPermissions={['admin:view:all', 'admin:manage:all']}>
       <PageHeader
@@ -256,6 +319,10 @@ export default function AdministrationPage() {
             <TabsTrigger value="numbering">
               <Hash className="h-3.5 w-3.5" aria-hidden="true" />
               Numérotation
+            </TabsTrigger>
+            <TabsTrigger value="ops">
+              <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+              Exploitation & DLQ
             </TabsTrigger>
           </TabsList>
 
@@ -538,6 +605,110 @@ export default function AdministrationPage() {
                 ]}
               />
             </SurfaceCard>
+          </TabsContent>
+
+          {/* 5. Exploitation, Outbox & DLQ (Doc 08 §7.2) */}
+          <TabsContent value="ops">
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <SurfaceCard title="Outbox en échec">
+                  <div className="text-2xl font-bold text-red-700">
+                    {opsOverview?.outboxCounts.failed ?? 0}
+                  </div>
+                </SurfaceCard>
+                <SurfaceCard title="Outbox en attente">
+                  <div className="text-2xl font-bold text-ink-primary">
+                    {opsOverview?.outboxCounts.pending ?? 0}
+                  </div>
+                </SurfaceCard>
+                <SurfaceCard title="Messages échoués">
+                  <div className="text-2xl font-bold text-amber-700">
+                    {opsOverview?.failedMessagesCount ?? 0}
+                  </div>
+                </SurfaceCard>
+                <SurfaceCard title="Relances en attente">
+                  <div className="text-2xl font-bold text-ink-primary">
+                    {opsOverview?.pendingAutomationsCount ?? 0}
+                  </div>
+                </SurfaceCard>
+              </div>
+
+              <SurfaceCard
+                title="File Outbox / DLQ (événements à traiter ou en échec)"
+                subtitle="Métriques Prometheus exposées uniquement sur le réseau Docker interne (/metrics bloqué en externe)."
+              >
+                {!opsOverview || opsOverview.failedOutboxEvents.length === 0 ? (
+                  <p className="text-sm text-ink-secondary">
+                    Aucun événement outbox en erreur ou en attente.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {opsOverview.failedOutboxEvents.map((evt) => (
+                      <div
+                        key={evt.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded border border-line-subtle p-3 text-sm"
+                      >
+                        <div>
+                          <div className="font-semibold">{evt.eventType}</div>
+                          <div className="text-xs text-ink-secondary">
+                            Tentatives : {evt.attempts} · {evt.lastError ?? 'En attente de dispatch'}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <StatusBadge
+                            tone={evt.status === 'failed' ? 'danger' : 'warning'}
+                            label={evt.status}
+                          />
+                          {evt.status === 'failed' ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void handleRetryOutbox(evt.id)}
+                            >
+                              Réessayer
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </SurfaceCard>
+
+              <SurfaceCard
+                title="Messages sortants en échec"
+                subtitle="Relance contrôlée sans rejouer les transitions métier amont (QA-WF-15)."
+              >
+                {!opsOverview || opsOverview.failedMessages.length === 0 ? (
+                  <p className="text-sm text-ink-secondary">Aucun message sortant en échec.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {opsOverview.failedMessages.map((m) => (
+                      <div
+                        key={m.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded border border-line-subtle p-3 text-sm"
+                      >
+                        <div>
+                          <div className="font-semibold">
+                            {m.messageType} ({m.origin})
+                          </div>
+                          <div className="text-xs text-ink-secondary">
+                            {m.errorCode ?? 'PROVIDER_ERROR'} : {m.errorMessage ?? 'Erreur envoi'}
+                          </div>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void handleRetryMessage(m.id)}
+                        >
+                          Relancer
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </SurfaceCard>
+            </div>
           </TabsContent>
         </Tabs>
       </div>
