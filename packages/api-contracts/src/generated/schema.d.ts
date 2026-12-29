@@ -2569,6 +2569,539 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/control-plane/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vue flotte des instances dédiées Tchoply (Phase 2 — M20_CONTROL_PLANE) */
+        get: operations["ControlPlaneController_getOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/control-plane/instances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enregistrer une instance cliente dédiée dans le registre flotte */
+        post: operations["ControlPlaneController_createInstance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/control-plane/instances/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mettre à jour licence, profil ou modules d’une instance gérée */
+        patch: operations["ControlPlaneController_updateInstance"];
+        trace?: never;
+    };
+    "/api/v1/control-plane/instances/{id}/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sonder activement /health/ready d’une instance dédiée (anti-SSRF) */
+        post: operations["ControlPlaneController_probeInstance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/control-plane/instances/{id}/rollouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Planifier ou lancer un déploiement de nouvelle release SemVer */
+        post: operations["ControlPlaneController_createRollout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/control-plane/rollouts/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Faire progresser ou clôturer une tâche de déploiement (succeeded/rolled_back/failed) */
+        patch: operations["ControlPlaneController_updateRollout"];
+        trace?: never;
+    };
+    "/api/v1/payment-gateways/configs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les passerelles de paiement configurées (Phase 2 — M12_PAYMENT_GATEWAYS) */
+        get: operations["PaymentGatewaysController_listConfigs"];
+        /** Créer ou mettre à jour une configuration de passerelle de paiement (secretRef uniquement) */
+        put: operations["PaymentGatewaysController_upsertConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-gateways/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les liens de règlement générés */
+        get: operations["PaymentGatewaysController_listLinks"];
+        put?: never;
+        /** Générer un lien de paiement en ligne pour une commande existante */
+        post: operations["PaymentGatewaysController_createLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-gateways/links/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler un lien de paiement encore en attente */
+        post: operations["PaymentGatewaysController_cancelLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/payments/{gatewayCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Réception authentifiée HMAC-SHA256 et idempotente des webhooks de paiement automatisés */
+        post: operations["PaymentGatewaysWebhookController_receiveWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/predictive/ad-spends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les dépenses publicitaires enregistrées (Phase 2 — M13_PREDICTIVE_ANALYTICS) */
+        get: operations["PredictiveAnalyticsController_listAdSpends"];
+        put?: never;
+        /** Enregistrer une dépense de campagne publicitaire pour le calcul ROAS/CAC */
+        post: operations["PredictiveAnalyticsController_createAdSpend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/predictive/ad-roi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calculer ROAS, CAC, CPL et conversion par source publicitaire sur les paiements vérifiés */
+        get: operations["PredictiveAnalyticsController_getAdRoi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/predictive/stock-forecasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prévoir les ruptures de stock et quantités recommandées de réapprovisionnement */
+        get: operations["PredictiveAnalyticsController_getStockForecasts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/predictive/lead-scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calculer le scoring déterministe 0-100 et la priorité des prospects actifs */
+        get: operations["PredictiveAnalyticsController_getLeadScores"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les tournées optimisées (Phase 2 — M11_ROUTE_OPTIMIZATION) */
+        get: operations["RouteOptimizationController_listRoutes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/routes/optimize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Calculer et enregistrer une ou plusieurs tournées optimisées (Haversine + Nearest-Neighbor + 2-opt) */
+        post: operations["RouteOptimizationController_optimize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/routes/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Expédier une tournée optimisée et affecter les missions au livreur */
+        post: operations["RouteOptimizationController_dispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/routes/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clôturer une tournée expédiée */
+        post: operations["RouteOptimizationController_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/routes/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler une tournée non encore expédiée */
+        post: operations["RouteOptimizationController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister le plan comptable configurable de l’instance (Phase 2 — M18_ACCOUNTING) */
+        get: operations["AccountingController_listAccounts"];
+        put?: never;
+        /** Ajouter un compte au plan comptable */
+        post: operations["AccountingController_createAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/accounts/bootstrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Initialiser idempotemment le plan comptable standard neutre */
+        post: operations["AccountingController_bootstrapAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les écritures comptables en partie double */
+        get: operations["AccountingController_listEntries"];
+        put?: never;
+        /** Créer une écriture comptable en brouillon (vérification stricte Débit = Crédit) */
+        post: operations["AccountingController_createEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/entries/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider définitivement une écriture (devient immuable) */
+        post: operations["AccountingController_postEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/entries/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Contre-passer une écriture validée en générant son écriture miroir */
+        post: operations["AccountingController_reverseEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/entries/sync-operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Générer automatiquement et idempotemment les écritures depuis paiements, dépenses et achats */
+        post: operations["AccountingController_syncOperations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/trial-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calculer la balance générale équilibrée des comptes */
+        get: operations["AccountingController_getTrialBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/export/fec": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporter le fichier des écritures comptables au format ERP/FEC (TSV UTF-8) */
+        get: operations["AccountingController_exportFec"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/extensions/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulter le catalogue de connecteurs & extensions (Phase 2 — M19_EXTENSIONS) */
+        get: operations["ExtensionsController_getCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/extensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les extensions installées et leurs dernières livraisons webhook */
+        get: operations["ExtensionsController_listInstalled"];
+        put?: never;
+        /** Installer et configurer une extension ou un webhook sortant signé HMAC */
+        post: operations["ExtensionsController_install"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/extensions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Activer, désactiver ou reconfigurer une extension installée */
+        patch: operations["ExtensionsController_update"];
+        trace?: never;
+    };
+    "/api/v1/extensions/{id}/test-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envoyer un événement extension.ping signé HMAC pour tester le récepteur tiers */
+        post: operations["ExtensionsController_testWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3418,6 +3951,236 @@ export interface components {
             quoteCurrencyCode: string;
             rateDecimal: number;
             source?: string;
+        };
+        CreateManagedInstanceDto: {
+            /** @example CLIENT-001 */
+            code: string;
+            /** @example Société Distribution Alpha */
+            companyDisplayName: string;
+            /** @example app.client-alpha.example */
+            domain: string;
+            /**
+             * @default standard
+             * @enum {string}
+             */
+            tier: "standard" | "ha";
+            /** @example v2.0.0 */
+            currentReleaseTag: string;
+            /** @example v2.0.0 */
+            targetReleaseTag?: string;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            licenseStatus: "trial" | "active" | "suspended" | "expired";
+            /** @example 2027-12-31T23:59:59Z */
+            licenseExpiresAt?: string;
+            /**
+             * @example [
+             *       "M01_AUTH",
+             *       "M02_CATALOG",
+             *       "M16_PROCUREMENT"
+             *     ]
+             */
+            enabledModulesSnapshot?: string[];
+            notes?: string;
+        };
+        UpdateManagedInstanceDto: {
+            companyDisplayName?: string;
+            /** @enum {string} */
+            tier?: "standard" | "ha";
+            targetReleaseTag?: Record<string, never>;
+            /** @enum {string} */
+            licenseStatus?: "trial" | "active" | "suspended" | "expired";
+            licenseExpiresAt?: Record<string, never>;
+            enabledModulesSnapshot?: string[];
+            notes?: Record<string, never>;
+        };
+        CreateRolloutJobDto: {
+            /** @example v2.1.0 */
+            toTag: string;
+            /**
+             * @default planned
+             * @enum {string}
+             */
+            initialStatus: "planned" | "running";
+            logSummary?: string;
+        };
+        UpdateRolloutJobDto: {
+            /** @enum {string} */
+            status: "running" | "succeeded" | "rolled_back" | "failed";
+            logSummary?: string;
+        };
+        UpsertPaymentGatewayConfigDto: {
+            /** @example stripe_main */
+            code: string;
+            /** @enum {string} */
+            provider: "generic_webhook" | "stripe" | "paystack" | "flutterwave" | "cinetpay" | "stub";
+            /** @example Passerelle Carte / Mobile Principale */
+            displayName: string;
+            /** @example https://api.gateway.example/v1 */
+            apiBaseUrl?: Record<string, never>;
+            /** @example PAYMENT_STRIPE_API_KEY */
+            secretRef: string;
+            /** @example PAYMENT_STRIPE_WEBHOOK_SECRET */
+            webhookSecretRef: string;
+            /**
+             * @example [
+             *       "EUR",
+             *       "USD"
+             *     ]
+             */
+            supportedCurrencies?: string[];
+            /** @default false */
+            isDefault: boolean;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "archived";
+        };
+        CreatePaymentLinkDto: {
+            orderId: string;
+            /** @description Code passerelle (sinon passerelle par défaut) */
+            gatewayCode?: string;
+            /** @description Montant en unités mineures (sinon solde restant dû de la commande) */
+            amountMinor?: number;
+            /**
+             * @description Durée de validité en heures (1 à 168)
+             * @default 24
+             */
+            expiresInHours: number;
+        };
+        PaymentWebhookPayloadDto: {
+            token?: string;
+            providerRef?: string;
+            eventId?: string;
+            /** @example paid */
+            status: string;
+            amountMinor?: number;
+            currencyCode?: string;
+        };
+        CreateAdCampaignSpendDto: {
+            /** @example facebook_ads */
+            sourceCode: string;
+            /** @example CMP-2026-Q4-01 */
+            externalCampaignId: string;
+            /** @example Campagne Acquisition Catalogue Q4 */
+            campaignName: string;
+            /** @example 2026-12-01T00:00:00Z */
+            periodStart: string;
+            /** @example 2026-12-31T23:59:59Z */
+            periodEnd: string;
+            /** @example 150000 */
+            spendMinor: number;
+            /** @example EUR */
+            currencyCode?: string;
+            /** @example 45000 */
+            impressions?: number;
+            /** @example 1200 */
+            clicks?: number;
+            notes?: string;
+        };
+        OptimizeRouteStopDto: {
+            missionId: string;
+            /** @example 4.0511 */
+            latitude: number;
+            /** @example 9.7679 */
+            longitude: number;
+            /** @example Secteur Nord — Client #12 */
+            label: string;
+        };
+        OptimizeRoutesDto: {
+            /** @example 2026-12-30T08:00:00Z */
+            plannedDate: string;
+            /** @example 4.0483 */
+            depotLat: number;
+            /** @example 9.7043 */
+            depotLng: number;
+            stops: components["schemas"]["OptimizeRouteStopDto"][];
+            courierUserIds?: string[];
+            /** @default 12 */
+            maxStopsPerRoute: number;
+            /** @default 25 */
+            averageSpeedKmh: number;
+            /** @default 8 */
+            serviceMinutesPerStop: number;
+            /** @default true */
+            returnToDepot: boolean;
+        };
+        CreateLedgerAccountDto: {
+            /** @example 512 */
+            code: string;
+            /** @example Banque et comptes de règlement */
+            label: string;
+            /** @enum {string} */
+            accountClass: "asset" | "liability" | "equity" | "revenue" | "expense";
+            /** @enum {string} */
+            normalSide: "debit" | "credit";
+        };
+        JournalLineInputDto: {
+            accountId: string;
+            /** @example Encaissement commande CMD-2026-0001 */
+            label: string;
+            /** @example 25000 */
+            debitMinor: number;
+            /** @example 0 */
+            creditMinor: number;
+        };
+        CreateJournalEntryDto: {
+            /** @example OD */
+            journalCode: string;
+            /** @example 2026-12-29T12:00:00Z */
+            entryDate: string;
+            /** @example PIECE-2026-001 */
+            reference: string;
+            /** @example Régularisation de caisse */
+            description: string;
+            /** @example EUR */
+            currencyCode?: string;
+            lines: components["schemas"]["JournalLineInputDto"][];
+        };
+        ReverseJournalEntryDto: {
+            /** @example Erreur d’imputation sur le compte de charges */
+            reason: string;
+        };
+        InstallExtensionDto: {
+            /** @example erp-ledger-sync */
+            slug: string;
+            /** @example Connecteur ERP / Comptabilité Externe */
+            name: string;
+            /** @example 1.0.0 */
+            version: string;
+            /** @example erp */
+            category: string;
+            /** @example Synchronise en temps réel les écritures et paiements vérifiés vers un ERP tiers. */
+            description: string;
+            /** @example https://erp.partner.example/hooks/tchoply */
+            webhookUrl?: Record<string, never>;
+            /** @example EXT_ERP_WEBHOOK_SECRET */
+            webhookSecretRef?: Record<string, never>;
+            /**
+             * @example [
+             *       "payment.verified",
+             *       "accounting.entry_posted"
+             *     ]
+             */
+            subscribedEvents?: string[];
+            /**
+             * @example [
+             *       "orders:read",
+             *       "accounting:read"
+             *     ]
+             */
+            grantedScopes?: string[];
+        };
+        UpdateExtensionDto: {
+            /** @enum {string} */
+            status?: "active" | "archived";
+            webhookUrl?: Record<string, never>;
+            webhookSecretRef?: Record<string, never>;
+            subscribedEvents?: string[];
+            grantedScopes?: string[];
         };
     };
     responses: never;
@@ -7143,6 +7906,735 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ControlPlaneController_getOverview: {
+        parameters: {
+            query?: {
+                licenseStatus?: string;
+                healthStatus?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ControlPlaneController_createInstance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateManagedInstanceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ControlPlaneController_updateInstance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateManagedInstanceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ControlPlaneController_probeInstance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ControlPlaneController_createRollout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRolloutJobDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ControlPlaneController_updateRollout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRolloutJobDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentGatewaysController_listConfigs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentGatewaysController_upsertConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertPaymentGatewayConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentGatewaysController_listLinks: {
+        parameters: {
+            query?: {
+                orderId?: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentGatewaysController_createLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaymentLinkDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentGatewaysController_cancelLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentGatewaysWebhookController_receiveWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gatewayCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentWebhookPayloadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PredictiveAnalyticsController_listAdSpends: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PredictiveAnalyticsController_createAdSpend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAdCampaignSpendDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PredictiveAnalyticsController_getAdRoi: {
+        parameters: {
+            query?: {
+                days?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PredictiveAnalyticsController_getStockForecasts: {
+        parameters: {
+            query?: {
+                windowDays?: string;
+                targetCoverageDays?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PredictiveAnalyticsController_getLeadScores: {
+        parameters: {
+            query?: {
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RouteOptimizationController_listRoutes: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RouteOptimizationController_optimize: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptimizeRoutesDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RouteOptimizationController_dispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RouteOptimizationController_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RouteOptimizationController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_listAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_createAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLedgerAccountDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_bootstrapAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_listEntries: {
+        parameters: {
+            query?: {
+                status?: string;
+                journalCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_createEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateJournalEntryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_postEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_reverseEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseJournalEntryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_syncOperations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_getTrialBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_exportFec: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExtensionsController_getCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExtensionsController_listInstalled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExtensionsController_install: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallExtensionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExtensionsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateExtensionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExtensionsController_testWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

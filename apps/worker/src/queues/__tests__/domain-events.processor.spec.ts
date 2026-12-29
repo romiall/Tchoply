@@ -13,6 +13,9 @@ describe('Worker métier v1.2.0 — DomainEventsProcessor & WorkerSchedulerServi
     const automations = {
       handleDomainEvent: vi.fn().mockResolvedValue({ matched: 1 })
     };
+    const extensions = {
+      dispatchEventToExtensions: vi.fn().mockResolvedValue({ dispatched: 1, succeeded: 1, failed: 0 })
+    };
     const whatsappAdapter = {
       sendTextMessage: vi.fn(),
       sendTemplateMessage: vi.fn(),
@@ -30,7 +33,8 @@ describe('Worker métier v1.2.0 — DomainEventsProcessor & WorkerSchedulerServi
       { outboxEvent: { findUnique: vi.fn().mockResolvedValue(null) } } as never,
       aiGateway as never,
       automations as never,
-      whatsappAdapter
+      whatsappAdapter,
+      extensions as never
     );
 
     const fakeJob = {
@@ -66,6 +70,9 @@ describe('Worker métier v1.2.0 — DomainEventsProcessor & WorkerSchedulerServi
       correlationId: 'corr-worker-1'
     });
     expect(automations.handleDomainEvent).toHaveBeenCalledOnce();
+    expect(extensions.dispatchEventToExtensions).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'whatsapp.message_received', outboxEventId: 'evt-1' })
+    );
   });
 
   it('ne déclenche pas l’IA si le contact vient d’envoyer un opt-out et route order.confirmed vers Automations', async () => {

@@ -1,0 +1,32 @@
+{
+  "name": "@tchoply/mobile",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Socle mobile natif Android / iOS (Capacitor 7) encapsulant la PWA terrain Tchoply (/terrain)",
+  "main": "dist/native-bridge.js",
+  "types": "dist/native-bridge.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "cap:sync": "npx @capacitor/cli@7 sync",
+    "cap:android": "npx @capacitor/cli@7 open android",
+    "cap:ios": "npx @capacitor/cli@7 open ios"
+  },
+  "peerDependencies": {
+    "@capacitor/camera": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/geolocation": "^7.0.0",
+    "@capacitor/network": "^7.0.0",
+    "@capacitor/preferences": "^7.0.0",
+    "@capacitor/push-notifications": "^7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@capacitor/camera": { "optional": true },
+    "@capacitor/core": { "optional": true },
+    "@capacitor/geolocation": { "optional": true },
+    "@capacitor/network": { "optional": true },
+    "@capacitor/preferences": { "optional": true },
+    "@capacitor/push-notifications": { "optional": true }
+  }
+}

@@ -81,6 +81,18 @@ export { SettingsService } from './modules/settings/settings.service';
 export { InventoryService } from './modules/stocks/inventory.service';
 export { StockLedgerService } from './modules/stocks/stock-ledger.service';
 export { StocksModule } from './modules/stocks/stocks.module';
+export { AccountingModule } from './modules/accounting/accounting.module';
+export { AccountingService } from './modules/accounting/accounting.service';
+export { ControlPlaneModule } from './modules/control-plane/control-plane.module';
+export { ControlPlaneService } from './modules/control-plane/control-plane.service';
+export { ExtensionsModule } from './modules/extensions/extensions.module';
+export { ExtensionsService } from './modules/extensions/extensions.service';
+export { PaymentGatewaysModule } from './modules/payment-gateways/payment-gateways.module';
+export { PaymentGatewaysService } from './modules/payment-gateways/payment-gateways.service';
+export { PredictiveAnalyticsModule } from './modules/predictive-analytics/predictive-analytics.module';
+export { PredictiveAnalyticsService } from './modules/predictive-analytics/predictive-analytics.service';
+export { RouteOptimizationModule } from './modules/route-optimization/route-optimization.module';
+export { RouteOptimizationService } from './modules/route-optimization/route-optimization.service';
 export {
   WHATSAPP_ADAPTER_TOKEN,
   type WhatsAppChannelAdapter

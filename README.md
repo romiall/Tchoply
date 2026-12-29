@@ -8,7 +8,7 @@
 
 ## Principes directeurs
 
-- **Déploiement en instance dédiée (`ADR-0001`, `ADR-0008`)** : un socle de code commun immuable (`v1.0.0`), une base PostgreSQL, un Redis, des buckets S3 privés, un domaine TLS et des secrets strictement isolés par entreprise cliente — sans fork ni abonnement SaaS mutualisé obligatoire.
+- **Déploiement en instance dédiée (`ADR-0001`, `ADR-0008`, `ADR-0013`)** : un socle de code commun immuable (`v2.0.0`), une base PostgreSQL, un Redis, des buckets S3 privés, un domaine TLS et des secrets strictement isolés par entreprise cliente — sans fork ni abonnement SaaS mutualisé obligatoire.
 - **Source unique de vérité serveur** : prix, promotions, stocks (`SUM(stock_movement) == stock_balance`, `ADR-0009`), transitions de commandes, remises de caisse et permissions RBAC sont imposés exclusivement côté backend.
 - **Intelligence artificielle sous gouvernance (`ADR-0007`)** : capacités dissociées (texte, vocal, média, outils), exécution exclusive par outils serveur contrôlés, reprise humaine immédiate (`control_version`), plafonds budgétaires mensuels et fallback explicite.
 - **PWA terrain résiliente hors-ligne (`ADR-0006`)** : file IndexedDB idempotente par UUID, preuves obligatoires, synchronisation différée sans double déstockage et arbitrage explicite des conflits.
@@ -24,6 +24,7 @@ Tchoply/
     api/                 # Backend NestJS 11 + Prisma 6 (PostgreSQL 16) + Swagger/OpenAPI + SSE
     worker/              # Workers BullMQ / Redis (outbox transactionnelle, WhatsApp, IA, imports/exports)
     web/                 # Back-office Web & PWA Livreur (Next.js 15 standalone dynamique multi-instances)
+    mobile/              # Socle mobile natif Android / iOS Capacitor 7 encapsulant /terrain
   packages/
     config/              # Validation fail-fast Zod des variables d'environnement & expurgation secrets
     api-contracts/       # Spécification OpenAPI 3 générée + client HTTP typé
@@ -37,15 +38,16 @@ Tchoply/
     ux/                  # Spécification UX/UI
     qa/                  # QA, Security & Deployment Plan
     operations/          # Runbook de déploiement, d'onboarding et checklist Go/No-Go (EP-16)
-    adr/                 # 11 Architecture Decision Records acceptés (ADR-0001 à ADR-0011)
+    adr/                 # 13 Architecture Decision Records acceptés (ADR-0001 à ADR-0013)
 ```
 
-### Périmètre fonctionnel (`v1.0.0`)
+### Périmètre fonctionnel (`v2.0.0` — `105` tables métier, `29` modules)
 
 | Niveau | Modules livrés | Activation |
 | :--- | :--- | :--- |
-| **V1 Core** *(15 modules)* | `M01` Identité/RBAC/Sessions PG · `M02` Paramétrage d’instance · `M03` CRM & Consentements · `M04` Catalogue & Tarifs (masquage `cost`) · `M05` Stocks grand livre & Inventaires · `M06` Commandes & Retours · `M07` Discussions temps réel SSE · `M08` WhatsApp Cloud API · `M09` Passerelle IA contrôlée · `M10` Automatisations essentielles · `M11` Livraisons & PWA hors-ligne · `M12` Finances, encaissements & remises de caisse · `M13` Reporting par rôle · `M14` Imports CSV staging & Exports portabilité · `M15` Audit append-only & Santé | Actifs par défaut à l’initialisation |
+| **V1 Core** *(15 modules)* | `M01` Identité/RBAC/Sessions PG · `M02` Paramétrage d’instance · `M03` CRM & Consentements · `M04` Catalogue & Tarifs (masquage `cost`) · `M05` Stocks grand livre & Inventaires · `M06` Commandes & Retours · `M07` Discussions temps réel SSE · `M08` WhatsApp Cloud API · `M09` Passerelle IA contrôlée · `M10` Automatisations essentielles · `M11` Livraisons & PWA hors-ligne · `M12` Finances, encaissements & remises de caisse · `M13` Reporting par rôle · `M14` Imports CSV staging & Exports portabilité · `M15` Audit append-only, Santé & Prometheus interne | Actifs par défaut à l’initialisation |
 | **V1 Extended** *(4 modules)* | `M06_QUOTES` Devis formels · `M10_CAMPAIGNS` Campagnes ciblées & séquences multi-étapes · `M12_EXPENSES` Dépenses & marges réelles · `M13_EXPORTS_ADV` Exports analytiques `.xlsx`/`.pdf` cloisonnés RBAC (+ IA étendue & alertes terrain de repli) | Désactivés par défaut ; activables par instance via `module_activation` |
+| **Phase 2 & Suite Entreprise** *(10 modules)* | `M16_PROCUREMENT` Achats & fournisseurs · `M05_TRANSFERS` Transferts multi-entrepôts · `M17_MULTICURRENCY` Multi-devises & taux · `M08_OMNICHANNEL` Messenger & Instagram DM · `M20_CONTROL_PLANE` Flotte d’instances dédiées · `M12_PAYMENT_GATEWAYS` Paiements en ligne & webhooks HMAC · `M13_PREDICTIVE_ANALYTICS` ROI pub, prévisions stock & scoring leads · `M11_ROUTE_OPTIMIZATION` Tournées Haversine + 2-opt · `M18_ACCOUNTING` Comptabilité partie double & export FEC · `M19_EXTENSIONS` Marketplace d’extensions & webhooks sortants signés (+ `@tchoply/mobile` Capacitor 7) | Désactivés par défaut ; activables à la carte par instance |
 
 ---
 
@@ -61,6 +63,15 @@ Tchoply/
 npm ci
 npm run prisma:generate
 npm run ci:check
+```
+
+### Déployer une instance complète localement dans Docker (sans serveur en ligne)
+
+```bash
+docker compose -f infra/compose/docker-compose.local.yml up -d --build
+# Interface Web & PWA : http://127.0.0.1:3000
+# API & Swagger       : http://127.0.0.1:4000/health/ready
+# Console MinIO S3    : http://127.0.0.1:9001
 ```
 
 ### Exécuter la Gate `V1 Core` complète en conditions réelles (`E2E-CORE-01`)

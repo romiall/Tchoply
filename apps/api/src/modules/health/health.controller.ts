@@ -18,7 +18,7 @@ export class HealthController {
     return {
       status: 'ok',
       service: 'tchoply-api',
-      version: '1.2.0',
+      version: '2.0.0',
       timestamp: new Date().toISOString()
     };
   }

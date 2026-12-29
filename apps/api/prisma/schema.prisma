@@ -2319,3 +2319,321 @@ model CurrencyRate {
   @@index([baseCurrencyCode, quoteCurrencyCode, effectiveAt], map: "idx_currency_rate_pair_date")
   @@map("currency_rate")
 }
+
+
+// =============================================================================
+// ENUMS & TABLES — PHASE 2 SUITE ENTREPRISE (ADR-0013 — v2.0.0)
+// M20 Control Plane | M12 Payment Gateways | M13 Predictive/Ads ROI
+// M11 Route Optimization | M18 Accounting/ERP | M19 Extensions/Webhooks
+// =============================================================================
+
+enum InstanceTier {
+  standard
+  ha
+}
+
+enum ManagedInstanceHealth {
+  healthy
+  degraded
+  unreachable
+  provisioning
+}
+
+enum LicenseStatus {
+  trial
+  active
+  suspended
+  expired
+}
+
+enum RolloutJobStatus {
+  planned
+  running
+  succeeded
+  rolled_back
+  failed
+}
+
+enum PaymentGatewayProvider {
+  generic_webhook
+  stripe
+  paystack
+  flutterwave
+  cinetpay
+  stub
+}
+
+enum PaymentLinkStatus {
+  pending
+  paid
+  expired
+  failed
+  cancelled
+}
+
+enum DeliveryRouteStatus {
+  draft
+  optimized
+  dispatched
+  completed
+  cancelled
+}
+
+enum LedgerAccountClass {
+  asset
+  liability
+  equity
+  revenue
+  expense
+}
+
+enum NormalBalanceSide {
+  debit
+  credit
+}
+
+enum JournalEntryStatus {
+  draft
+  posted
+  reversed
+}
+
+enum ExtensionDeliveryStatus {
+  delivered
+  failed
+}
+
+model ManagedInstance {
+  id                     String                @id @default(uuid()) @db.Uuid
+  code                   String                @unique @db.VarChar(64)
+  companyDisplayName     String                @map("company_display_name") @db.VarChar(180)
+  domain                 String                @unique @db.VarChar(255)
+  tier                   InstanceTier          @default(standard)
+  currentReleaseTag      String                @map("current_release_tag") @db.VarChar(32)
+  targetReleaseTag       String?               @map("target_release_tag") @db.VarChar(32)
+  healthStatus           ManagedInstanceHealth @default(provisioning) @map("health_status")
+  licenseStatus          LicenseStatus         @default(active) @map("license_status")
+  licenseExpiresAt       DateTime?             @map("license_expires_at") @db.Timestamptz(6)
+  enabledModulesSnapshot Json                  @default("[]") @map("enabled_modules_snapshot")
+  lastHeartbeatAt        DateTime?             @map("last_heartbeat_at") @db.Timestamptz(6)
+  lastLatencyMs          Int?                  @map("last_latency_ms")
+  notes                  String?               @db.VarChar(500)
+  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  rollouts InstanceRolloutJob[]
+
+  @@index([licenseStatus, healthStatus], map: "idx_managed_instance_status")
+  @@map("managed_instance")
+}
+
+model InstanceRolloutJob {
+  id           String           @id @default(uuid()) @db.Uuid
+  instanceId   String           @map("instance_id") @db.Uuid
+  fromTag      String           @map("from_tag") @db.VarChar(32)
+  toTag        String           @map("to_tag") @db.VarChar(32)
+  status       RolloutJobStatus @default(planned)
+  startedById  String?          @map("started_by_id") @db.Uuid
+  logSummary   String?          @map("log_summary") @db.VarChar(1000)
+  startedAt    DateTime         @default(now()) @map("started_at") @db.Timestamptz(6)
+  completedAt  DateTime?        @map("completed_at") @db.Timestamptz(6)
+
+  instance ManagedInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@index([instanceId, startedAt], map: "idx_rollout_instance_date")
+  @@map("instance_rollout_job")
+}
+
+model PaymentGatewayConfig {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  code                String                 @unique @db.VarChar(64)
+  provider            PaymentGatewayProvider
+  displayName         String                 @map("display_name") @db.VarChar(140)
+  apiBaseUrl          String?                @map("api_base_url") @db.VarChar(300)
+  secretRef           String                 @map("secret_ref") @db.VarChar(128)
+  webhookSecretRef    String                 @map("webhook_secret_ref") @db.VarChar(128)
+  supportedCurrencies Json                   @default("[]") @map("supported_currencies")
+  isDefault           Boolean                @default(false) @map("is_default")
+  status              RecordStatus           @default(active)
+  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  paymentLinks PaymentLink[]
+
+  @@map("payment_gateway_config")
+}
+
+model PaymentLink {
+  id                String            @id @default(uuid()) @db.Uuid
+  token             String            @unique @db.VarChar(80)
+  orderId           String            @map("order_id") @db.Uuid
+  gatewayConfigId   String            @map("gateway_config_id") @db.Uuid
+  providerRef       String?           @unique @map("provider_ref") @db.VarChar(180)
+  checkoutUrl       String            @map("checkout_url") @db.VarChar(500)
+  amountMinor       Int               @map("amount_minor")
+  currencyCode      String            @map("currency_code") @db.Char(3)
+  status            PaymentLinkStatus @default(pending)
+  paymentId         String?           @map("payment_id") @db.Uuid
+  rawProviderStatus String?           @map("raw_provider_status") @db.VarChar(80)
+  expiresAt         DateTime          @map("expires_at") @db.Timestamptz(6)
+  paidAt            DateTime?         @map("paid_at") @db.Timestamptz(6)
+  createdById       String            @map("created_by_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  gateway PaymentGatewayConfig @relation(fields: [gatewayConfigId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, status], map: "idx_payment_link_order")
+  @@map("payment_link")
+}
+
+model AdCampaignSpend {
+  id                 String   @id @default(uuid()) @db.Uuid
+  sourceCode         String   @map("source_code") @db.VarChar(64)
+  externalCampaignId String   @map("external_campaign_id") @db.VarChar(128)
+  campaignName       String   @map("campaign_name") @db.VarChar(180)
+  periodStart        DateTime @map("period_start") @db.Timestamptz(6)
+  periodEnd          DateTime @map("period_end") @db.Timestamptz(6)
+  spendMinor         Int      @map("spend_minor")
+  currencyCode       String   @map("currency_code") @db.Char(3)
+  impressions        Int      @default(0)
+  clicks             Int      @default(0)
+  notes              String?  @db.VarChar(400)
+  createdById        String   @map("created_by_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([sourceCode, periodStart], map: "idx_ad_spend_source_period")
+  @@map("ad_campaign_spend")
+}
+
+model DeliveryRoute {
+  id                   String              @id @default(uuid()) @db.Uuid
+  routeNumber          String              @unique @map("route_number") @db.VarChar(64)
+  courierUserId        String?             @map("courier_user_id") @db.Uuid
+  plannedDate          DateTime            @map("planned_date") @db.Timestamptz(6)
+  status               DeliveryRouteStatus @default(draft)
+  depotLat             Decimal             @map("depot_lat") @db.Decimal(10, 6)
+  depotLng             Decimal             @map("depot_lng") @db.Decimal(10, 6)
+  totalDistanceKm      Decimal             @default(0) @map("total_distance_km") @db.Decimal(10, 3)
+  estimatedDurationMin Int                 @default(0) @map("estimated_duration_min")
+  createdById          String              @map("created_by_id") @db.Uuid
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  stops DeliveryRouteStop[]
+
+  @@index([plannedDate, status], map: "idx_delivery_route_date_status")
+  @@map("delivery_route")
+}
+
+model DeliveryRouteStop {
+  id                   String  @id @default(uuid()) @db.Uuid
+  routeId              String  @map("route_id") @db.Uuid
+  missionId            String  @map("mission_id") @db.Uuid
+  sequenceOrder        Int     @map("sequence_order")
+  latitude             Decimal @db.Decimal(10, 6)
+  longitude            Decimal @db.Decimal(10, 6)
+  label                String  @db.VarChar(200)
+  distanceFromPrevKm   Decimal @default(0) @map("distance_from_prev_km") @db.Decimal(10, 3)
+  etaMinutesFromStart  Int     @default(0) @map("eta_minutes_from_start")
+
+  route DeliveryRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@unique([routeId, missionId], map: "uq_route_stop_mission")
+  @@index([routeId, sequenceOrder], map: "idx_route_stop_order")
+  @@map("delivery_route_stop")
+}
+
+model LedgerAccount {
+  id           String             @id @default(uuid()) @db.Uuid
+  code         String             @unique @db.VarChar(32)
+  label        String             @db.VarChar(180)
+  accountClass LedgerAccountClass @map("account_class")
+  normalSide   NormalBalanceSide  @map("normal_side")
+  status       RecordStatus       @default(active)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lines AccountingJournalLine[]
+
+  @@index([accountClass, code], map: "idx_ledger_account_class")
+  @@map("ledger_account")
+}
+
+model AccountingJournalEntry {
+  id                String             @id @default(uuid()) @db.Uuid
+  entryNumber       String             @unique @map("entry_number") @db.VarChar(64)
+  journalCode       String             @map("journal_code") @db.VarChar(16)
+  entryDate         DateTime           @map("entry_date") @db.Timestamptz(6)
+  reference         String             @db.VarChar(128)
+  description       String             @db.VarChar(300)
+  currencyCode      String             @map("currency_code") @db.Char(3)
+  status            JournalEntryStatus @default(draft)
+  sourceType        String?            @map("source_type") @db.VarChar(64)
+  sourceId          String?            @map("source_id") @db.VarChar(128)
+  reversedByEntryId String?            @map("reversed_by_entry_id") @db.Uuid
+  postedAt          DateTime?          @map("posted_at") @db.Timestamptz(6)
+  createdById       String             @map("created_by_id") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lines AccountingJournalLine[]
+
+  @@index([journalCode, entryDate], map: "idx_journal_entry_date")
+  @@index([status], map: "idx_journal_entry_status")
+  @@map("accounting_journal_entry")
+}
+
+model AccountingJournalLine {
+  id          String @id @default(uuid()) @db.Uuid
+  entryId     String @map("entry_id") @db.Uuid
+  accountId   String @map("account_id") @db.Uuid
+  label       String @db.VarChar(240)
+  debitMinor  Int    @default(0) @map("debit_minor")
+  creditMinor Int    @default(0) @map("credit_minor")
+
+  entry   AccountingJournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account LedgerAccount          @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([entryId], map: "idx_journal_line_entry")
+  @@index([accountId], map: "idx_journal_line_account")
+  @@map("accounting_journal_line")
+}
+
+model InstalledExtension {
+  id               String       @id @default(uuid()) @db.Uuid
+  slug             String       @unique @db.VarChar(80)
+  name             String       @db.VarChar(160)
+  version          String       @db.VarChar(32)
+  category         String       @db.VarChar(64)
+  description      String       @db.VarChar(400)
+  webhookUrl       String?      @map("webhook_url") @db.VarChar(500)
+  webhookSecretRef String?      @map("webhook_secret_ref") @db.VarChar(128)
+  subscribedEvents Json         @default("[]") @map("subscribed_events")
+  grantedScopes    Json         @default("[]") @map("granted_scopes")
+  status           RecordStatus @default(active)
+  installedById    String       @map("installed_by_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  deliveries ExtensionWebhookDelivery[]
+
+  @@map("installed_extension")
+}
+
+model ExtensionWebhookDelivery {
+  id              String                  @id @default(uuid()) @db.Uuid
+  extensionId     String                  @map("extension_id") @db.Uuid
+  outboxEventId   String?                 @map("outbox_event_id") @db.VarChar(128)
+  eventType       String                  @map("event_type") @db.VarChar(120)
+  targetUrl       String                  @map("target_url") @db.VarChar(500)
+  httpStatus      Int?                    @map("http_status")
+  status          ExtensionDeliveryStatus
+  attemptCount    Int                     @default(1) @map("attempt_count")
+  responseSnippet String?                 @map("response_snippet") @db.VarChar(400)
+  deliveredAt     DateTime                @default(now()) @map("delivered_at") @db.Timestamptz(6)
+
+  extension InstalledExtension @relation(fields: [extensionId], references: [id], onDelete: Cascade)
+
+  @@index([extensionId, deliveredAt], map: "idx_ext_delivery_ext_date")
+  @@map("extension_webhook_delivery")
+}

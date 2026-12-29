@@ -9,6 +9,7 @@ import {
   AutomationsModule,
   CampaignsModule,
   ConversationsModule,
+  ExtensionsModule,
   IdempotencyModule,
   MediaModule,
   ObservabilityModule,
@@ -76,7 +77,8 @@ class WorkerConfigBridgeModule {}
     ConversationsModule,
     AiModule,
     AutomationsModule,
-    CampaignsModule
+    CampaignsModule,
+    ExtensionsModule
   ],
   providers: [
     {

@@ -537,7 +537,7 @@ async function main() {
           "SELECT count(*) FROM information_schema.tables WHERE table_schema='public';"
         )
       );
-      assert.equal(tableCount, 94, `Attendu 94 tables restaurées, trouvé ${tableCount}`);
+      assert.equal(tableCount, 106, `Attendu 106 tables restaurées, trouvé ${tableCount}`);
 
       const sentinelCount = Number(
         psqlQuery(dbRestore, `SELECT count(*) FROM product WHERE reference = '${sentinelSku}';`)

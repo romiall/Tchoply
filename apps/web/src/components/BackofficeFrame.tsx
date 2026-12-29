@@ -5,8 +5,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowDownUp,
   BarChart3,
+  BookOpen,
   Bot,
   Boxes,
+  CreditCard,
   FileSpreadsheet,
   FileText,
   Home,
@@ -14,11 +16,15 @@ import {
   Lock,
   Megaphone,
   MessageSquare,
+  Navigation,
   Package,
+  Plug,
+  Server,
   Settings,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
+  TrendingUp,
   Truck,
   Users,
   Wallet,
@@ -74,12 +80,23 @@ function buildBreadcrumbs(pathname: string): BreadcrumbItem[] {
     ],
     '/achats': [{ label: 'Accueil', href: '/' }, { label: 'Ventes & Stocks' }, { label: 'Achats' }],
     '/livraisons': [{ label: 'Accueil', href: '/' }, { label: 'Opérations' }, { label: 'Livraisons' }],
+    '/livraisons/tournees': [
+      { label: 'Accueil', href: '/' },
+      { label: 'Opérations' },
+      { label: 'Livraisons', href: '/livraisons' },
+      { label: 'Tournées optimisées' }
+    ],
     '/terrain': [{ label: 'Accueil', href: '/' }, { label: 'Opérations' }, { label: 'Terrain' }],
     '/finances': [{ label: 'Accueil', href: '/' }, { label: 'Opérations' }, { label: 'Finances & Caisse' }],
+    '/paiements-en-ligne': [{ label: 'Accueil', href: '/' }, { label: 'Opérations' }, { label: 'Paiements en ligne' }],
+    '/comptabilite': [{ label: 'Accueil', href: '/' }, { label: 'Opérations' }, { label: 'Comptabilité & ERP' }],
     '/devises': [{ label: 'Accueil', href: '/' }, { label: 'Opérations' }, { label: 'Multi-devises' }],
+    '/analytique-predictive': [{ label: 'Accueil', href: '/' }, { label: 'Pilotage' }, { label: 'Analytique prédictive' }],
     '/automatisations': [{ label: 'Accueil', href: '/' }, { label: 'Croissance' }, { label: 'Automatisations' }],
     '/campagnes': [{ label: 'Accueil', href: '/' }, { label: 'Croissance' }, { label: 'Campagnes' }],
     '/canaux': [{ label: 'Accueil', href: '/' }, { label: 'Administration' }, { label: 'Canaux' }],
+    '/extensions': [{ label: 'Accueil', href: '/' }, { label: 'Administration' }, { label: 'Extensions & Webhooks' }],
+    '/control-plane': [{ label: 'Accueil', href: '/' }, { label: 'Administration' }, { label: 'Control Plane Flotte' }],
     '/imports-exports': [{ label: 'Accueil', href: '/' }, { label: 'Système' }, { label: 'Imports & Exports' }],
     '/administration': [{ label: 'Accueil', href: '/' }, { label: 'Administration' }, { label: 'Paramètres' }],
     '/administration/ia': [
@@ -263,6 +280,19 @@ export function BackofficeFrame({
     });
   }
 
+  if (
+    enabledModules.has('M13_PREDICTIVE_ANALYTICS') &&
+    (permSet.has('analytics:predictive:view') || permSet.has('reporting:view:all'))
+  ) {
+    pilotageItems.push({
+      href: '/analytique-predictive',
+      label: 'Analytique prédictive',
+      shortLabel: 'Prédictif',
+      active: pathname.startsWith('/analytique-predictive'),
+      icon: <TrendingUp className="h-4 w-4" />
+    });
+  }
+
   const relationItems: NavItem[] = [];
   if (
     enabledModules.has('M07') &&
@@ -367,8 +397,20 @@ export function BackofficeFrame({
       href: '/livraisons',
       label: 'Livraisons',
       shortLabel: 'Livraisons',
-      active: pathname.startsWith('/livraisons'),
+      active: pathname === '/livraisons',
       icon: <Truck className="h-4 w-4" />
+    });
+  }
+  if (
+    enabledModules.has('M11_ROUTE_OPTIMIZATION') &&
+    (permSet.has('deliveries:optimize:all') || permSet.has('deliveries:manage:all'))
+  ) {
+    operationsItems.push({
+      href: '/livraisons/tournees',
+      label: 'Tournées optimisées',
+      shortLabel: 'Tournées',
+      active: pathname.startsWith('/livraisons/tournees'),
+      icon: <Navigation className="h-4 w-4" />
     });
   }
   if (
@@ -393,6 +435,31 @@ export function BackofficeFrame({
       shortLabel: 'Finances',
       active: pathname.startsWith('/finances'),
       icon: <Wallet className="h-4 w-4" />
+    });
+  }
+
+  if (
+    enabledModules.has('M12_PAYMENT_GATEWAYS') &&
+    (permSet.has('payments:gateways:manage') || permSet.has('finances:view:all'))
+  ) {
+    operationsItems.push({
+      href: '/paiements-en-ligne',
+      label: 'Paiements en ligne',
+      shortLabel: 'Paiements',
+      active: pathname.startsWith('/paiements-en-ligne'),
+      icon: <CreditCard className="h-4 w-4" />
+    });
+  }
+  if (
+    enabledModules.has('M18_ACCOUNTING') &&
+    (permSet.has('accounting:view:all') || permSet.has('accounting:manage:all'))
+  ) {
+    operationsItems.push({
+      href: '/comptabilite',
+      label: 'Comptabilité & ERP',
+      shortLabel: 'Compta',
+      active: pathname.startsWith('/comptabilite'),
+      icon: <BookOpen className="h-4 w-4" />
     });
   }
 
@@ -458,6 +525,24 @@ export function BackofficeFrame({
       shortLabel: 'Canaux',
       active: pathname.startsWith('/canaux'),
       icon: <MessageSquare className="h-4 w-4" />
+    });
+  }
+  if (enabledModules.has('M19_EXTENSIONS') && permSet.has('extensions:manage:all')) {
+    adminItems.push({
+      href: '/extensions',
+      label: 'Extensions & Webhooks',
+      shortLabel: 'Extensions',
+      active: pathname.startsWith('/extensions'),
+      icon: <Plug className="h-4 w-4" />
+    });
+  }
+  if (enabledModules.has('M20_CONTROL_PLANE') && permSet.has('control_plane:manage:all')) {
+    adminItems.push({
+      href: '/control-plane',
+      label: 'Control Plane Flotte',
+      shortLabel: 'Flotte',
+      active: pathname.startsWith('/control-plane'),
+      icon: <Server className="h-4 w-4" />
     });
   }
   if (permSet.has('admin:view:all') || permSet.has('admin:manage:all')) {

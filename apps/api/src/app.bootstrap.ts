@@ -43,7 +43,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setDescription(
       'API métier modulaire de Tchoply déployée en instance dédiée (/api/v1). Contrats OpenAPI faisant autorité pour le back-office Web et la PWA terrain.'
     )
-    .setVersion('1.2.0')
+    .setVersion('2.0.0')
     .addCookieAuth('tchoply_session')
     .build();
 

@@ -4,6 +4,25 @@ Toutes les évolutions notables du socle commun **Tchoply** sont consignées dan
 
 ---
 
+## [2.0.0] — 2026-12-29
+
+Suite Entreprise Phase 2 complète (`ADR-0013`) : intégration des 5 grands chantiers long terme, tous activables à la carte par instance via `module_activation` (`disabled` par défaut, zéro rupture sur les instances `v1.x`).
+
+### Modules Phase 2 Entreprise (`ADR-0013`)
+- **`M20_CONTROL_PLANE` (Control Plane éditeur) :** registre de flotte des instances dédiées (`managed_instance`, `instance_rollout_job`), sondes HTTPS `/health/ready` protégées anti-SSRF, suivi de licences/expirations et cycle de vie complet de déploiements SemVer (`planned → running → succeeded / rolled_back / failed`) + écran `/control-plane`.
+- **`M12_PAYMENT_GATEWAYS` (Connecteurs de paiement automatisés) :** passerelles multi-fournisseurs (`generic_webhook`, `stripe`, `paystack`, `flutterwave`, `cinetpay`, `stub`) avec stockage exclusif par référence ENV (`secretRef` / `webhookSecretRef`), génération de liens de règlement calculés sur le solde serveur, et webhooks `POST /webhooks/payments/:gatewayCode` vérifiés cryptographiquement HMAC-SHA256 (`timingSafeEqual`), contrôlant montant/devise et créant idempotemment un encaissement `verified` + écran `/paiements-en-ligne`.
+- **`M13_PREDICTIVE_ANALYTICS` (ROI publicitaire & Intelligence prédictive) :** suivi des dépenses publicitaires (`ad_campaign_spend`), attribution ROAS/CAC/CPL sur paiements `verified`, prévisions de rupture stock basées sur la vélocité 30 jours du grand livre et scoring déterministe explicable 0–100 des prospects + écran `/analytique-predictive`.
+- **`M11_ROUTE_OPTIMIZATION` (Optimisation algorithmique des tournées) :** moteur géodésique Haversine + balayage angulaire multi-livreurs + plus proche voisin + décroisement 2-opt itératif (`delivery_route`, `delivery_route_stop`, numérotation atomique `RTE`) avec calcul de distance économisée et ETA par arrêt + écran `/livraisons/tournees`.
+- **`M18_ACCOUNTING` (Comptabilité générale & Export ERP/FEC) :** plan comptable configurable (initialisation neutre en un clic), écritures en partie double strictement équilibrées (`SUM(debit) == SUM(credit) > 0`), validation immuable (`posted`), contre-passation miroir uniquement (`reversed`), synchronisation idempotente depuis paiements/dépenses/achats, balance générale et export tabulaire ERP/FEC UTF-8 + écran `/comptabilite`.
+- **`M19_EXTENSIONS` (Marketplace d’extensions & Webhooks sortants signés) :** catalogue local de connecteurs, garde anti-SSRF partagée (`url-safety.ts`), diffusion automatique depuis `DomainEventsProcessor` (BullMQ) avec signature sortante `X-Tchoply-Signature-256` et journalisation des livraisons + écran `/extensions`.
+- **Socle Mobile Natif Android / iOS (`apps/mobile`, `@tchoply/mobile`) :** enveloppe **Capacitor 7** configurable par instance (`TCHOP_INSTANCE_URL`) autour de `/terrain` avec pont natif typé (Caméra, Géolocalisation GPS, Stockage préférences, Réseau, Notifications Push) et repli Web/PWA transparent.
+- **Stack Docker locale autonome (`infra/compose/docker-compose.local.yml`) :** déploiement complet local (PostgreSQL 16 + Redis 7 + MinIO S3 + API + Worker + Web) sans aucun serveur distant.
+
+### Migration Prisma ajoutée (`105` tables métier + `_prisma_migrations` = `106` tables)
+8. `20261229120000_p2_enterprise_suite`
+
+---
+
 ## [1.2.0] — 2026-12-29
 
 Finalisation de l’autonomie opérationnelle de production (sans aucune modification de schéma PostgreSQL — 100 % rétrocompatible avec `v1.1.0`).

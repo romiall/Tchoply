@@ -114,7 +114,13 @@ export async function runSeed(): Promise<void> {
       { code: 'M16_PROCUREMENT', label: 'Achats et fournisseurs (Phase 2)', tier: 'phase_2', enabled: false, isMandatory: false },
       { code: 'M05_TRANSFERS', label: 'Multi-entrepôts et transferts (Phase 2)', tier: 'phase_2', enabled: false, isMandatory: false },
       { code: 'M17_MULTICURRENCY', label: 'Multi-devises et taux de change (Phase 2)', tier: 'phase_2', enabled: false, isMandatory: false },
-      { code: 'M08_OMNICHANNEL', label: 'Messenger et Instagram DM (Phase 2)', tier: 'phase_2', enabled: false, isMandatory: false }
+      { code: 'M08_OMNICHANNEL', label: 'Messenger et Instagram DM (Phase 2)', tier: 'phase_2', enabled: false, isMandatory: false },
+      { code: 'M20_CONTROL_PLANE', label: 'Console de parc d’instances (Éditeur)', tier: 'phase_2', enabled: false, isMandatory: false },
+      { code: 'M12_PAYMENT_GATEWAYS', label: 'Passerelles & liens de paiement en ligne', tier: 'phase_2', enabled: false, isMandatory: false },
+      { code: 'M13_PREDICTIVE_ANALYTICS', label: 'ROI publicitaire & prédictif stocks/leads', tier: 'phase_2', enabled: false, isMandatory: false },
+      { code: 'M11_ROUTE_OPTIMIZATION', label: 'Optimisation algorithmique des tournées', tier: 'phase_2', enabled: false, isMandatory: false },
+      { code: 'M18_ACCOUNTING', label: 'Comptabilité générale partie double & ERP', tier: 'phase_2', enabled: false, isMandatory: false },
+      { code: 'M19_EXTENSIONS', label: 'Marketplace d’extensions & Webhooks sortants', tier: 'phase_2', enabled: false, isMandatory: false }
     ];
 
     for (const mod of modules) {
@@ -141,7 +147,9 @@ export async function runSeed(): Promise<void> {
       { documentType: 'delivery_mission', prefix: 'MIS', padLength: 6 },
       { documentType: 'cash_remittance', prefix: 'REM', padLength: 6 },
       { documentType: 'purchase_order', prefix: 'PO', padLength: 6 },
-      { documentType: 'stock_transfer', prefix: 'TRF', padLength: 6 }
+      { documentType: 'stock_transfer', prefix: 'TRF', padLength: 6 },
+      { documentType: 'delivery_route', prefix: 'RTE', padLength: 6 },
+      { documentType: 'journal_entry', prefix: 'ECR', padLength: 6 }
     ];
     for (const rule of numberingDefaults) {
       await prisma.numberingRule.upsert({

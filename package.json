@@ -1,6 +1,6 @@
 {
   "name": "tchoply",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Tchoply — Plateforme logicielle métier modulaire déployable en instance dédiée",
   "engines": {
@@ -18,10 +18,10 @@
     "prisma:validate": "npm run prisma:validate --workspace=@tchoply/api",
     "prisma:generate": "npm run prisma:generate --workspace=@tchoply/api",
     "openapi:generate": "npm run openapi:export --workspace=@tchoply/api && npm run generate --workspace=@tchoply/api-contracts",
-    "build": "npm run build --workspace=@tchoply/config && npm run build --workspace=@tchoply/api-contracts && npm run build --workspace=@tchoply/ui && npm run build --workspace=@tchoply/api && npm run build --workspace=@tchoply/worker && npm run build --workspace=@tchoply/web",
-    "typecheck": "npm run typecheck --workspace=@tchoply/config && npm run typecheck --workspace=@tchoply/api-contracts && npm run typecheck --workspace=@tchoply/ui && npm run typecheck --workspace=@tchoply/api && npm run typecheck --workspace=@tchoply/worker && npm run typecheck --workspace=@tchoply/web",
+    "build": "npm run build --workspace=@tchoply/config && npm run build --workspace=@tchoply/api-contracts && npm run build --workspace=@tchoply/ui && npm run build --workspace=@tchoply/api && npm run build --workspace=@tchoply/worker && npm run build --workspace=@tchoply/mobile && npm run build --workspace=@tchoply/web",
+    "typecheck": "npm run typecheck --workspace=@tchoply/config && npm run typecheck --workspace=@tchoply/api-contracts && npm run typecheck --workspace=@tchoply/ui && npm run typecheck --workspace=@tchoply/api && npm run typecheck --workspace=@tchoply/worker && npm run typecheck --workspace=@tchoply/mobile && npm run typecheck --workspace=@tchoply/web",
     "lint": "eslint .",
-    "test": "npm run test --workspace=@tchoply/config && npm run test --workspace=@tchoply/api && npm run test --workspace=@tchoply/worker",
+    "test": "npm run test --workspace=@tchoply/config && npm run test --workspace=@tchoply/api && npm run test --workspace=@tchoply/worker && npm run test --workspace=@tchoply/mobile",
     "ci:check": "npm run prisma:validate && npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {

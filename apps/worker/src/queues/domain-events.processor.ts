@@ -1,7 +1,8 @@
-import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import {
   AiGatewayService,
   AutomationsService,
+  ExtensionsService,
   PrismaService,
   StructuredLoggerService,
   WHATSAPP_ADAPTER_TOKEN,
@@ -36,7 +37,8 @@ export class DomainEventsProcessor implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly aiGateway: AiGatewayService,
     private readonly automations: AutomationsService,
-    @Inject(WHATSAPP_ADAPTER_TOKEN) private readonly whatsappAdapter: WhatsAppChannelAdapter
+    @Inject(WHATSAPP_ADAPTER_TOKEN) private readonly whatsappAdapter: WhatsAppChannelAdapter,
+    @Optional() private readonly extensions?: ExtensionsService
   ) {}
 
   onModuleInit(): void {
@@ -160,6 +162,16 @@ export class DomainEventsProcessor implements OnModuleInit, OnModuleDestroy {
       payload,
       correlationId
     });
+
+    // 3. Diffusion sécurisée HMAC-SHA256 vers les extensions/ERP abonnés (Phase 2 — M19_EXTENSIONS)
+    if (this.extensions) {
+      await this.extensions.dispatchEventToExtensions({
+        outboxEventId,
+        eventType,
+        payload,
+        correlationId
+      });
+    }
 
     this.logger.info('Événement domaine traité par le worker', {
       module: 'worker-domain-events',

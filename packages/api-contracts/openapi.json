@@ -4739,12 +4739,911 @@
           "currencies"
         ]
       }
+    },
+    "/api/v1/control-plane/overview": {
+      "get": {
+        "operationId": "ControlPlaneController_getOverview",
+        "parameters": [
+          {
+            "name": "licenseStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "healthStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Vue flotte des instances dédiées Tchoply (Phase 2 — M20_CONTROL_PLANE)",
+        "tags": [
+          "control-plane"
+        ]
+      }
+    },
+    "/api/v1/control-plane/instances": {
+      "post": {
+        "operationId": "ControlPlaneController_createInstance",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateManagedInstanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Enregistrer une instance cliente dédiée dans le registre flotte",
+        "tags": [
+          "control-plane"
+        ]
+      }
+    },
+    "/api/v1/control-plane/instances/{id}": {
+      "patch": {
+        "operationId": "ControlPlaneController_updateInstance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateManagedInstanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mettre à jour licence, profil ou modules d’une instance gérée",
+        "tags": [
+          "control-plane"
+        ]
+      }
+    },
+    "/api/v1/control-plane/instances/{id}/probe": {
+      "post": {
+        "operationId": "ControlPlaneController_probeInstance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Sonder activement /health/ready d’une instance dédiée (anti-SSRF)",
+        "tags": [
+          "control-plane"
+        ]
+      }
+    },
+    "/api/v1/control-plane/instances/{id}/rollouts": {
+      "post": {
+        "operationId": "ControlPlaneController_createRollout",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRolloutJobDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Planifier ou lancer un déploiement de nouvelle release SemVer",
+        "tags": [
+          "control-plane"
+        ]
+      }
+    },
+    "/api/v1/control-plane/rollouts/{jobId}": {
+      "patch": {
+        "operationId": "ControlPlaneController_updateRollout",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRolloutJobDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Faire progresser ou clôturer une tâche de déploiement (succeeded/rolled_back/failed)",
+        "tags": [
+          "control-plane"
+        ]
+      }
+    },
+    "/api/v1/payment-gateways/configs": {
+      "get": {
+        "operationId": "PaymentGatewaysController_listConfigs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les passerelles de paiement configurées (Phase 2 — M12_PAYMENT_GATEWAYS)",
+        "tags": [
+          "payment-gateways"
+        ]
+      },
+      "put": {
+        "operationId": "PaymentGatewaysController_upsertConfig",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertPaymentGatewayConfigDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Créer ou mettre à jour une configuration de passerelle de paiement (secretRef uniquement)",
+        "tags": [
+          "payment-gateways"
+        ]
+      }
+    },
+    "/api/v1/payment-gateways/links": {
+      "get": {
+        "operationId": "PaymentGatewaysController_listLinks",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les liens de règlement générés",
+        "tags": [
+          "payment-gateways"
+        ]
+      },
+      "post": {
+        "operationId": "PaymentGatewaysController_createLink",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Générer un lien de paiement en ligne pour une commande existante",
+        "tags": [
+          "payment-gateways"
+        ]
+      }
+    },
+    "/api/v1/payment-gateways/links/{id}/cancel": {
+      "post": {
+        "operationId": "PaymentGatewaysController_cancelLink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Annuler un lien de paiement encore en attente",
+        "tags": [
+          "payment-gateways"
+        ]
+      }
+    },
+    "/webhooks/payments/{gatewayCode}": {
+      "post": {
+        "operationId": "PaymentGatewaysWebhookController_receiveWebhook",
+        "parameters": [
+          {
+            "name": "gatewayCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentWebhookPayloadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Réception authentifiée HMAC-SHA256 et idempotente des webhooks de paiement automatisés",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/v1/predictive/ad-spends": {
+      "get": {
+        "operationId": "PredictiveAnalyticsController_listAdSpends",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les dépenses publicitaires enregistrées (Phase 2 — M13_PREDICTIVE_ANALYTICS)",
+        "tags": [
+          "predictive-analytics"
+        ]
+      },
+      "post": {
+        "operationId": "PredictiveAnalyticsController_createAdSpend",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdCampaignSpendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Enregistrer une dépense de campagne publicitaire pour le calcul ROAS/CAC",
+        "tags": [
+          "predictive-analytics"
+        ]
+      }
+    },
+    "/api/v1/predictive/ad-roi": {
+      "get": {
+        "operationId": "PredictiveAnalyticsController_getAdRoi",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 30,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Calculer ROAS, CAC, CPL et conversion par source publicitaire sur les paiements vérifiés",
+        "tags": [
+          "predictive-analytics"
+        ]
+      }
+    },
+    "/api/v1/predictive/stock-forecasts": {
+      "get": {
+        "operationId": "PredictiveAnalyticsController_getStockForecasts",
+        "parameters": [
+          {
+            "name": "windowDays",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 30,
+              "type": "string"
+            }
+          },
+          {
+            "name": "targetCoverageDays",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 30,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Prévoir les ruptures de stock et quantités recommandées de réapprovisionnement",
+        "tags": [
+          "predictive-analytics"
+        ]
+      }
+    },
+    "/api/v1/predictive/lead-scores": {
+      "get": {
+        "operationId": "PredictiveAnalyticsController_getLeadScores",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 50,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Calculer le scoring déterministe 0-100 et la priorité des prospects actifs",
+        "tags": [
+          "predictive-analytics"
+        ]
+      }
+    },
+    "/api/v1/routes": {
+      "get": {
+        "operationId": "RouteOptimizationController_listRoutes",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les tournées optimisées (Phase 2 — M11_ROUTE_OPTIMIZATION)",
+        "tags": [
+          "route-optimization"
+        ]
+      }
+    },
+    "/api/v1/routes/optimize": {
+      "post": {
+        "operationId": "RouteOptimizationController_optimize",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptimizeRoutesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Calculer et enregistrer une ou plusieurs tournées optimisées (Haversine + Nearest-Neighbor + 2-opt)",
+        "tags": [
+          "route-optimization"
+        ]
+      }
+    },
+    "/api/v1/routes/{id}/dispatch": {
+      "post": {
+        "operationId": "RouteOptimizationController_dispatch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Expédier une tournée optimisée et affecter les missions au livreur",
+        "tags": [
+          "route-optimization"
+        ]
+      }
+    },
+    "/api/v1/routes/{id}/complete": {
+      "post": {
+        "operationId": "RouteOptimizationController_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Clôturer une tournée expédiée",
+        "tags": [
+          "route-optimization"
+        ]
+      }
+    },
+    "/api/v1/routes/{id}/cancel": {
+      "post": {
+        "operationId": "RouteOptimizationController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Annuler une tournée non encore expédiée",
+        "tags": [
+          "route-optimization"
+        ]
+      }
+    },
+    "/api/v1/accounting/accounts": {
+      "get": {
+        "operationId": "AccountingController_listAccounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister le plan comptable configurable de l’instance (Phase 2 — M18_ACCOUNTING)",
+        "tags": [
+          "accounting"
+        ]
+      },
+      "post": {
+        "operationId": "AccountingController_createAccount",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLedgerAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Ajouter un compte au plan comptable",
+        "tags": [
+          "accounting"
+        ]
+      }
+    },
+    "/api/v1/accounting/accounts/bootstrap": {
+      "post": {
+        "operationId": "AccountingController_bootstrapAccounts",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Initialiser idempotemment le plan comptable standard neutre",
+        "tags": [
+          "accounting"
+        ]
+      }
+    },
+    "/api/v1/accounting/entries": {
+      "get": {
+        "operationId": "AccountingController_listEntries",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "journalCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les écritures comptables en partie double",
+        "tags": [
+          "accounting"
+        ]
+      },
+      "post": {
+        "operationId": "AccountingController_createEntry",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJournalEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer une écriture comptable en brouillon (vérification stricte Débit = Crédit)",
+        "tags": [
+          "accounting"
+        ]
+      }
+    },
+    "/api/v1/accounting/entries/{id}/post": {
+      "post": {
+        "operationId": "AccountingController_postEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Valider définitivement une écriture (devient immuable)",
+        "tags": [
+          "accounting"
+        ]
+      }
+    },
+    "/api/v1/accounting/entries/{id}/reverse": {
+      "post": {
+        "operationId": "AccountingController_reverseEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseJournalEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Contre-passer une écriture validée en générant son écriture miroir",
+        "tags": [
+          "accounting"
+        ]
+      }
+    },
+    "/api/v1/accounting/entries/sync-operations": {
+      "post": {
+        "operationId": "AccountingController_syncOperations",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Générer automatiquement et idempotemment les écritures depuis paiements, dépenses et achats",
+        "tags": [
+          "accounting"
+        ]
+      }
+    },
+    "/api/v1/accounting/trial-balance": {
+      "get": {
+        "operationId": "AccountingController_getTrialBalance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Calculer la balance générale équilibrée des comptes",
+        "tags": [
+          "accounting"
+        ]
+      }
+    },
+    "/api/v1/accounting/export/fec": {
+      "get": {
+        "operationId": "AccountingController_exportFec",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Exporter le fichier des écritures comptables au format ERP/FEC (TSV UTF-8)",
+        "tags": [
+          "accounting"
+        ]
+      }
+    },
+    "/api/v1/extensions/catalog": {
+      "get": {
+        "operationId": "ExtensionsController_getCatalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Consulter le catalogue de connecteurs & extensions (Phase 2 — M19_EXTENSIONS)",
+        "tags": [
+          "extensions"
+        ]
+      }
+    },
+    "/api/v1/extensions": {
+      "get": {
+        "operationId": "ExtensionsController_listInstalled",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les extensions installées et leurs dernières livraisons webhook",
+        "tags": [
+          "extensions"
+        ]
+      },
+      "post": {
+        "operationId": "ExtensionsController_install",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallExtensionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Installer et configurer une extension ou un webhook sortant signé HMAC",
+        "tags": [
+          "extensions"
+        ]
+      }
+    },
+    "/api/v1/extensions/{id}": {
+      "patch": {
+        "operationId": "ExtensionsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExtensionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Activer, désactiver ou reconfigurer une extension installée",
+        "tags": [
+          "extensions"
+        ]
+      }
+    },
+    "/api/v1/extensions/{id}/test-webhook": {
+      "post": {
+        "operationId": "ExtensionsController_testWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Envoyer un événement extension.ping signé HMAC pour tester le récepteur tiers",
+        "tags": [
+          "extensions"
+        ]
+      }
     }
   },
   "info": {
     "title": "Tchoply API",
     "description": "API métier modulaire de Tchoply déployée en instance dédiée (/api/v1). Contrats OpenAPI faisant autorité pour le back-office Web et la PWA terrain.",
-    "version": "1.2.0",
+    "version": "2.0.0",
     "contact": {}
   },
   "tags": [],
@@ -7462,6 +8361,602 @@
           "quoteCurrencyCode",
           "rateDecimal"
         ]
+      },
+      "CreateManagedInstanceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CLIENT-001"
+          },
+          "companyDisplayName": {
+            "type": "string",
+            "example": "Société Distribution Alpha"
+          },
+          "domain": {
+            "type": "string",
+            "example": "app.client-alpha.example"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "ha"
+            ],
+            "default": "standard"
+          },
+          "currentReleaseTag": {
+            "type": "string",
+            "example": "v2.0.0"
+          },
+          "targetReleaseTag": {
+            "type": "string",
+            "example": "v2.0.0"
+          },
+          "licenseStatus": {
+            "type": "string",
+            "enum": [
+              "trial",
+              "active",
+              "suspended",
+              "expired"
+            ],
+            "default": "active"
+          },
+          "licenseExpiresAt": {
+            "type": "string",
+            "example": "2027-12-31T23:59:59Z"
+          },
+          "enabledModulesSnapshot": {
+            "example": [
+              "M01_AUTH",
+              "M02_CATALOG",
+              "M16_PROCUREMENT"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "companyDisplayName",
+          "domain",
+          "currentReleaseTag"
+        ]
+      },
+      "UpdateManagedInstanceDto": {
+        "type": "object",
+        "properties": {
+          "companyDisplayName": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "ha"
+            ]
+          },
+          "targetReleaseTag": {
+            "type": "object"
+          },
+          "licenseStatus": {
+            "type": "string",
+            "enum": [
+              "trial",
+              "active",
+              "suspended",
+              "expired"
+            ]
+          },
+          "licenseExpiresAt": {
+            "type": "object"
+          },
+          "enabledModulesSnapshot": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "object"
+          }
+        }
+      },
+      "CreateRolloutJobDto": {
+        "type": "object",
+        "properties": {
+          "toTag": {
+            "type": "string",
+            "example": "v2.1.0"
+          },
+          "initialStatus": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "running"
+            ],
+            "default": "planned"
+          },
+          "logSummary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "toTag"
+        ]
+      },
+      "UpdateRolloutJobDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "succeeded",
+              "rolled_back",
+              "failed"
+            ]
+          },
+          "logSummary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "UpsertPaymentGatewayConfigDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "stripe_main"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "generic_webhook",
+              "stripe",
+              "paystack",
+              "flutterwave",
+              "cinetpay",
+              "stub"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Passerelle Carte / Mobile Principale"
+          },
+          "apiBaseUrl": {
+            "type": "object",
+            "example": "https://api.gateway.example/v1"
+          },
+          "secretRef": {
+            "type": "string",
+            "example": "PAYMENT_STRIPE_API_KEY"
+          },
+          "webhookSecretRef": {
+            "type": "string",
+            "example": "PAYMENT_STRIPE_WEBHOOK_SECRET"
+          },
+          "supportedCurrencies": {
+            "example": [
+              "EUR",
+              "USD"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isDefault": {
+            "type": "boolean",
+            "default": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "default": "active"
+          }
+        },
+        "required": [
+          "code",
+          "provider",
+          "displayName",
+          "secretRef",
+          "webhookSecretRef"
+        ]
+      },
+      "CreatePaymentLinkDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "gatewayCode": {
+            "type": "string",
+            "description": "Code passerelle (sinon passerelle par défaut)"
+          },
+          "amountMinor": {
+            "type": "number",
+            "description": "Montant en unités mineures (sinon solde restant dû de la commande)"
+          },
+          "expiresInHours": {
+            "type": "number",
+            "default": 24,
+            "description": "Durée de validité en heures (1 à 168)"
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      },
+      "PaymentWebhookPayloadDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "providerRef": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "example": "paid"
+          },
+          "amountMinor": {
+            "type": "number"
+          },
+          "currencyCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CreateAdCampaignSpendDto": {
+        "type": "object",
+        "properties": {
+          "sourceCode": {
+            "type": "string",
+            "example": "facebook_ads"
+          },
+          "externalCampaignId": {
+            "type": "string",
+            "example": "CMP-2026-Q4-01"
+          },
+          "campaignName": {
+            "type": "string",
+            "example": "Campagne Acquisition Catalogue Q4"
+          },
+          "periodStart": {
+            "type": "string",
+            "example": "2026-12-01T00:00:00Z"
+          },
+          "periodEnd": {
+            "type": "string",
+            "example": "2026-12-31T23:59:59Z"
+          },
+          "spendMinor": {
+            "type": "number",
+            "example": 150000
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "EUR"
+          },
+          "impressions": {
+            "type": "number",
+            "example": 45000
+          },
+          "clicks": {
+            "type": "number",
+            "example": 1200
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceCode",
+          "externalCampaignId",
+          "campaignName",
+          "periodStart",
+          "periodEnd",
+          "spendMinor"
+        ]
+      },
+      "OptimizeRouteStopDto": {
+        "type": "object",
+        "properties": {
+          "missionId": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "example": 4.0511
+          },
+          "longitude": {
+            "type": "number",
+            "example": 9.7679
+          },
+          "label": {
+            "type": "string",
+            "example": "Secteur Nord — Client #12"
+          }
+        },
+        "required": [
+          "missionId",
+          "latitude",
+          "longitude",
+          "label"
+        ]
+      },
+      "OptimizeRoutesDto": {
+        "type": "object",
+        "properties": {
+          "plannedDate": {
+            "type": "string",
+            "example": "2026-12-30T08:00:00Z"
+          },
+          "depotLat": {
+            "type": "number",
+            "example": 4.0483
+          },
+          "depotLng": {
+            "type": "number",
+            "example": 9.7043
+          },
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptimizeRouteStopDto"
+            }
+          },
+          "courierUserIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxStopsPerRoute": {
+            "type": "number",
+            "default": 12
+          },
+          "averageSpeedKmh": {
+            "type": "number",
+            "default": 25
+          },
+          "serviceMinutesPerStop": {
+            "type": "number",
+            "default": 8
+          },
+          "returnToDepot": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "plannedDate",
+          "depotLat",
+          "depotLng",
+          "stops"
+        ]
+      },
+      "CreateLedgerAccountDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "512"
+          },
+          "label": {
+            "type": "string",
+            "example": "Banque et comptes de règlement"
+          },
+          "accountClass": {
+            "type": "string",
+            "enum": [
+              "asset",
+              "liability",
+              "equity",
+              "revenue",
+              "expense"
+            ]
+          },
+          "normalSide": {
+            "type": "string",
+            "enum": [
+              "debit",
+              "credit"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "accountClass",
+          "normalSide"
+        ]
+      },
+      "JournalLineInputDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "example": "Encaissement commande CMD-2026-0001"
+          },
+          "debitMinor": {
+            "type": "number",
+            "example": 25000
+          },
+          "creditMinor": {
+            "type": "number",
+            "example": 0
+          }
+        },
+        "required": [
+          "accountId",
+          "label",
+          "debitMinor",
+          "creditMinor"
+        ]
+      },
+      "CreateJournalEntryDto": {
+        "type": "object",
+        "properties": {
+          "journalCode": {
+            "type": "string",
+            "example": "OD"
+          },
+          "entryDate": {
+            "type": "string",
+            "example": "2026-12-29T12:00:00Z"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PIECE-2026-001"
+          },
+          "description": {
+            "type": "string",
+            "example": "Régularisation de caisse"
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "EUR"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JournalLineInputDto"
+            }
+          }
+        },
+        "required": [
+          "journalCode",
+          "entryDate",
+          "reference",
+          "description",
+          "lines"
+        ]
+      },
+      "ReverseJournalEntryDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Erreur d’imputation sur le compte de charges"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "InstallExtensionDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "example": "erp-ledger-sync"
+          },
+          "name": {
+            "type": "string",
+            "example": "Connecteur ERP / Comptabilité Externe"
+          },
+          "version": {
+            "type": "string",
+            "example": "1.0.0"
+          },
+          "category": {
+            "type": "string",
+            "example": "erp"
+          },
+          "description": {
+            "type": "string",
+            "example": "Synchronise en temps réel les écritures et paiements vérifiés vers un ERP tiers."
+          },
+          "webhookUrl": {
+            "type": "object",
+            "example": "https://erp.partner.example/hooks/tchoply"
+          },
+          "webhookSecretRef": {
+            "type": "object",
+            "example": "EXT_ERP_WEBHOOK_SECRET"
+          },
+          "subscribedEvents": {
+            "example": [
+              "payment.verified",
+              "accounting.entry_posted"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grantedScopes": {
+            "example": [
+              "orders:read",
+              "accounting:read"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "version",
+          "category",
+          "description"
+        ]
+      },
+      "UpdateExtensionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "webhookUrl": {
+            "type": "object"
+          },
+          "webhookSecretRef": {
+            "type": "object"
+          },
+          "subscribedEvents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grantedScopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       }
     }
   }

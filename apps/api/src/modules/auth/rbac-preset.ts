@@ -87,7 +87,14 @@ export const PERMISSION_CATALOG: ReadonlyArray<PermissionDefinition> = [
   { code: 'procurement:view:all', module: 'procurement', action: 'view', scope: 'all', description: 'Consulter fournisseurs et bons de commande achats (Phase 2)' },
   { code: 'procurement:manage:all', module: 'procurement', action: 'manage', scope: 'all', description: 'Créer, valider et réceptionner les achats fournisseurs (Phase 2)' },
   { code: 'stocks:transfer:all', module: 'stocks', action: 'transfer', scope: 'all', description: 'Créer, expédier et réceptionner les transferts inter-entrepôts (Phase 2)' },
-  { code: 'currencies:manage:all', module: 'currencies', action: 'manage', scope: 'all', description: 'Configurer les devises secondaires et taux de change (Phase 2)' }
+  { code: 'currencies:manage:all', module: 'currencies', action: 'manage', scope: 'all', description: 'Configurer les devises secondaires et taux de change (Phase 2)' },
+  { code: 'control_plane:manage:all', module: 'control_plane', action: 'manage', scope: 'all', description: 'Administrer le parc d’instances clientes et les releases (Control Plane)' },
+  { code: 'payments:gateways:manage', module: 'finances', action: 'manage', scope: 'all', description: 'Configurer passerelles et générer des liens de paiement en ligne' },
+  { code: 'analytics:predictive:view', module: 'reports', action: 'view', scope: 'all', description: 'Consulter ROI publicitaire, prévisions stock et scoring prospects' },
+  { code: 'deliveries:optimize:all', module: 'deliveries', action: 'manage', scope: 'all', description: 'Optimiser et découper algorithmiquement les tournées de livraison' },
+  { code: 'accounting:view:all', module: 'accounting', action: 'view', scope: 'all', description: 'Consulter plan comptable, journaux, balance et grand livre' },
+  { code: 'accounting:manage:all', module: 'accounting', action: 'manage', scope: 'all', description: 'Comptabiliser écritures en partie double, contre-passations et exports FEC/ERP' },
+  { code: 'extensions:manage:all', module: 'extensions', action: 'manage', scope: 'all', description: 'Installer extensions et gérer les webhooks sortants signés' }
 ];
 
 const ALL_PERMISSION_CODES = PERMISSION_CATALOG.map((p) => p.code);
@@ -113,13 +120,18 @@ export const STANDARD_ROLE_PRESETS: ReadonlyArray<RolePresetDefinition> = [
       'deliveries:view:all',
       'finances:view:all',
       'finances:validate:all',
+      'accounting:view:all',
+      'accounting:manage:all',
+      'payments:gateways:manage',
       'reports:view:all',
       'reports:export:all',
       'media:view:all',
       'procurement:view:all',
       'procurement:manage:all',
       'stocks:transfer:all',
-      'currencies:manage:all'
+      'currencies:manage:all',
+      'analytics:predictive:view',
+      'accounting:view:all'
     ]
   },
   {
@@ -206,6 +218,7 @@ export const STANDARD_ROLE_PRESETS: ReadonlyArray<RolePresetDefinition> = [
       'orders:view:all',
       'deliveries:view:all',
       'deliveries:manage:all',
+      'deliveries:optimize:all',
       'finances:view:all',
       'media:view:all',
       'media:upload:all'
@@ -237,13 +250,18 @@ export const STANDARD_ROLE_PRESETS: ReadonlyArray<RolePresetDefinition> = [
       'deliveries:view:all',
       'finances:view:all',
       'finances:validate:all',
+      'accounting:view:all',
+      'accounting:manage:all',
+      'payments:gateways:manage',
       'reports:view:all',
       'reports:export:all',
       'media:view:all',
       'procurement:view:all',
       'procurement:manage:all',
       'stocks:transfer:all',
-      'currencies:manage:all'
+      'currencies:manage:all',
+      'analytics:predictive:view',
+      'accounting:view:all'
     ]
   }
 ];
