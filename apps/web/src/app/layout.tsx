@@ -1,18 +1,25 @@
 import '@tchoply/ui/tokens.css';
 import type { Metadata, Viewport } from 'next';
+import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { parseWebConfig } from '@tchoply/config';
 import { SessionProvider } from '@/lib/session-provider';
 import './globals.css';
 
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-inter'
+});
+
 export const metadata: Metadata = {
-  title: 'Tchoply — Instance dédiée',
+  title: 'Tchoply — Gestion commerciale et opérations',
   description: 'Gestion commerciale, relation client, stocks, livraisons et pilotage opérationnel.',
   manifest: '/manifest.webmanifest'
 };
 
 export const viewport: Viewport = {
-  themeColor: '#1d4ed8',
+  themeColor: '#4338ca',
   width: 'device-width',
   initialScale: 1
 };
@@ -31,8 +38,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   });
 
   return (
-    <html lang="fr">
-      <body>
+    <html lang="fr" className={inter.variable}>
+      <body className="min-h-screen bg-canvas text-ink-primary antialiased">
         <SessionProvider apiBaseUrl={webConfig.NEXT_PUBLIC_API_BASE_URL}>
           {children}
         </SessionProvider>

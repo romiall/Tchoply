@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import type { ApiConfig } from '@tchoply/config';
 import { API_CONFIG_TOKEN } from '../../common/config/app-config.module';
 import { CrmModule } from '../crm/crm.module';
+import {
+  OmnichannelAdminController,
+  OmnichannelWebhookController
+} from './omnichannel.controller';
+import { OmnichannelService } from './omnichannel.service';
 import { WhatsAppAdminController } from './whatsapp-admin.controller';
 import {
   InMemoryWhatsAppAdapter,
@@ -14,9 +19,15 @@ import { WhatsAppWebhookController } from './whatsapp-webhook.controller';
 
 @Module({
   imports: [CrmModule],
-  controllers: [WhatsAppWebhookController, WhatsAppAdminController],
+  controllers: [
+    WhatsAppWebhookController,
+    WhatsAppAdminController,
+    OmnichannelWebhookController,
+    OmnichannelAdminController
+  ],
   providers: [
     WhatsAppService,
+    OmnichannelService,
     {
       provide: WHATSAPP_ADAPTER_TOKEN,
       inject: [API_CONFIG_TOKEN],
@@ -30,6 +41,6 @@ import { WhatsAppWebhookController } from './whatsapp-webhook.controller';
       }
     }
   ],
-  exports: [WhatsAppService, WHATSAPP_ADAPTER_TOKEN]
+  exports: [WhatsAppService, OmnichannelService, WHATSAPP_ADAPTER_TOKEN]
 })
 export class WhatsAppModule {}

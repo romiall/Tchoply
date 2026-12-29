@@ -9,13 +9,16 @@ import {
   Req
 } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import type { StockTransferStatus } from '@prisma/client';
 import { CurrentActor, RequirePermissions } from '../auth/auth.decorators';
 import type { AuthenticatedActor, RequestWithActor } from '../auth/auth.types';
 import { InventoryService } from './inventory.service';
 import { StockLedgerService } from './stock-ledger.service';
+import { StockTransfersService } from './stock-transfers.service';
 import {
   CreateInventoryCountDto,
   CreateStockLocationDto,
+  CreateStockTransferDto,
   RecordStockAdjustmentDto,
   RecordStockMovementDto,
   RejectInventoryCountDto
@@ -26,7 +29,8 @@ import {
 export class StocksController {
   constructor(
     private readonly ledger: StockLedgerService,
-    private readonly inventory: InventoryService
+    private readonly inventory: InventoryService,
+    private readonly transfers: StockTransfersService
   ) {}
 
   @Get('locations')
@@ -194,5 +198,57 @@ export class StocksController {
     @Req() req: RequestWithActor
   ) {
     return this.inventory.reject(id, dto.reason, actor, req.correlationId ?? 'unknown');
+  }
+
+  @Get('transfers')
+  @RequirePermissions('stocks:view:all')
+  @ApiQuery({ name: 'status', required: false })
+  @ApiOperation({ summary: 'Lister les transferts inter-entrepôts (Phase 2 — M05_TRANSFERS)' })
+  listTransfers(@Query('status') status?: StockTransferStatus) {
+    return this.transfers.listTransfers(status);
+  }
+
+  @Post('transfers')
+  @RequirePermissions('stocks:transfer:all', 'stocks:manage:all')
+  @ApiOperation({ summary: 'Créer un ordre de transfert inter-entrepôts en brouillon' })
+  createTransfer(
+    @Body() dto: CreateStockTransferDto,
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() req: RequestWithActor
+  ) {
+    return this.transfers.createTransfer(dto, actor, req.correlationId ?? 'unknown');
+  }
+
+  @Post('transfers/:id/dispatch')
+  @RequirePermissions('stocks:transfer:all', 'stocks:manage:all')
+  @ApiOperation({ summary: 'Expédier un transfert (transfer_out sur stock disponible source)' })
+  dispatchTransfer(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() req: RequestWithActor
+  ) {
+    return this.transfers.dispatchTransfer(id, actor, req.correlationId ?? 'unknown');
+  }
+
+  @Post('transfers/:id/receive')
+  @RequirePermissions('stocks:transfer:all', 'stocks:manage:all')
+  @ApiOperation({ summary: 'Réceptionner un transfert en transit (transfer_in sur destination)' })
+  receiveTransfer(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() req: RequestWithActor
+  ) {
+    return this.transfers.receiveTransfer(id, actor, req.correlationId ?? 'unknown');
+  }
+
+  @Post('transfers/:id/cancel')
+  @RequirePermissions('stocks:transfer:all', 'stocks:manage:all')
+  @ApiOperation({ summary: 'Annuler un transfert (retour compensatoire si en transit)' })
+  cancelTransfer(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentActor() actor: AuthenticatedActor,
+    @Req() req: RequestWithActor
+  ) {
+    return this.transfers.cancelTransfer(id, actor, req.correlationId ?? 'unknown');
   }
 }

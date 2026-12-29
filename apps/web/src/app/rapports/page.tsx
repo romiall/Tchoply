@@ -1,8 +1,29 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { InlineAlert, PageHeader, StatusBadge, SurfaceCard } from '@tchoply/ui';
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Bot,
+  Boxes,
+  Download,
+  RefreshCw,
+  ShoppingBag,
+  Truck,
+  Wallet
+} from 'lucide-react';
+import {
+  Button,
+  InlineAlert,
+  MoneyValue,
+  PageHeader,
+  Skeleton,
+  StatCard,
+  StatusBadge,
+  SurfaceCard
+} from '@tchoply/ui';
 import { BackofficeFrame } from '@/components/BackofficeFrame';
+import { formatDateTime } from '@/lib/formatters';
 import { useSession } from '@/lib/session-provider';
 
 interface DashboardResponse {
@@ -50,11 +71,6 @@ interface DashboardResponse {
   };
 }
 
-function formatDashAmount(amountMinor: number, exponent: number, symbol: string): string {
-  const factor = 10 ** Math.max(0, exponent);
-  return `${(amountMinor / factor).toFixed(Math.max(0, exponent))} ${symbol}`;
-}
-
 interface MarginsResponse {
   currencyCode: string;
   currencyExponent: number;
@@ -74,12 +90,22 @@ interface MarginsResponse {
   }>;
 }
 
+const DEFINITION_LABELS: Record<string, string> = {
+  confirmedRevenueMinor: 'Chiffre d’affaires confirmé',
+  verifiedCollectedMinor: 'Encaissements vérifiés',
+  declaredPendingMinor: 'Encaissements déclarés (en attente)',
+  lowStockAlertsCount: 'Alertes de stock bas',
+  openSyncConflictsCount: 'Conflits terrain ouverts',
+  openDiscrepanciesCount: 'Écarts de caisse ouverts'
+};
+
 export default function RapportsPage() {
   const { actor, bootstrap, apiRequest } = useSession();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [margins, setMargins] = useState<MarginsResponse | null>(null);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [exportingKey, setExportingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const expensesEnabled = bootstrap.enabledModules.includes('M12_EXPENSES');
@@ -93,7 +119,9 @@ export default function RapportsPage() {
         expensesEnabled && (actor?.permissions.includes('catalog:view_cost:all') ?? false);
       const [res, m] = await Promise.all([
         apiRequest<DashboardResponse>('/api/v1/reports/dashboard'),
-        canSeeMargins ? apiRequest<MarginsResponse>('/api/v1/reports/margins').catch(() => null) : Promise.resolve(null)
+        canSeeMargins
+          ? apiRequest<MarginsResponse>('/api/v1/reports/margins').catch(() => null)
+          : Promise.resolve(null)
       ]);
       setData(res);
       setMargins(m);
@@ -109,6 +137,9 @@ export default function RapportsPage() {
     format: 'xlsx' | 'pdf'
   ) => {
     setExportNotice(null);
+    setError(null);
+    const key = `${dataset}-${format}`;
+    setExportingKey(key);
     try {
       const res = await apiRequest<{ job: { id: string }; rowCount: number }>(
         '/api/v1/exports/analytical',
@@ -119,10 +150,12 @@ export default function RapportsPage() {
         }
       );
       setExportNotice(
-        `Export ${format.toUpperCase()} (${dataset}) généré (${res.rowCount} ligne(s)). Téléchargeable dans Imports & Exports.`
+        `Export ${format.toUpperCase()} généré (${res.rowCount} ligne(s)). Disponible au téléchargement dans Imports & Exports.`
       );
     } catch {
       setError('Export analytique refusé ou non autorisé pour ce jeu de données.');
+    } finally {
+      setExportingKey(null);
     }
   };
 
@@ -143,214 +176,428 @@ export default function RapportsPage() {
       ]}
     >
       <PageHeader
-        title="Tableau de bord & Rapports essentiels"
+        title="Tableau de bord"
         subtitle={
           data
-            ? `Calculé le ${new Date(data.computedAtUtc).toLocaleString('fr-FR')} · Devise d’instance : ${data.currencyCode}`
-            : 'Indicateurs opérationnels calculés sur les données autorisées de votre rôle'
+            ? `Données calculées le ${formatDateTime(data.computedAtUtc)} · Devise ${data.currencyCode}`
+            : 'Indicateurs vérifiés sur le périmètre autorisé par votre rôle.'
         }
         actions={
-          <button
-            type="button"
-            onClick={() => void loadDashboard()}
-            style={{ padding: '0.4rem 0.75rem', cursor: 'pointer' }}
-          >
+          <Button variant="outline" size="sm" onClick={() => void loadDashboard()} loading={loading}>
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             Actualiser
-          </button>
+          </Button>
         }
       />
 
-      {error && (
-        <div style={{ marginBottom: '1rem' }}>
-          <InlineAlert tone="danger" title="Erreur">
+      {error ? (
+        <div className="mb-5">
+          <InlineAlert tone="danger" title="Erreur de chargement" onDismiss={() => setError(null)}>
             {error}
           </InlineAlert>
         </div>
-      )}
+      ) : null}
 
-      {/* US-13.01 : ne jamais afficher un 0 provisoire pendant le chargement */}
+      {/* US-13.01 / UX/UI §4.2 : squelettes dédiés, jamais de zéros provisoires */}
       {loading || !data ? (
-        <InlineAlert tone="info" title="Calcul des indicateurs en cours…">
-          Agrégation des données métier autorisées pour votre profil.
-        </InlineAlert>
+        <div className="space-y-5" aria-busy="true">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-28 w-full" />
+          </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Skeleton className="h-44 w-full" />
+            <Skeleton className="h-44 w-full" />
+          </div>
+        </div>
       ) : (
-        <div style={{ display: 'grid', gap: '1rem' }}>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(17rem, 1fr))',
-              gap: '0.85rem'
-            }}
-          >
-            {data.commercial && (
-              <SurfaceCard
-                title="Activité commerciale"
-                subtitle={`Périmètre : ${data.commercial.scope === 'all' ? 'Global' : 'Affecté uniquement'}`}
-              >
-                <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.9rem' }}>
-                  <div>
-                    CA confirmé :{' '}
-                    <strong>
-                      {formatDashAmount(
-                        data.commercial.confirmedRevenueMinor,
-                        data.currencyExponent,
-                        data.currencySymbol
-                      )}
-                    </strong>
-                  </div>
-                  <div>Commandes confirmées : {data.commercial.confirmedOrdersCount}</div>
-                  <div>Commandes livrées : {data.commercial.deliveredOrdersCount}</div>
-                  <div>Contacts actifs : {data.commercial.contactsCount}</div>
-                </div>
-              </SurfaceCard>
-            )}
+        <div className="space-y-6">
+          {/* Rangée de KPIs synthétiques (strictement les métriques réelles autorisées) */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {data.commercial ? (
+              <StatCard
+                label="Ventes confirmées"
+                href="/commandes"
+                icon={<ShoppingBag className="h-4 w-4" />}
+                value={
+                  <MoneyValue
+                    amountMinor={data.commercial.confirmedRevenueMinor}
+                    exponent={data.currencyExponent}
+                    currencySymbol={data.currencySymbol}
+                  />
+                }
+                helper={`${data.commercial.confirmedOrdersCount} confirmée(s) · ${data.commercial.deliveredOrdersCount} livrée(s)`}
+                badge={
+                  <StatusBadge
+                    tone="info"
+                    label={data.commercial.scope === 'all' ? 'Périmètre global' : 'Mon périmètre'}
+                  />
+                }
+              />
+            ) : null}
 
-            {data.stocks && (
-              <SurfaceCard title="Stocks & Réservations">
-                <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.9rem' }}>
-                  <div>Lignes de stock suivies : {data.stocks.trackedBalanceLines}</div>
-                  <div>Réservations actives : {data.stocks.activeReservationsCount}</div>
-                  <div>
-                    Alertes seuil bas :{' '}
+            {data.finances ? (
+              <StatCard
+                label="Encaissements vérifiés"
+                href="/finances"
+                icon={<Wallet className="h-4 w-4" />}
+                value={
+                  <MoneyValue
+                    amountMinor={data.finances.verifiedCollectedMinor}
+                    exponent={data.currencyExponent}
+                    currencySymbol={data.currencySymbol}
+                    tone="verified"
+                  />
+                }
+                helper="Paiements contrôlés uniquement"
+                badge={
+                  <StatusBadge
+                    tone="warning"
+                    label={`Déclarés : ${data.finances.declaredPendingMinor > 0 ? 'en attente' : '0'}`}
+                  />
+                }
+              />
+            ) : null}
+
+            {data.stocks ? (
+              <StatCard
+                label="Alertes stock"
+                href="/stocks"
+                icon={<Boxes className="h-4 w-4" />}
+                value={data.stocks.lowStockAlertsCount}
+                helper={`${data.stocks.trackedBalanceLines} ligne(s) · ${data.stocks.activeReservationsCount} réservation(s)`}
+                badge={
+                  <StatusBadge
+                    tone={data.stocks.lowStockAlertsCount > 0 ? 'warning' : 'success'}
+                    label={data.stocks.lowStockAlertsCount > 0 ? 'À surveiller' : 'Normal'}
+                  />
+                }
+              />
+            ) : null}
+
+            {data.deliveries ? (
+              <StatCard
+                label="Missions de livraison"
+                href="/livraisons"
+                icon={<Truck className="h-4 w-4" />}
+                value={data.deliveries.totalMissions}
+                helper={`${data.deliveries.inTransitCount} en tournée · ${data.deliveries.deliveredCount} livrée(s)`}
+                badge={
+                  data.deliveries.openSyncConflictsCount > 0 ? (
                     <StatusBadge
-                      label={String(data.stocks.lowStockAlertsCount)}
-                      tone={data.stocks.lowStockAlertsCount > 0 ? 'warning' : 'success'}
+                      tone="danger"
+                      label={`${data.deliveries.openSyncConflictsCount} conflit(s)`}
                     />
-                  </div>
-                </div>
-              </SurfaceCard>
-            )}
-
-            {data.deliveries && (
-              <SurfaceCard title="Livraisons & Terrain">
-                <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.9rem' }}>
-                  <div>Total missions : {data.deliveries.totalMissions}</div>
-                  <div>En tournée : {data.deliveries.inTransitCount}</div>
-                  <div>Livrées : {data.deliveries.deliveredCount}</div>
-                  <div>Échecs / Reports : {data.deliveries.failedOrRescheduledCount}</div>
-                  <div>
-                    Conflits PWA ouverts :{' '}
-                    <StatusBadge
-                      label={String(data.deliveries.openSyncConflictsCount)}
-                      tone={data.deliveries.openSyncConflictsCount > 0 ? 'danger' : 'success'}
-                    />
-                  </div>
-                </div>
-              </SurfaceCard>
-            )}
-
-            {data.finances && (
-              <SurfaceCard title="Finances opérationnelles">
-                <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.9rem' }}>
-                  <div>
-                    Encaissements vérifiés :{' '}
-                    <strong>
-                      {formatDashAmount(
-                        data.finances.verifiedCollectedMinor,
-                        data.currencyExponent,
-                        data.currencySymbol
-                      )}
-                    </strong>
-                  </div>
-                  <div>
-                    Déclarés (non vérifiés) :{' '}
-                    <StatusBadge
-                      label={formatDashAmount(
-                        data.finances.declaredPendingMinor,
-                        data.currencyExponent,
-                        data.currencySymbol
-                      )}
-                      tone="warning"
-                    />
-                  </div>
-                  <div>Remboursements validés : {data.finances.validatedRefundsMinor}</div>
-                  <div>Remises en attente : {data.finances.pendingRemittancesCount}</div>
-                  <div>Écarts ouverts : {data.finances.openDiscrepanciesCount}</div>
-                </div>
-              </SurfaceCard>
-            )}
-
-            {data.ai && (
-              <SurfaceCard title="Gouvernance & Coûts IA">
-                <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.9rem' }}>
-                  <div>Appels IA sur la période : {data.ai.totalCalls}</div>
-                  <div>Coût estimé : {data.ai.totalEstimatedCostMinor}</div>
-                  <div>Bascules fallback : {data.ai.fallbackCount}</div>
-                  <div>Annulés par reprise humaine : {data.ai.cancelledByTakeoverCount}</div>
-                </div>
-              </SurfaceCard>
-            )}
+                  ) : (
+                    <StatusBadge tone="success" label="Synchronisé" />
+                  )
+                }
+              />
+            ) : null}
           </div>
 
-          <SurfaceCard title="Définitions des indicateurs">
-            <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.85rem' }}>
-              {Object.entries(data.definitions).map(([k, desc]) => (
-                <li key={k}>
-                  <code>{k}</code> : {desc}
-                </li>
-              ))}
-            </ul>
-          </SurfaceCard>
+          {/* Détails par domaine autorisé */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {data.commercial ? (
+              <SurfaceCard
+                title="Activité commerciale"
+                subtitle="Commandes et base contacts sur la période"
+                action={
+                  <Button asChild variant="ghost" size="sm">
+                    <a href="/commandes">
+                      Voir commandes
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </Button>
+                }
+              >
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Total commandes</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.commercial.totalOrdersCount}
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Contacts actifs</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.commercial.contactsCount}
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Commandes livrées</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.commercial.deliveredOrdersCount}
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Commandes annulées</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.commercial.cancelledOrdersCount}
+                    </dd>
+                  </div>
+                </dl>
+              </SurfaceCard>
+            ) : null}
 
-          {margins && (
+            {data.finances ? (
+              <SurfaceCard
+                title="Finances & Caisse"
+                subtitle="Distinction stricte entre montants déclarés et vérifiés"
+                action={
+                  <Button asChild variant="ghost" size="sm">
+                    <a href="/finances">
+                      Ouvrir finances
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </Button>
+                }
+              >
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="rounded-md bg-status-success-bg/50 p-3 border border-status-success-border">
+                    <dt className="text-xs text-status-success-fg font-medium">Paiements vérifiés</dt>
+                    <dd className="mt-1 text-lg font-semibold">
+                      <MoneyValue
+                        amountMinor={data.finances.verifiedCollectedMinor}
+                        exponent={data.currencyExponent}
+                        currencySymbol={data.currencySymbol}
+                        tone="verified"
+                      />
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-status-warning-bg/60 p-3 border border-status-warning-border">
+                    <dt className="text-xs text-status-warning-fg font-medium">
+                      Déclarés (non vérifiés)
+                    </dt>
+                    <dd className="mt-1 text-lg font-semibold">
+                      <MoneyValue
+                        amountMinor={data.finances.declaredPendingMinor}
+                        exponent={data.currencyExponent}
+                        currencySymbol={data.currencySymbol}
+                        tone="declared"
+                      />
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Remises en attente</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.finances.pendingRemittancesCount}
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Écarts de caisse ouverts</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.finances.openDiscrepanciesCount}
+                    </dd>
+                  </div>
+                </dl>
+              </SurfaceCard>
+            ) : null}
+
+            {data.deliveries ? (
+              <SurfaceCard
+                title="Livraisons & Terrain"
+                subtitle="Suivi des tournées et incidents"
+                action={
+                  <Button asChild variant="ghost" size="sm">
+                    <a href="/livraisons">
+                      Voir missions
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </Button>
+                }
+              >
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Planifiées / Affectées</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.deliveries.plannedOrAssignedCount}
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">En tournée</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.deliveries.inTransitCount}
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Échecs / Reports</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.deliveries.failedOrRescheduledCount}
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Conflits de synchronisation</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.deliveries.openSyncConflictsCount}
+                    </dd>
+                  </div>
+                </dl>
+              </SurfaceCard>
+            ) : null}
+
+            {data.ai ? (
+              <SurfaceCard
+                title="Gouvernance & Coûts IA"
+                subtitle="Suivi des appels et reprises humaines"
+                action={
+                  <Button asChild variant="ghost" size="sm">
+                    <a href="/administration/ia">
+                      Gérer l’IA
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </Button>
+                }
+              >
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary flex items-center gap-1.5">
+                      <Bot className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                      Appels sur la période
+                    </dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.ai.totalCalls}
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Coût estimé</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      <MoneyValue
+                        amountMinor={data.ai.totalEstimatedCostMinor}
+                        exponent={data.currencyExponent}
+                        currencySymbol={data.currencySymbol}
+                      />
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Bascules repli</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.ai.fallbackCount}
+                    </dd>
+                  </div>
+                  <div className="rounded-md bg-surface-subtle p-3 border border-line-subtle">
+                    <dt className="text-xs text-ink-secondary">Annulés (reprise humaine)</dt>
+                    <dd className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {data.ai.cancelledByTakeoverCount}
+                    </dd>
+                  </div>
+                </dl>
+              </SurfaceCard>
+            ) : null}
+          </div>
+
+          {/* Marges et résultat opérationnel (si module activé) */}
+          {margins ? (
             <SurfaceCard
-              title="Marges brutes & Résultat net opérationnel (V1 Extended M12_EXPENSES)"
+              title="Marges et résultat net opérationnel"
               subtitle={
                 margins.hasUnknownCosts
-                  ? `Attention : ${margins.unknownCostLinesCount} ligne(s) sans coût d’achat — affichées en « marge inconnue » (jamais 0).`
+                  ? `${margins.unknownCostLinesCount} ligne(s) sans coût d’achat renseigné (exclues du calcul plutôt que forcées à 0).`
                   : 'Couverture complète des coûts d’achat sur la période.'
               }
+              action={
+                margins.hasUnknownCosts ? (
+                  <StatusBadge
+                    tone="warning"
+                    icon={<AlertTriangle className="h-3.5 w-3.5" />}
+                    label="Calcul partiel"
+                  />
+                ) : (
+                  <StatusBadge tone="success" label="Complet" />
+                )
+              }
             >
-              <div style={{ display: 'grid', gap: '0.4rem', fontSize: '0.9rem' }}>
-                <div>
-                  Marge brute connue :{' '}
-                  <strong>
-                    {formatDashAmount(margins.knownGrossMarginMinor, margins.currencyExponent, margins.currencySymbol)}
-                  </strong>
+              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-sm">
+                <div className="rounded-md bg-surface-subtle p-3.5 border border-line-subtle">
+                  <dt className="text-xs text-ink-secondary">Marge brute connue</dt>
+                  <dd className="mt-1 text-xl font-semibold">
+                    <MoneyValue
+                      amountMinor={margins.knownGrossMarginMinor}
+                      exponent={margins.currencyExponent}
+                      currencySymbol={margins.currencySymbol}
+                    />
+                  </dd>
                 </div>
-                <div>
-                  Dépenses validées :{' '}
-                  {formatDashAmount(margins.validatedExpensesMinor, margins.currencyExponent, margins.currencySymbol)}
+                <div className="rounded-md bg-surface-subtle p-3.5 border border-line-subtle">
+                  <dt className="text-xs text-ink-secondary">Dépenses validées</dt>
+                  <dd className="mt-1 text-xl font-semibold">
+                    <MoneyValue
+                      amountMinor={margins.validatedExpensesMinor}
+                      exponent={margins.currencyExponent}
+                      currencySymbol={margins.currencySymbol}
+                    />
+                  </dd>
                 </div>
-                <div>
-                  Résultat net opérationnel :{' '}
-                  <strong>
-                    {formatDashAmount(margins.netOperatingResultMinor, margins.currencyExponent, margins.currencySymbol)}
-                  </strong>{' '}
-                  {margins.hasUnknownCosts && <StatusBadge label="Partiel (coûts manquants)" tone="warning" />}
+                <div className="rounded-md bg-surface-subtle p-3.5 border border-line-subtle">
+                  <dt className="text-xs text-ink-secondary">Résultat net opérationnel</dt>
+                  <dd className="mt-1 text-xl font-semibold">
+                    <MoneyValue
+                      amountMinor={margins.netOperatingResultMinor}
+                      exponent={margins.currencyExponent}
+                      currencySymbol={margins.currencySymbol}
+                      tone={margins.netOperatingResultMinor >= 0 ? 'verified' : 'discrepancy'}
+                    />
+                  </dd>
                 </div>
-              </div>
+              </dl>
             </SurfaceCard>
-          )}
+          ) : null}
 
-          {advExportsEnabled && (
+          {/* Exports analytiques si activés */}
+          {advExportsEnabled ? (
             <SurfaceCard
-              title="Exports analytiques multi-formats (V1 Extended M13_EXPORTS_ADV)"
-              subtitle="Filtrés strictement selon les permissions et le périmètre de votre rôle."
+              title="Exports analytiques"
+              subtitle="Génération asynchrone filtrée selon les permissions de votre rôle."
             >
-              {exportNotice && (
-                <div style={{ marginBottom: '0.6rem' }}>
-                  <InlineAlert tone="success" title="Export généré">
+              {exportNotice ? (
+                <div className="mb-4">
+                  <InlineAlert tone="success" title="Export prêt" onDismiss={() => setExportNotice(null)}>
                     {exportNotice}
                   </InlineAlert>
                 </div>
-              )}
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <button type="button" onClick={() => void handleAnalyticalExport('orders', 'xlsx')}>
-                  Commandes (.xlsx)
-                </button>
-                <button type="button" onClick={() => void handleAnalyticalExport('orders', 'pdf')}>
-                  Commandes (.pdf)
-                </button>
-                <button type="button" onClick={() => void handleAnalyticalExport('stocks', 'xlsx')}>
-                  Stocks (.xlsx)
-                </button>
-                <button type="button" onClick={() => void handleAnalyticalExport('finances', 'pdf')}>
-                  Finances (.pdf)
-                </button>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { ds: 'orders', fmt: 'xlsx', label: 'Commandes (.xlsx)' },
+                    { ds: 'orders', fmt: 'pdf', label: 'Commandes (.pdf)' },
+                    { ds: 'stocks', fmt: 'xlsx', label: 'Stocks (.xlsx)' },
+                    { ds: 'finances', fmt: 'pdf', label: 'Finances (.pdf)' }
+                  ] as const
+                ).map((item) => (
+                  <Button
+                    key={`${item.ds}-${item.fmt}`}
+                    variant="outline"
+                    size="sm"
+                    loading={exportingKey === `${item.ds}-${item.fmt}`}
+                    onClick={() => void handleAnalyticalExport(item.ds, item.fmt)}
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    {item.label}
+                  </Button>
+                ))}
               </div>
             </SurfaceCard>
-          )}
+          ) : null}
+
+          {/* Règles de calcul des indicateurs */}
+          <SurfaceCard
+            title="Règles de calcul des indicateurs"
+            subtitle="Transparence des périmètres et statuts pris en compte."
+          >
+            <dl className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-sm">
+              {Object.entries(data.definitions).map(([k, desc]) => (
+                <div key={k} className="rounded-md bg-surface-subtle px-3.5 py-2.5 border border-line-subtle">
+                  <dt className="text-xs font-semibold text-ink-primary">
+                    {DEFINITION_LABELS[k] ?? k}
+                  </dt>
+                  <dd className="mt-0.5 text-xs text-ink-secondary">{desc}</dd>
+                </div>
+              ))}
+            </dl>
+          </SurfaceCard>
         </div>
       )}
     </BackofficeFrame>

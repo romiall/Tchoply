@@ -1,13 +1,30 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Package, Plus, RefreshCw, Search, Tag } from 'lucide-react';
 import { TchoplyApiError } from '@tchoply/api-contracts';
 import {
+  Button,
   DataTable,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   FilterBar,
   InlineAlert,
+  Input,
+  Label,
+  MoneyValue,
   PageHeader,
   PermissionGate,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  StatCard,
   StatusBadge,
   SurfaceCard
 } from '@tchoply/ui';
@@ -37,40 +54,79 @@ interface CatalogProductItem {
 
 export default function CataloguePage() {
   const { actor, bootstrap, apiRequest } = useSession();
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState('all');
   const [items, setItems] = useState<CatalogProductItem[]>([]);
+
+  // Modal nouveau produit
+  const [createOpen, setCreateOpen] = useState(false);
   const [newRef, setNewRef] = useState('');
   const [newName, setNewName] = useState('');
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Modal définir tarif
+  const [priceTarget, setPriceTarget] = useState<{
+    productName: string;
+    variantId: string;
+    sku: string;
+  } | null>(null);
+  const [priceType, setPriceType] = useState<'sale' | 'promo' | 'cost'>('sale');
+  const [priceAmount, setPriceAmount] = useState('');
+
+  const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; text: string } | null>(
+    null
+  );
 
   const canViewCost = actor?.permissions.includes('catalog:view_cost:all') ?? false;
+  const canManagePrices =
+    (actor?.permissions.includes('catalog:manage_prices:all') ?? false) ||
+    (actor?.permissions.includes('catalog:manage_cost:all') ?? false);
 
   const loadProducts = useCallback(async () => {
-    const params = new URLSearchParams();
-    if (search.trim()) params.set('search', search.trim());
-    if (status) params.set('status', status);
-    const data = await apiRequest<{ items: CatalogProductItem[] }>(
-      `/api/v1/catalog/products?${params.toString()}`
-    );
-    setItems(data.items);
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set('search', search.trim());
+      if (status && status !== 'all') params.set('status', status);
+      const data = await apiRequest<{ items: CatalogProductItem[] }>(
+        `/api/v1/catalog/products?${params.toString()}`
+      );
+      setItems(data.items);
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof TchoplyApiError ? err.message : 'Impossible de charger le catalogue.'
+      });
+    } finally {
+      setLoading(false);
+    }
   }, [apiRequest, search, status]);
 
   useEffect(() => {
     if (actor) void loadProducts();
   }, [actor, loadProducts]);
 
+  const metrics = useMemo(() => {
+    const active = items.filter((p) => p.status === 'active').length;
+    const archived = items.filter((p) => p.status === 'archived').length;
+    const withPromo = items.filter((p) => p.variants[0]?.effectivePrice?.appliedType === 'promo').length;
+    return { total: items.length, active, archived, withPromo };
+  }, [items]);
+
   const handleCreateProduct = async (e: FormEvent) => {
     e.preventDefault();
     setFeedback(null);
+    setSubmitting(true);
     try {
       await apiRequest('/api/v1/catalog/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reference: newRef, name: newName })
+        body: JSON.stringify({ reference: newRef.trim(), name: newName.trim() })
       });
       setNewRef('');
       setNewName('');
+      setCreateOpen(false);
       setFeedback({ tone: 'success', text: 'Produit et variante par défaut créés.' });
       await loadProducts();
     } catch (err) {
@@ -78,6 +134,39 @@ export default function CataloguePage() {
         tone: 'danger',
         text: err instanceof TchoplyApiError ? err.message : 'Erreur lors de la création.'
       });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSavePrice = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!priceTarget) return;
+    setFeedback(null);
+    setSubmitting(true);
+    try {
+      const factor = 10 ** Math.max(0, bootstrap.currencyExponent);
+      const amountMinor = Math.round(Number(priceAmount) * factor);
+      await apiRequest(`/api/v1/catalog/variants/${priceTarget.variantId}/prices`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          priceType,
+          amountMinor,
+          currencyCode: bootstrap.currencyCode
+        })
+      });
+      setPriceTarget(null);
+      setPriceAmount('');
+      setFeedback({ tone: 'success', text: 'Tarif enregistré côté serveur.' });
+      await loadProducts();
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof TchoplyApiError ? err.message : 'Échec de mise à jour du tarif.'
+      });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -85,100 +174,112 @@ export default function CataloguePage() {
     <BackofficeFrame requiredModule="M04" requiredPermissions={['catalog:view:all']}>
       <PageHeader
         title="Catalogue produits"
-        subtitle="Référentiel produits, variantes et tarification serveur"
+        subtitle="Référentiel articles, tarification centralisée côté serveur et disponibilités indicatives."
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={() => void loadProducts()}>
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Actualiser
+            </Button>
+            <PermissionGate actorPermissions={actor?.permissions ?? []} anyOf={['catalog:create:all']}>
+              <Button onClick={() => setCreateOpen(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Nouveau produit
+              </Button>
+            </PermissionGate>
+          </>
+        }
       />
 
-      <div style={{ display: 'grid', gap: '1.25rem' }}>
-        {feedback && (
-          <InlineAlert tone={feedback.tone} title={feedback.tone === 'success' ? 'Succès' : 'Erreur'}>
+      <div className="space-y-5">
+        {feedback ? (
+          <InlineAlert
+            tone={feedback.tone}
+            title={feedback.tone === 'success' ? 'Catalogue mis à jour' : 'Action impossible'}
+            onDismiss={() => setFeedback(null)}
+          >
             {feedback.text}
           </InlineAlert>
-        )}
+        ) : null}
 
-        <PermissionGate actorPermissions={actor?.permissions ?? []} anyOf={['catalog:create:all']}>
-          <SurfaceCard title="Nouveau produit">
-            <form
-              onSubmit={(e) => void handleCreateProduct(e)}
-              style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'end' }}
-            >
-              <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.85rem' }}>
-                Référence / SKU
-                <input
-                  required
-                  value={newRef}
-                  onChange={(e) => setNewRef(e.target.value)}
-                  placeholder="PRD-001"
-                  style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid var(--tchoply-border-strong)' }}
-                />
-              </label>
-              <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.85rem', flex: 1, minWidth: '14rem' }}>
-                Désignation
-                <input
-                  required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Nom du produit"
-                  style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid var(--tchoply-border-strong)' }}
-                />
-              </label>
-              <button
-                type="submit"
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '6px',
-                  border: 'none',
-                  backgroundColor: 'var(--tchoply-brand-accent)',
-                  color: 'var(--tchoply-ink-inverse)',
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                Ajouter
-              </button>
-            </form>
-          </SurfaceCard>
-        </PermissionGate>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard label="Produits affichés" value={metrics.total} loading={loading} icon={<Package className="h-4 w-4" />} />
+          <StatCard label="Actifs" value={metrics.active} loading={loading} icon={<Package className="h-4 w-4" />} />
+          <StatCard label="En promotion" value={metrics.withPromo} loading={loading} icon={<Tag className="h-4 w-4" />} />
+          <StatCard label="Archivés" value={metrics.archived} loading={loading} icon={<Package className="h-4 w-4" />} />
+        </div>
 
         <FilterBar>
-          <input
-            placeholder="Rechercher par nom, référence ou SKU…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ flex: 1, minWidth: '14rem', padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid var(--tchoply-border-strong)' }}
-          />
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid var(--tchoply-border-strong)' }}
-          >
-            <option value="">Tous les statuts</option>
-            <option value="active">Actifs</option>
-            <option value="archived">Archivés</option>
-          </select>
-          <button
-            type="button"
-            onClick={() => void loadProducts()}
-            style={{
-              padding: '0.45rem 0.9rem',
-              borderRadius: '6px',
-              border: '1px solid var(--tchoply-border-strong)',
-              backgroundColor: 'var(--tchoply-surface-card)',
-              cursor: 'pointer'
-            }}
-          >
+          <div className="relative flex-1 min-w-[14rem]">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              aria-hidden="true"
+            />
+            <Input
+              placeholder="Rechercher par nom, référence ou SKU…"
+              aria-label="Rechercher un produit"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void loadProducts();
+              }}
+              className="pl-9"
+            />
+          </div>
+          <div className="w-full sm:w-48">
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger aria-label="Filtrer par statut produit">
+                <SelectValue placeholder="Tous les statuts" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tous les statuts</SelectItem>
+                <SelectItem value="active">Actifs</SelectItem>
+                <SelectItem value="archived">Archivés</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => void loadProducts()}>
             Rechercher
-          </button>
+          </Button>
         </FilterBar>
 
-        <SurfaceCard>
+        <SurfaceCard noPadding>
           <DataTable
+            loading={loading}
             rows={items}
             rowKey={(p) => p.id}
             emptyTitle="Aucun produit trouvé"
             emptyDescription="Créez un premier produit ou élargissez vos critères de recherche."
+            emptyAction={
+              <PermissionGate actorPermissions={actor?.permissions ?? []} anyOf={['catalog:create:all']}>
+                <Button size="sm" onClick={() => setCreateOpen(true)}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Nouveau produit
+                </Button>
+              </PermissionGate>
+            }
             columns={[
-              { key: 'ref', header: 'Référence', render: (p) => <code>{p.reference}</code> },
-              { key: 'name', header: 'Produit', render: (p) => p.name },
+              {
+                key: 'name',
+                header: 'Produit',
+                render: (p) => (
+                  <div>
+                    <span className="font-semibold text-ink-primary">{p.name}</span>
+                    {p.category ? (
+                      <span className="block text-xs text-ink-secondary">{p.category.name}</span>
+                    ) : null}
+                  </div>
+                )
+              },
+              {
+                key: 'ref',
+                header: 'Référence',
+                render: (p) => (
+                  <span className="rounded bg-surface-muted px-2 py-0.5 font-mono text-xs text-ink-primary">
+                    {p.reference}
+                  </span>
+                )
+              },
               {
                 key: 'status',
                 header: 'Statut',
@@ -191,38 +292,193 @@ export default function CataloguePage() {
               },
               {
                 key: 'price',
-                header: 'Prix serveur',
+                header: 'Prix de vente',
                 align: 'right',
+                numeric: true,
                 render: (p) => {
                   const eff = p.variants[0]?.effectivePrice;
-                  if (!eff) return 'Non défini';
-                  const divisor = Math.pow(10, eff.currencyExponent);
-                  return `${(eff.amountMinor / divisor).toFixed(eff.currencyExponent)} ${bootstrap.currencySymbol} ${eff.appliedType === 'promo' ? '(Promo)' : ''}`;
+                  if (!eff) return <span className="text-xs text-ink-muted">Non défini</span>;
+                  return (
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <MoneyValue
+                        amountMinor={eff.amountMinor}
+                        exponent={eff.currencyExponent}
+                        currencySymbol={bootstrap.currencySymbol}
+                        className="font-semibold"
+                      />
+                      {eff.appliedType === 'promo' ? (
+                        <StatusBadge tone="info" label="Promo" />
+                      ) : null}
+                    </div>
+                  );
                 }
               },
               ...(canViewCost
                 ? [
                     {
                       key: 'cost',
-                      header: 'Coût (restreint)',
+                      header: 'Coût d’achat',
                       align: 'right' as const,
+                      numeric: true,
                       render: (p: CatalogProductItem) => {
                         const cost = p.variants[0]?.prices.find((pr) => pr.priceType === 'cost');
-                        return cost ? `${cost.amountMinor} ${cost.currencyCode}` : '—';
+                        return cost ? (
+                          <MoneyValue
+                            amountMinor={cost.amountMinor}
+                            exponent={bootstrap.currencyExponent}
+                            currencySymbol={bootstrap.currencySymbol}
+                          />
+                        ) : (
+                          <span className="text-xs text-ink-muted">—</span>
+                        );
                       }
                     }
                   ]
                 : []),
               {
                 key: 'stock',
-                header: 'Dispo indicative',
+                header: 'Dispo. indicative',
                 align: 'right',
-                render: (p) => p.variants[0]?.indicativeStock.availableQty ?? 0
-              }
+                numeric: true,
+                render: (p) => {
+                  const qty = p.variants[0]?.indicativeStock.availableQty ?? 0;
+                  return (
+                    <StatusBadge
+                      tone={qty > 0 ? 'success' : 'warning'}
+                      label={`${qty} unité(s)`}
+                    />
+                  );
+                }
+              },
+              ...(canManagePrices
+                ? [
+                    {
+                      key: 'actions',
+                      header: 'Tarification',
+                      align: 'right' as const,
+                      render: (p: CatalogProductItem) => {
+                        const firstVar = p.variants[0];
+                        if (!firstVar) return null;
+                        return (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setPriceTarget({
+                                productName: p.name,
+                                variantId: firstVar.id,
+                                sku: firstVar.sku
+                              });
+                              setPriceType('sale');
+                              setPriceAmount('');
+                            }}
+                          >
+                            <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+                            Tarifier
+                          </Button>
+                        );
+                      }
+                    }
+                  ]
+                : [])
             ]}
           />
         </SurfaceCard>
       </div>
+
+      {/* Modal nouveau produit */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nouveau produit</DialogTitle>
+            <DialogDescription>
+              Une variante par défaut est créée automatiquement avec la référence indiquée.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleCreateProduct(e)} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="prod-ref">Référence / SKU *</Label>
+              <Input
+                id="prod-ref"
+                required
+                placeholder="Ex. PRD-001"
+                value={newRef}
+                onChange={(e) => setNewRef(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="prod-name">Désignation du produit *</Label>
+              <Input
+                id="prod-name"
+                required
+                placeholder="Ex. Panneau solaire 300W"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+                Annuler
+              </Button>
+              <Button type="submit" loading={submitting}>
+                Créer le produit
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal tarification */}
+      <Dialog open={Boolean(priceTarget)} onOpenChange={(o) => { if (!o) setPriceTarget(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Définir un tarif</DialogTitle>
+            <DialogDescription>
+              {priceTarget
+                ? `${priceTarget.productName} (Réf. ${priceTarget.sku}) — les tarifs font foi côté serveur.`
+                : ''}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleSavePrice(e)} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="price-type">Type de tarif</Label>
+              <Select value={priceType} onValueChange={(v) => setPriceType(v as 'sale' | 'promo' | 'cost')}>
+                <SelectTrigger id="price-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sale">Prix de vente standard</SelectItem>
+                  <SelectItem value="promo">Prix promotionnel</SelectItem>
+                  {actor?.permissions.includes('catalog:manage_cost:all') ? (
+                    <SelectItem value="cost">Coût d’achat (confidentiel)</SelectItem>
+                  ) : null}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="price-amount">Montant ({bootstrap.currencySymbol}) *</Label>
+              <Input
+                id="price-amount"
+                type="number"
+                min={0}
+                step="any"
+                required
+                placeholder="0"
+                value={priceAmount}
+                onChange={(e) => setPriceAmount(e.target.value)}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setPriceTarget(null)}>
+                Annuler
+              </Button>
+              <Button type="submit" loading={submitting}>
+                Enregistrer le tarif
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </BackofficeFrame>
   );
 }

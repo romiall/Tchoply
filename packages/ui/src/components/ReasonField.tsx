@@ -1,3 +1,7 @@
+'use client';
+
+import { Label, Textarea } from '../primitives/input';
+
 export interface ReasonFieldProps {
   id: string;
   label?: string;
@@ -5,6 +9,7 @@ export interface ReasonFieldProps {
   onChange: (value: string) => void;
   placeholder?: string;
   required?: boolean;
+  helperText?: string;
 }
 
 export function ReasonField({
@@ -13,18 +18,16 @@ export function ReasonField({
   value,
   onChange,
   placeholder = 'Précisez la raison métier de cette opération…',
-  required = true
+  required = true,
+  helperText
 }: ReasonFieldProps) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-      <label
-        htmlFor={id}
-        style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--tchoply-ink-primary)' }}
-      >
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>
         {label}
-        {required ? ' *' : ''}
-      </label>
-      <textarea
+        {required ? <span className="ml-0.5 text-status-danger-fg">*</span> : null}
+      </Label>
+      <Textarea
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -32,15 +35,8 @@ export function ReasonField({
         required={required}
         minLength={required ? 3 : undefined}
         rows={2}
-        style={{
-          width: '100%',
-          padding: '0.5rem 0.65rem',
-          borderRadius: 'var(--tchoply-radius-sm)',
-          border: '1px solid var(--tchoply-border-strong)',
-          fontFamily: 'inherit',
-          fontSize: '0.875rem'
-        }}
       />
+      {helperText ? <p className="text-xs text-ink-muted">{helperText}</p> : null}
     </div>
   );
 }

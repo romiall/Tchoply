@@ -1389,6 +1389,125 @@
         ]
       }
     },
+    "/api/v1/stocks/transfers": {
+      "get": {
+        "operationId": "StocksController_listTransfers",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les transferts inter-entrepôts (Phase 2 — M05_TRANSFERS)",
+        "tags": [
+          "stocks"
+        ]
+      },
+      "post": {
+        "operationId": "StocksController_createTransfer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStockTransferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un ordre de transfert inter-entrepôts en brouillon",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/transfers/{id}/dispatch": {
+      "post": {
+        "operationId": "StocksController_dispatchTransfer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Expédier un transfert (transfer_out sur stock disponible source)",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/transfers/{id}/receive": {
+      "post": {
+        "operationId": "StocksController_receiveTransfer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Réceptionner un transfert en transit (transfer_in sur destination)",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
+    "/api/v1/stocks/transfers/{id}/cancel": {
+      "post": {
+        "operationId": "StocksController_cancelTransfer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Annuler un transfert (retour compensatoire si en transit)",
+        "tags": [
+          "stocks"
+        ]
+      }
+    },
     "/api/v1/contacts": {
       "get": {
         "operationId": "CrmController_listContacts",
@@ -2299,6 +2418,84 @@
         "summary": "Synchroniser les templates approuvés directement depuis Meta Cloud API",
         "tags": [
           "whatsapp"
+        ]
+      }
+    },
+    "/webhooks/meta/omnichannel": {
+      "get": {
+        "operationId": "OmnichannelWebhookController_verify",
+        "parameters": [
+          {
+            "name": "hub.mode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.verify_token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.challenge",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Challenge de vérification Meta Messenger / Instagram DM (Phase 2)",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "post": {
+        "operationId": "OmnichannelWebhookController_receive",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Ingestion HMAC idempotente Messenger & Instagram DM vers Discussions SSE",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/v1/omnichannel/integrations": {
+      "put": {
+        "operationId": "OmnichannelAdminController_upsert",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertOmnichannelIntegrationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Configurer un canal Messenger ou Instagram DM (Phase 2 — M08_OMNICHANNEL)",
+        "tags": [
+          "omnichannel"
         ]
       }
     },
@@ -4181,12 +4378,295 @@
           "quotes"
         ]
       }
+    },
+    "/api/v1/procurement/suppliers": {
+      "get": {
+        "operationId": "ProcurementController_listSuppliers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les fournisseurs de l’instance (Phase 2 — M16_PROCUREMENT)",
+        "tags": [
+          "procurement"
+        ]
+      },
+      "post": {
+        "operationId": "ProcurementController_createSupplier",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSupplierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer une fiche fournisseur",
+        "tags": [
+          "procurement"
+        ]
+      }
+    },
+    "/api/v1/procurement/purchase-orders": {
+      "get": {
+        "operationId": "ProcurementController_listPurchaseOrders",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les bons de commande fournisseur",
+        "tags": [
+          "procurement"
+        ]
+      },
+      "post": {
+        "operationId": "ProcurementController_createPurchaseOrder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePurchaseOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Créer un bon de commande fournisseur en brouillon",
+        "tags": [
+          "procurement"
+        ]
+      }
+    },
+    "/api/v1/procurement/purchase-orders/{id}/order": {
+      "post": {
+        "operationId": "ProcurementController_markOrdered",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Valider et émettre un bon de commande auprès du fournisseur",
+        "tags": [
+          "procurement"
+        ]
+      }
+    },
+    "/api/v1/procurement/purchase-orders/{id}/receive": {
+      "post": {
+        "operationId": "ProcurementController_receive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceivePurchaseOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Réceptionner des marchandises et alimenter atomiquement le grand livre stock",
+        "tags": [
+          "procurement"
+        ]
+      }
+    },
+    "/api/v1/procurement/purchase-orders/{id}/cancel": {
+      "post": {
+        "operationId": "ProcurementController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Annuler un bon de commande non encore réceptionné",
+        "tags": [
+          "procurement"
+        ]
+      }
+    },
+    "/api/v1/currencies": {
+      "get": {
+        "operationId": "MulticurrencyController_listCurrencies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister les devises configurées sur l’instance (Phase 2 — M17_MULTICURRENCY)",
+        "tags": [
+          "currencies"
+        ]
+      },
+      "put": {
+        "operationId": "MulticurrencyController_upsertCurrency",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertCurrencyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Ajouter ou mettre à jour une devise active d’instance",
+        "tags": [
+          "currencies"
+        ]
+      }
+    },
+    "/api/v1/currencies/rates": {
+      "get": {
+        "operationId": "MulticurrencyController_listRates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lister l’historique des taux de change actifs",
+        "tags": [
+          "currencies"
+        ]
+      },
+      "post": {
+        "operationId": "MulticurrencyController_createRate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCurrencyRateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Enregistrer un nouveau taux de change daté",
+        "tags": [
+          "currencies"
+        ]
+      }
+    },
+    "/api/v1/currencies/convert": {
+      "get": {
+        "operationId": "MulticurrencyController_convert",
+        "parameters": [
+          {
+            "name": "amountMinor",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Convertir un montant en unités mineures côté serveur",
+        "tags": [
+          "currencies"
+        ]
+      }
     }
   },
   "info": {
     "title": "Tchoply API",
     "description": "API métier modulaire de Tchoply déployée en instance dédiée (/api/v1). Contrats OpenAPI faisant autorité pour le back-office Web et la PWA terrain.",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "contact": {}
   },
   "tags": [],
@@ -5132,6 +5612,53 @@
           "reason"
         ]
       },
+      "StockTransferLineInputDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 0.001
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
+      "CreateStockTransferDto": {
+        "type": "object",
+        "properties": {
+          "sourceLocationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "destinationLocationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockTransferLineInputDto"
+            }
+          }
+        },
+        "required": [
+          "sourceLocationId",
+          "destinationLocationId",
+          "reason",
+          "lines"
+        ]
+      },
       "CreateContactDto": {
         "type": "object",
         "properties": {
@@ -5685,6 +6212,37 @@
           "category",
           "status",
           "bodyPreview"
+        ]
+      },
+      "UpsertOmnichannelIntegrationDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "facebook_messenger",
+              "instagram_dm"
+            ]
+          },
+          "accountExternalId": {
+            "type": "string"
+          },
+          "pageOrIgId": {
+            "type": "string"
+          },
+          "displayHandle": {
+            "type": "string"
+          },
+          "secretRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "accountExternalId",
+          "pageOrIgId",
+          "displayHandle",
+          "secretRef"
         ]
       },
       "SendConversationReplyDto": {
@@ -6651,6 +7209,181 @@
             "description": "Doit être explicitement true pour autoriser la conversion d’un devis expiré aux tarifs catalogue courants."
           }
         }
+      },
+      "CreateSupplierDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "paymentTermsDays": {
+            "type": "number"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "PurchaseOrderLineInputDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderedQty": {
+            "type": "number"
+          },
+          "unitCostMinor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "variantId",
+          "orderedQty",
+          "unitCostMinor"
+        ]
+      },
+      "CreatePurchaseOrderDto": {
+        "type": "object",
+        "properties": {
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "destinationLocationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "currencyExponent": {
+            "type": "number"
+          },
+          "exchangeRateToBase": {
+            "type": "number"
+          },
+          "expectedDeliveryAt": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseOrderLineInputDto"
+            }
+          }
+        },
+        "required": [
+          "supplierId",
+          "destinationLocationId",
+          "lines"
+        ]
+      },
+      "ReceivePurchaseOrderLineDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantityReceived": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lineId",
+          "quantityReceived"
+        ]
+      },
+      "ReceivePurchaseOrderDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceivePurchaseOrderLineDto"
+            }
+          },
+          "updateCatalogCost": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "UpsertCurrencyDto": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "exponent": {
+            "type": "number"
+          },
+          "isBase": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "currencyCode",
+          "symbol",
+          "exponent"
+        ]
+      },
+      "CreateCurrencyRateDto": {
+        "type": "object",
+        "properties": {
+          "baseCurrencyCode": {
+            "type": "string"
+          },
+          "quoteCurrencyCode": {
+            "type": "string"
+          },
+          "rateDecimal": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "baseCurrencyCode",
+          "quoteCurrencyCode",
+          "rateDecimal"
+        ]
       }
     }
   }

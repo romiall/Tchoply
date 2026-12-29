@@ -1,15 +1,39 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CloudOff,
+  MapPin,
+  Navigation,
+  RefreshCw,
+  Truck,
+  Wallet,
+  Wifi
+} from 'lucide-react';
 import { TchoplyApiError } from '@tchoply/api-contracts';
 import {
+  Button,
   EmptyState,
   InlineAlert,
+  Input,
+  Label,
+  MoneyValue,
   PageHeader,
+  Separator,
   StatusBadge,
-  SurfaceCard
+  SurfaceCard,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger
 } from '@tchoply/ui';
 import { BackofficeFrame } from '@/components/BackofficeFrame';
+import {
+  formatProofTypeLabel,
+  getMissionStatusMeta
+} from '@/lib/formatters';
 import {
   enqueueOfflineOperation,
   listQueuedOperations,
@@ -35,15 +59,18 @@ interface UnremittedResponse {
 }
 
 export default function TerrainPwaPage() {
-  const { actor, apiRequest } = useSession();
+  const { actor, bootstrap, apiRequest } = useSession();
   const [activeTab, setActiveTab] = useState<'missions' | 'sync' | 'remises'>('missions');
   const [isOnline, setIsOnline] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [missions, setMissions] = useState<CachedMissionRecord[]>([]);
   const [queuedOps, setQueuedOps] = useState<QueuedDeliveryOperation[]>([]);
   const [unremitted, setUnremitted] = useState<UnremittedResponse | null>(null);
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'warning' | 'danger' | 'info'; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    tone: 'success' | 'warning' | 'danger' | 'info';
+    text: string;
+  } | null>(null);
 
-  // Saisie rapide livraison par mission
   const [proofCodeByMission, setProofCodeByMission] = useState<Record<string, string>>({});
   const [cashAmountByMission, setCashAmountByMission] = useState<Record<string, string>>({});
   const [incidentReasonByMission, setIncidentReasonByMission] = useState<Record<string, string>>({});
@@ -106,11 +133,12 @@ export default function TerrainPwaPage() {
     try {
       const data = await apiRequest<UnremittedResponse>('/api/v1/cash/remittances/unremitted');
       setUnremitted(data);
-      setDeclaredRemittance(String(data.expectedTotalMinor));
+      const factor = 10 ** Math.max(0, bootstrap.currencyExponent);
+      setDeclaredRemittance(String(data.expectedTotalMinor / factor));
     } catch {
       // Hors-ligne ou non autorisé
     }
-  }, [actor, apiRequest]);
+  }, [actor, apiRequest, bootstrap.currencyExponent]);
 
   const syncPendingBatch = useCallback(async () => {
     if (!actor || !isOnline) return;
@@ -118,6 +146,7 @@ export default function TerrainPwaPage() {
     const toSend = ops.filter((o) => o.syncState !== 'conflict');
     if (toSend.length === 0) return;
 
+    setSyncing(true);
     try {
       const res = await apiRequest<{
         results: Array<{
@@ -180,7 +209,6 @@ export default function TerrainPwaPage() {
         text: `Synchronisation terminée : ${confirmedCount} confirmée(s), ${conflictCount} conflit(s).`
       });
     } catch (err) {
-      // ADR-0011 / QA-WF-17 : si compte révoqué (401/403), purger immédiatement le cache local
       if (err instanceof TchoplyApiError && (err.status === 401 || err.status === 403)) {
         await purgePwaOfflineCache();
         setQueuedOps([]);
@@ -193,8 +221,10 @@ export default function TerrainPwaPage() {
       }
       setFeedback({
         tone: 'warning',
-        text: 'Réseau indisponible : les opérations restent conservées en attente sur votre appareil.'
+        text: 'Réseau indisponible : les opérations restent enregistrées en attente sur cet appareil.'
       });
+    } finally {
+      setSyncing(false);
     }
   }, [actor, isOnline, apiRequest, refreshLocalQueue, loadMissions, loadUnremitted]);
 
@@ -206,9 +236,7 @@ export default function TerrainPwaPage() {
   }, [actor, loadMissions, refreshLocalQueue, loadUnremitted]);
 
   useEffect(() => {
-    if (isOnline && actor) {
-      void syncPendingBatch();
-    }
+    if (isOnline && actor) void syncPendingBatch();
   }, [isOnline, actor, syncPendingBatch]);
 
   const queueMissionAction = async (
@@ -219,7 +247,9 @@ export default function TerrainPwaPage() {
     setFeedback(null);
 
     const code = proofCodeByMission[mission.id]?.trim();
-    const cashAmount = Number(cashAmountByMission[mission.id] ?? 0);
+    const factor = 10 ** Math.max(0, bootstrap.currencyExponent);
+    const cashInput = Number(cashAmountByMission[mission.id] ?? 0);
+    const cashMinor = Math.round(cashInput * factor);
     const incidentReason = incidentReasonByMission[mission.id]?.trim();
 
     if ((toStatus === 'failed' || toStatus === 'rescheduled') && !incidentReason) {
@@ -244,8 +274,8 @@ export default function TerrainPwaPage() {
           ? [{ proofType: 'recipient_code', codeValue: code, capturedAt: new Date().toISOString() }]
           : undefined,
       declaredPayment:
-        toStatus === 'delivered' && Number.isInteger(cashAmount) && cashAmount > 0
-          ? { paymentMethodCode: 'cash', amountMinor: cashAmount }
+        toStatus === 'delivered' && Number.isInteger(cashMinor) && cashMinor > 0
+          ? { paymentMethodCode: 'cash', amountMinor: cashMinor }
           : undefined,
       syncState: 'pending',
       createdAtIso: new Date().toISOString()
@@ -259,7 +289,7 @@ export default function TerrainPwaPage() {
     } else {
       setFeedback({
         tone: 'warning',
-        text: `Hors-ligne : l’action "${toStatus}" sur ${mission.missionNumber} est enregistrée EN ATTENTE DE SYNCHRONISATION (non encore confirmée).`
+        text: `Mode hors-ligne : l’action « ${getMissionStatusMeta(toStatus).label} » sur ${mission.missionNumber} est en attente de synchronisation serveur.`
       });
     }
   };
@@ -269,17 +299,19 @@ export default function TerrainPwaPage() {
     if (!unremitted || unremitted.payments.length === 0) return;
     setFeedback(null);
     try {
+      const factor = 10 ** Math.max(0, bootstrap.currencyExponent);
+      const declaredAmountMinor = Math.round(Number(declaredRemittance) * factor);
       await apiRequest('/api/v1/cash/remittances', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           paymentIds: unremitted.payments.map((p) => p.id),
-          declaredAmountMinor: Number(declaredRemittance)
+          declaredAmountMinor
         })
       });
       setFeedback({
         tone: 'success',
-        text: 'Remise de caisse soumise pour vérification comptable (en attente de validation).'
+        text: 'Remise de caisse soumise. Elle reste en attente de contrôle comptable.'
       });
       await loadUnremitted();
     } catch (err) {
@@ -298,271 +330,324 @@ export default function TerrainPwaPage() {
       requiredPermissions={['deliveries:execute:own', 'deliveries:manage:all']}
     >
       <PageHeader
-        title="PWA Livreur — Terrain"
-        subtitle="Missions affectées, mode hors-ligne IndexedDB, capture de preuves et soumission de remises"
+        title="Espace livreur"
+        subtitle="Vos missions affectées, preuves de remise, mode hors-ligne et déclarations de caisse."
         actions={
-          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge
-              label={isOnline ? 'En ligne' : 'Hors-ligne (Mode local)'}
               tone={isOnline ? 'success' : 'warning'}
+              icon={isOnline ? <Wifi className="h-3.5 w-3.5" /> : <CloudOff className="h-3.5 w-3.5" />}
+              label={isOnline ? 'En ligne' : 'Hors-ligne (local)'}
             />
             <StatusBadge
+              tone={conflictCount > 0 ? 'danger' : queuedOps.length > 0 ? 'warning' : 'success'}
               label={
                 conflictCount > 0
                   ? `${conflictCount} conflit(s)`
                   : queuedOps.length > 0
-                    ? `${queuedOps.length} en attente sync`
+                    ? `${queuedOps.length} à synchroniser`
                     : 'Synchronisé'
               }
-              tone={conflictCount > 0 ? 'danger' : queuedOps.length > 0 ? 'warning' : 'success'}
             />
           </div>
         }
       />
 
-      {feedback && (
-        <div style={{ marginBottom: '1rem' }}>
-          <InlineAlert tone={feedback.tone} title="Statut terrain">
+      {feedback ? (
+        <div className="mb-4">
+          <InlineAlert
+            tone={feedback.tone}
+            title="Statut terrain"
+            onDismiss={() => setFeedback(null)}
+          >
             {feedback.text}
           </InlineAlert>
         </div>
-      )}
+      ) : null}
 
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={() => setActiveTab('missions')}
-          style={{ padding: '0.45rem 0.85rem', fontWeight: activeTab === 'missions' ? 700 : 400 }}
-        >
-          Mes missions ({missions.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('sync')}
-          style={{ padding: '0.45rem 0.85rem', fontWeight: activeTab === 'sync' ? 700 : 400 }}
-        >
-          Synchronisation ({queuedOps.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('remises')}
-          style={{ padding: '0.45rem 0.85rem', fontWeight: activeTab === 'remises' ? 700 : 400 }}
-        >
-          Ma caisse / Remises
-        </button>
-      </div>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'missions' | 'sync' | 'remises')}>
+        <TabsList className="w-full sm:w-auto">
+          <TabsTrigger value="missions" className="flex-1 sm:flex-initial min-h-[40px]">
+            <Truck className="h-4 w-4" aria-hidden="true" />
+            Mes missions ({missions.length})
+          </TabsTrigger>
+          <TabsTrigger value="sync" className="flex-1 sm:flex-initial min-h-[40px]">
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Sync ({queuedOps.length})
+          </TabsTrigger>
+          <TabsTrigger value="remises" className="flex-1 sm:flex-initial min-h-[40px]">
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            Ma caisse
+          </TabsTrigger>
+        </TabsList>
 
-      {activeTab === 'missions' && (
-        <div style={{ display: 'grid', gap: '0.85rem' }}>
-          {missions.length === 0 ? (
-            <EmptyState
-              title="Aucune mission affectée"
-              description="Vos missions de livraison assignées s’afficheront ici et seront mises en cache pour le terrain."
-            />
-          ) : (
-            missions.map((m) => (
-              <SurfaceCard
-                key={m.id}
-                title={`${m.missionNumber} — ${m.order.contact.fullName}`}
-                subtitle={`Commande ${m.order.orderNumber ?? m.order.id.slice(0, 8)} · ${m.deliveryAddress ?? 'Adresse non renseignée'} · v${m.version}`}
-              >
-                <div style={{ display: 'grid', gap: '0.6rem' }}>
-                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <StatusBadge label={`Statut serveur : ${m.status}`} tone="info" />
-                    <StatusBadge
-                      label={`Preuves requises : ${m.requiredProofTypes.join(', ') || 'aucune'}`}
-                      tone="neutral"
-                    />
-                  </div>
-
-                  {m.status !== 'delivered' && m.status !== 'cancelled' && (
-                    <div style={{ display: 'grid', gap: '0.5rem' }}>
-                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          onClick={() => void queueMissionAction(m, 'in_transit')}
-                          style={{ padding: '0.4rem 0.7rem', cursor: 'pointer' }}
-                        >
-                          Démarrer tournée
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void queueMissionAction(m, 'arrived')}
-                          style={{ padding: '0.4rem 0.7rem', cursor: 'pointer' }}
-                        >
-                          Arrivé sur place
-                        </button>
-                      </div>
-
-                      <div
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))',
-                          gap: '0.45rem'
-                        }}
-                      >
-                        <input
-                          placeholder="Preuve (code destinataire / réf)"
-                          value={proofCodeByMission[m.id] ?? ''}
-                          onChange={(e) =>
-                            setProofCodeByMission((prev) => ({ ...prev, [m.id]: e.target.value }))
-                          }
-                          style={{ padding: '0.4rem' }}
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          placeholder="Encaissement déclaré (optionnel)"
-                          value={cashAmountByMission[m.id] ?? ''}
-                          onChange={(e) =>
-                            setCashAmountByMission((prev) => ({ ...prev, [m.id]: e.target.value }))
-                          }
-                          style={{ padding: '0.4rem' }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void queueMissionAction(m, 'delivered')}
-                          style={{
-                            padding: '0.45rem 0.8rem',
-                            border: 'none',
-                            borderRadius: 'var(--tchoply-radius-sm)',
-                            background: 'var(--tchoply-brand-accent)',
-                            color: 'var(--tchoply-ink-inverse)',
-                            fontWeight: 600,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          Valider la livraison
-                        </button>
-                      </div>
-
-                      <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                        <input
-                          placeholder="Motif d’incident / échec obligatoire…"
-                          value={incidentReasonByMission[m.id] ?? ''}
-                          onChange={(e) =>
-                            setIncidentReasonByMission((prev) => ({
-                              ...prev,
-                              [m.id]: e.target.value
-                            }))
-                          }
-                          style={{ flex: 1, minWidth: '13rem', padding: '0.4rem' }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void queueMissionAction(m, 'failed')}
-                          style={{ padding: '0.4rem 0.7rem', cursor: 'pointer' }}
-                        >
-                          Signaler échec
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
+        <TabsContent value="missions">
+          <div className="space-y-4">
+            {missions.length === 0 ? (
+              <SurfaceCard>
+                <EmptyState
+                  icon={<Truck className="h-5 w-5" />}
+                  title="Aucune mission affectée"
+                  description="Vos prochaines livraisons s’afficheront ici et seront disponibles hors-ligne."
+                />
               </SurfaceCard>
-            ))
-          )}
-        </div>
-      )}
+            ) : (
+              missions.map((m) => {
+                const st = getMissionStatusMeta(m.status);
+                const pendingOp = queuedOps.find((op) => op.missionId === m.id);
+                return (
+                  <SurfaceCard
+                    key={m.id}
+                    title={`${m.missionNumber} — ${m.order.contact.fullName}`}
+                    subtitle={`Commande ${m.order.orderNumber ?? 'en cours'}`}
+                    action={<StatusBadge tone={st.tone} label={st.label} />}
+                  >
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center gap-3 text-sm text-ink-secondary">
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                          {m.deliveryAddress ?? 'Adresse non renseignée'}
+                        </span>
+                        {m.requiredProofTypes.length > 0 ? (
+                          <StatusBadge
+                            tone="neutral"
+                            label={`Preuve requise : ${m.requiredProofTypes.map(formatProofTypeLabel).join(', ')}`}
+                          />
+                        ) : null}
+                      </div>
 
-      {activeTab === 'sync' && (
-        <SurfaceCard
-          title="File locale de synchronisation (IndexedDB)"
-          subtitle="Les opérations en attente ne sont jamais présentées comme confirmées avant retour serveur."
-        >
-          <div style={{ marginBottom: '0.75rem' }}>
-            <button
-              type="button"
-              disabled={!isOnline || queuedOps.length === 0}
-              onClick={() => void syncPendingBatch()}
-              style={{ padding: '0.45rem 0.85rem', cursor: 'pointer' }}
-            >
-              Synchroniser maintenant
-            </button>
+                      {pendingOp ? (
+                        <InlineAlert
+                          tone={pendingOp.syncState === 'conflict' ? 'danger' : 'warning'}
+                          title={
+                            pendingOp.syncState === 'conflict'
+                              ? 'Conflit détecté sur cette mission'
+                              : 'Opération locale en attente de synchronisation'
+                          }
+                        >
+                          Action « {getMissionStatusMeta(pendingOp.toStatus).label} » enregistrée localement — non encore confirmée par le serveur.
+                        </InlineAlert>
+                      ) : null}
+
+                      {m.status !== 'delivered' && m.status !== 'cancelled' ? (
+                        <div className="space-y-4">
+                          {/* Étapes de déplacement */}
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              size="touch"
+                              variant="outline"
+                              onClick={() => void queueMissionAction(m, 'in_transit')}
+                            >
+                              <Navigation className="h-4 w-4" aria-hidden="true" />
+                              Démarrer la tournée
+                            </Button>
+                            <Button
+                              size="touch"
+                              variant="outline"
+                              onClick={() => void queueMissionAction(m, 'arrived')}
+                            >
+                              <MapPin className="h-4 w-4" aria-hidden="true" />
+                              Arrivé sur place
+                            </Button>
+                          </div>
+
+                          <Separator />
+
+                          {/* Clôture livraison & encaissement déclaré */}
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+                            <div className="space-y-1.5">
+                              <Label htmlFor={`proof-${m.id}`}>Code / preuve destinataire</Label>
+                              <Input
+                                id={`proof-${m.id}`}
+                                placeholder="Ex. Code client"
+                                value={proofCodeByMission[m.id] ?? ''}
+                                onChange={(e) =>
+                                  setProofCodeByMission((prev) => ({
+                                    ...prev,
+                                    [m.id]: e.target.value
+                                  }))
+                                }
+                                className="h-11"
+                              />
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label htmlFor={`cash-${m.id}`}>
+                                Déclarer un encaissement ({bootstrap.currencySymbol})
+                              </Label>
+                              <Input
+                                id={`cash-${m.id}`}
+                                type="number"
+                                min={0}
+                                step="any"
+                                placeholder="Optionnel"
+                                value={cashAmountByMission[m.id] ?? ''}
+                                onChange={(e) =>
+                                  setCashAmountByMission((prev) => ({
+                                    ...prev,
+                                    [m.id]: e.target.value
+                                  }))
+                                }
+                                className="h-11"
+                              />
+                            </div>
+                            <Button
+                              size="touch"
+                              onClick={() => void queueMissionAction(m, 'delivered')}
+                              className="w-full"
+                            >
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                              Confirmer la livraison
+                            </Button>
+                          </div>
+
+                          {/* Déclaration d'incident */}
+                          <div className="rounded-md border border-line-subtle bg-surface-subtle p-3">
+                            <Label htmlFor={`inc-${m.id}`} className="text-ink-secondary">
+                              Signaler un incident ou un échec de livraison
+                            </Label>
+                            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                              <Input
+                                id={`inc-${m.id}`}
+                                placeholder="Motif obligatoire (ex. client absent, adresse introuvable)…"
+                                value={incidentReasonByMission[m.id] ?? ''}
+                                onChange={(e) =>
+                                  setIncidentReasonByMission((prev) => ({
+                                    ...prev,
+                                    [m.id]: e.target.value
+                                  }))
+                                }
+                                className="flex-1 bg-surface h-11"
+                              />
+                              <Button
+                                size="touch"
+                                variant="destructive-outline"
+                                onClick={() => void queueMissionAction(m, 'failed')}
+                              >
+                                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                                Signaler échec
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  </SurfaceCard>
+                );
+              })
+            )}
           </div>
-          {queuedOps.length === 0 ? (
-            <EmptyState
-              title="Tout est synchronisé"
-              description="Aucune opération locale en attente d’envoi sur cet appareil."
-            />
-          ) : (
-            <div style={{ display: 'grid', gap: '0.5rem' }}>
-              {queuedOps.map((op) => (
-                <div
-                  key={op.clientOperationUuid}
-                  style={{
-                    padding: '0.6rem',
-                    border: '1px solid var(--tchoply-border)',
-                    borderRadius: 'var(--tchoply-radius-sm)'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
-                    <strong>
-                      {op.missionNumber} → {op.toStatus}
-                    </strong>
-                    <StatusBadge
-                      label={
-                        op.syncState === 'conflict'
-                          ? 'Conflit serveur'
-                          : op.syncState === 'failed_temp'
-                            ? 'Refusé / Erreur'
-                            : 'En attente de synchronisation'
-                      }
-                      tone={op.syncState === 'conflict' ? 'danger' : 'warning'}
-                    />
-                  </div>
-                  {op.lastError && <p style={{ margin: '0.3rem 0 0', fontSize: '0.82rem' }}>{op.lastError}</p>}
-                </div>
-              ))}
-            </div>
-          )}
-        </SurfaceCard>
-      )}
+        </TabsContent>
 
-      {activeTab === 'remises' && (
-        <SurfaceCard
-          title="Ma caisse & Remises"
-          subtitle="Total attendu calculé par le serveur — la validation finale relève exclusivement d’un comptable."
-        >
-          {!unremitted || unremitted.payments.length === 0 ? (
-            <EmptyState
-              title="Aucun encaissement en attente de remise"
-              description="Vos encaissements déclarés sur le terrain apparaîtront ici jusqu’à leur inclusion dans une remise."
-            />
-          ) : (
-            <form onSubmit={(e) => void handleSubmitRemittance(e)} style={{ display: 'grid', gap: '0.75rem' }}>
-              <div>
-                <strong>Encaissements non remis :</strong> {unremitted.payments.length} ·{' '}
-                <strong>Total attendu serveur :</strong> {unremitted.expectedTotalMinor}
-              </div>
-              <input
-                type="number"
-                min={0}
-                required
-                placeholder="Montant physique déclaré"
-                value={declaredRemittance}
-                onChange={(e) => setDeclaredRemittance(e.target.value)}
-                style={{ maxWidth: '16rem', padding: '0.45rem' }}
-              />
-              <button
-                type="submit"
-                style={{
-                  justifySelf: 'start',
-                  padding: '0.5rem 0.9rem',
-                  border: 'none',
-                  borderRadius: 'var(--tchoply-radius-sm)',
-                  background: 'var(--tchoply-brand-accent)',
-                  color: 'var(--tchoply-ink-inverse)',
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
+        <TabsContent value="sync">
+          <SurfaceCard
+            title="File de synchronisation locale"
+            subtitle="Les saisies hors-ligne sont transmises au serveur dès le retour du réseau, sans doublon."
+            action={
+              <Button
+                size="sm"
+                loading={syncing}
+                disabled={!isOnline || queuedOps.length === 0}
+                onClick={() => void syncPendingBatch()}
               >
-                Soumettre ma remise pour contrôle
-              </button>
-            </form>
-          )}
-        </SurfaceCard>
-      )}
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Synchroniser maintenant
+              </Button>
+            }
+          >
+            {queuedOps.length === 0 ? (
+              <EmptyState
+                icon={<CheckCircle2 className="h-5 w-5" />}
+                title="Tout est synchronisé"
+                description="Aucune opération en attente d’envoi sur cet appareil."
+              />
+            ) : (
+              <div className="space-y-2.5">
+                {queuedOps.map((op) => (
+                  <div
+                    key={op.clientOperationUuid}
+                    className="rounded-lg border border-line-subtle bg-surface-subtle p-3.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-ink-primary">
+                        {op.missionNumber} → {getMissionStatusMeta(op.toStatus).label}
+                      </span>
+                      <StatusBadge
+                        tone={op.syncState === 'conflict' ? 'danger' : 'warning'}
+                        label={
+                          op.syncState === 'conflict'
+                            ? 'Conflit serveur'
+                            : op.syncState === 'failed_temp'
+                              ? 'Échec temporaire'
+                              : 'En attente de synchronisation'
+                        }
+                      />
+                    </div>
+                    {op.lastError ? (
+                      <p className="mt-1.5 text-xs text-status-danger-fg">{op.lastError}</p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            )}
+          </SurfaceCard>
+        </TabsContent>
+
+        <TabsContent value="remises">
+          <SurfaceCard
+            title="Ma caisse & Remises"
+            subtitle="Le montant attendu est calculé par le serveur. La validation finale est assurée par un responsable financier distinct."
+          >
+            {!unremitted || unremitted.payments.length === 0 ? (
+              <EmptyState
+                icon={<Wallet className="h-5 w-5" />}
+                title="Aucun encaissement à remettre"
+                description="Vos encaissements déclarés sur le terrain apparaîtront ici jusqu’à leur remise."
+              />
+            ) : (
+              <form onSubmit={(e) => void handleSubmitRemittance(e)} className="space-y-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-lg border border-line-subtle bg-surface-subtle p-3.5">
+                    <p className="text-xs text-ink-secondary">Encaissements non remis</p>
+                    <p className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
+                      {unremitted.payments.length} opération(s)
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-line-subtle bg-surface-subtle p-3.5">
+                    <p className="text-xs text-ink-secondary">Total attendu (serveur)</p>
+                    <p className="mt-1 text-lg font-semibold">
+                      <MoneyValue
+                        amountMinor={unremitted.expectedTotalMinor}
+                        exponent={bootstrap.currencyExponent}
+                        currencySymbol={bootstrap.currencySymbol}
+                      />
+                    </p>
+                  </div>
+                </div>
+
+                <div className="max-w-xs space-y-1.5">
+                  <Label htmlFor="remittance-declared">
+                    Montant remis déclaré ({bootstrap.currencySymbol}) *
+                  </Label>
+                  <Input
+                    id="remittance-declared"
+                    type="number"
+                    min={0}
+                    step="any"
+                    required
+                    value={declaredRemittance}
+                    onChange={(e) => setDeclaredRemittance(e.target.value)}
+                    className="h-11"
+                  />
+                </div>
+
+                <Button type="submit" size="touch">
+                  Soumettre ma remise pour contrôle
+                </Button>
+              </form>
+            )}
+          </SurfaceCard>
+        </TabsContent>
+      </Tabs>
     </BackofficeFrame>
   );
 }

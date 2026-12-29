@@ -1,24 +1,35 @@
 /*
- * Tchoply Design System — Tokens initiaux (UX/UI Specification v0.3 §7)
- * L'accent de marque d'instance (--tchoply-brand-accent) est personnalisable
- * sans jamais altérer la lisibilité ni les couleurs sémantiques stables.
+ * Tchoply Design System — Tokens centralisés (UX/UI Specification v0.3 §7)
+ * Identité SaaS contemporaine, claire et humaine :
+ * - Fonds blanc cassé / gris chaud (#F7F6F3)
+ * - Texte bleu nuit profond (#0F172A)
+ * - Accent indigo/bleu maîtrisé (#4338CA par défaut, configurable par instance)
+ * - Couleurs sémantiques invariantes et contrastées (>= 4.5:1)
  */
 :root {
-  --tchoply-brand-accent: #1d4ed8;
-  --tchoply-brand-accent-strong: #1e40af;
-  --tchoply-brand-accent-soft: #eff6ff;
+  /* Accent de marque (personnalisable par instance via --tchoply-brand-accent) */
+  --tchoply-brand-accent: #4338ca;
+  --tchoply-brand-accent-strong: color-mix(in srgb, var(--tchoply-brand-accent) 82%, #0f172a);
+  --tchoply-brand-accent-soft: color-mix(in srgb, var(--tchoply-brand-accent) 9%, #ffffff);
+  --tchoply-brand-accent-border: color-mix(in srgb, var(--tchoply-brand-accent) 24%, #ffffff);
 
-  --tchoply-surface-canvas: #f8fafc;
+  /* Surfaces chaudes et sobres */
+  --tchoply-surface-canvas: #f7f6f3;
   --tchoply-surface-card: #ffffff;
-  --tchoply-surface-muted: #f1f5f9;
-  --tchoply-border-subtle: #e2e8f0;
-  --tchoply-border-strong: #cbd5e1;
+  --tchoply-surface-muted: #f1f0ec;
+  --tchoply-surface-subtle: #faf9f7;
 
+  /* Bordures nettes et discrètes */
+  --tchoply-border-subtle: #e6e4de;
+  --tchoply-border-strong: #d0cec6;
+
+  /* Typographie & encres bleu nuit */
   --tchoply-ink-primary: #0f172a;
   --tchoply-ink-secondary: #475569;
+  --tchoply-ink-muted: #64748b;
   --tchoply-ink-inverse: #ffffff;
 
-  /* Couleurs sémantiques invariantes (contraste >= 4.5:1) */
+  /* Couleurs sémantiques invariantes (accessibilité WCAG AA) */
   --tchoply-status-success-bg: #ecfdf5;
   --tchoply-status-success-fg: #065f46;
   --tchoply-status-success-border: #a7f3d0;
@@ -28,24 +39,30 @@
   --tchoply-status-warning-border: #fde68a;
 
   --tchoply-status-danger-bg: #fef2f2;
-  --tchoply-status-danger-fg: #991b1b;
+  --tchoply-status-danger-fg: #b42318;
   --tchoply-status-danger-border: #fecaca;
 
   --tchoply-status-info-bg: #eff6ff;
-  --tchoply-status-info-fg: #1e40af;
+  --tchoply-status-info-fg: #1d4ed8;
   --tchoply-status-info-border: #bfdbfe;
 
   --tchoply-status-neutral-bg: #f1f5f9;
   --tchoply-status-neutral-fg: #334155;
   --tchoply-status-neutral-border: #cbd5e1;
 
+  /* Espacements, rayons & élévations légères */
   --tchoply-radius-sm: 6px;
-  --tchoply-radius-md: 10px;
-  --tchoply-radius-lg: 14px;
-  --tchoply-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --tchoply-focus-ring: 0 0 0 3px rgba(29, 78, 216, 0.35);
+  --tchoply-radius-md: 8px;
+  --tchoply-radius-lg: 12px;
+  --tchoply-radius-xl: 16px;
 
-  --tchoply-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --tchoply-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --tchoply-shadow-md: 0 6px 18px -4px rgba(15, 23, 42, 0.09), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+  --tchoply-shadow-lg: 0 16px 36px -8px rgba(15, 23, 42, 0.14), 0 6px 14px -4px rgba(15, 23, 42, 0.06);
+  --tchoply-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px color-mix(in srgb, var(--tchoply-brand-accent) 45%, transparent);
+
+  /* Polices */
+  --tchoply-font-sans: var(--font-inter, 'Inter'), system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --tchoply-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 

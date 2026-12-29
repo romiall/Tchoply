@@ -78,12 +78,16 @@ export const PERMISSION_CATALOG: ReadonlyArray<PermissionDefinition> = [
   { code: 'finances:declare:own', module: 'finances', action: 'create', scope: 'own', description: 'Déclarer un encaissement et soumettre sa remise' },
   { code: 'finances:validate:all', module: 'finances', action: 'validate', scope: 'all', description: 'Vérifier paiements, valider remises et gérer écarts' },
 
-  // Reporting, Imports & Médias (M13, M14, Media)
+  // Reporting, Imports, Médias & Extensions Phase 2 (M13, M14, M16, M17)
   { code: 'reports:view:all', module: 'reports', action: 'view', scope: 'all', description: 'Consulter tableaux de bord et rapports' },
   { code: 'reports:export:all', module: 'reports', action: 'export', scope: 'all', description: 'Exporter rapports et archives de portabilité' },
   { code: 'imports:execute:all', module: 'imports', action: 'create', scope: 'all', description: 'Exécuter les imports CSV/Excel génériques' },
   { code: 'media:view:all', module: 'media', action: 'view', scope: 'all', description: 'Consulter les médias privés autorisés' },
-  { code: 'media:upload:all', module: 'media', action: 'create', scope: 'all', description: 'Téléverser des médias privés' }
+  { code: 'media:upload:all', module: 'media', action: 'create', scope: 'all', description: 'Téléverser des médias privés' },
+  { code: 'procurement:view:all', module: 'procurement', action: 'view', scope: 'all', description: 'Consulter fournisseurs et bons de commande achats (Phase 2)' },
+  { code: 'procurement:manage:all', module: 'procurement', action: 'manage', scope: 'all', description: 'Créer, valider et réceptionner les achats fournisseurs (Phase 2)' },
+  { code: 'stocks:transfer:all', module: 'stocks', action: 'transfer', scope: 'all', description: 'Créer, expédier et réceptionner les transferts inter-entrepôts (Phase 2)' },
+  { code: 'currencies:manage:all', module: 'currencies', action: 'manage', scope: 'all', description: 'Configurer les devises secondaires et taux de change (Phase 2)' }
 ];
 
 const ALL_PERMISSION_CODES = PERMISSION_CATALOG.map((p) => p.code);
@@ -111,7 +115,11 @@ export const STANDARD_ROLE_PRESETS: ReadonlyArray<RolePresetDefinition> = [
       'finances:validate:all',
       'reports:view:all',
       'reports:export:all',
-      'media:view:all'
+      'media:view:all',
+      'procurement:view:all',
+      'procurement:manage:all',
+      'stocks:transfer:all',
+      'currencies:manage:all'
     ]
   },
   {
@@ -177,6 +185,8 @@ export const STANDARD_ROLE_PRESETS: ReadonlyArray<RolePresetDefinition> = [
       'stocks:adjust:all',
       'stocks:approve:all',
       'stocks:manage:all',
+      'stocks:transfer:all',
+      'procurement:view:all',
       'orders:view:all',
       'orders:prepare:assigned_only',
       'deliveries:view:all',
@@ -229,7 +239,11 @@ export const STANDARD_ROLE_PRESETS: ReadonlyArray<RolePresetDefinition> = [
       'finances:validate:all',
       'reports:view:all',
       'reports:export:all',
-      'media:view:all'
+      'media:view:all',
+      'procurement:view:all',
+      'procurement:manage:all',
+      'stocks:transfer:all',
+      'currencies:manage:all'
     ]
   }
 ];

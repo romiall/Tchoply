@@ -1,18 +1,64 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  ArrowLeft,
+  Bot,
+  Clock,
+  Info,
+  Lock,
+  MessageSquare,
+  Mic,
+  Pause,
+  Play,
+  RefreshCw,
+  Search,
+  Send,
+  ShoppingBag,
+  Sparkles,
+  StickyNote,
+  UserCheck,
+  Wifi,
+  WifiOff
+} from 'lucide-react';
 import { TchoplyApiError } from '@tchoply/api-contracts';
 import {
+  Button,
+  Dialog,
+  DialogTitle,
   EmptyState,
-  FilterBar,
   InlineAlert,
+  Input,
+  Label,
   PageHeader,
   PermissionGate,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Separator,
+  SheetContent,
+  Skeleton,
   StatusBadge,
   SurfaceCard,
-  type StatusTone
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+  cn
 } from '@tchoply/ui';
 import { BackofficeFrame } from '@/components/BackofficeFrame';
+import {
+  formatDateTime,
+  formatMessageStatusLabel,
+  formatMessageTypeLabel,
+  formatPriorityLabel,
+  getContactLifecycleMeta,
+  getConversationControlMeta,
+  getConversationCycleMeta
+} from '@/lib/formatters';
 import { useSession } from '@/lib/session-provider';
 
 interface ConversationSummary {
@@ -63,10 +109,13 @@ interface WhatsAppTemplateItem {
   bodyPreview: string;
 }
 
-function controlModeLabel(mode: ConversationSummary['controlMode']): { label: string; tone: StatusTone } {
-  if (mode === 'ai_active') return { label: 'IA active', tone: 'info' };
-  if (mode === 'human_active') return { label: 'Humain actif', tone: 'success' };
-  return { label: 'IA en pause', tone: 'warning' };
+interface ContactBasic {
+  id: string;
+  fullName: string;
+  lifecycleStatus: string;
+  identities: Array<{ normalizedValue: string }>;
+  consents: Array<{ status: string }>;
+  _count?: { orders: number; opportunities: number };
 }
 
 function originLabel(origin: ConversationMessage['origin']): string {
@@ -86,9 +135,15 @@ function originLabel(origin: ConversationMessage['origin']): string {
 
 export default function DiscussionsPage() {
   const { actor, apiBaseUrl, apiRequest } = useSession();
-  const [cycleFilter, setCycleFilter] = useState('');
-  const [controlFilter, setControlFilter] = useState('');
+  const [loadingList, setLoadingList] = useState(true);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [cycleFilter, setCycleFilter] = useState('all');
+  const [controlFilter, setControlFilter] = useState('all');
+
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [contactsById, setContactsById] = useState<Record<string, ContactBasic>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [templates, setTemplates] = useState<WhatsAppTemplateItem[]>([]);
@@ -99,21 +154,41 @@ export default function DiscussionsPage() {
   const [replyText, setReplyText] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [noteText, setNoteText] = useState('');
-  const [internalSuggestion, setInternalSuggestion] = useState<{ kind: string; suggestedText: string } | null>(null);
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger' | 'info'; text: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [contextDrawerOpen, setContextDrawerOpen] = useState(false);
+  const [internalSuggestion, setInternalSuggestion] = useState<{
+    kind: string;
+    suggestedText: string;
+  } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    tone: 'success' | 'danger' | 'info';
+    text: string;
+  } | null>(null);
 
   const loadConversations = useCallback(async () => {
-    const params = new URLSearchParams();
-    if (cycleFilter) params.set('cycleStatus', cycleFilter);
-    if (controlFilter) params.set('controlMode', controlFilter);
-    const items = await apiRequest<ConversationSummary[]>(`/api/v1/conversations?${params.toString()}`);
-    setConversations(items);
+    setLoadingList(true);
+    try {
+      const params = new URLSearchParams();
+      if (cycleFilter && cycleFilter !== 'all') params.set('cycleStatus', cycleFilter);
+      if (controlFilter && controlFilter !== 'all') params.set('controlMode', controlFilter);
+      const items = await apiRequest<ConversationSummary[]>(
+        `/api/v1/conversations?${params.toString()}`
+      );
+      setConversations(items);
+    } finally {
+      setLoadingList(false);
+    }
   }, [apiRequest, cycleFilter, controlFilter]);
 
   const loadDetail = useCallback(
     async (convId: string) => {
-      const data = await apiRequest<ConversationDetail>(`/api/v1/conversations/${convId}`);
-      setDetail(data);
+      setLoadingDetail(true);
+      try {
+        const data = await apiRequest<ConversationDetail>(`/api/v1/conversations/${convId}`);
+        setDetail(data);
+      } finally {
+        setLoadingDetail(false);
+      }
     },
     [apiRequest]
   );
@@ -124,10 +199,18 @@ export default function DiscussionsPage() {
     void apiRequest<WhatsAppTemplateItem[]>('/api/v1/whatsapp/templates')
       .then((list) => setTemplates(list.filter((t) => t.status === 'approved')))
       .catch(() => setTemplates([]));
+    void apiRequest<{ items: ContactBasic[] }>('/api/v1/contacts?pageSize=100')
+      .then((res) => {
+        const map: Record<string, ContactBasic> = {};
+        for (const c of res.items) map[c.id] = c;
+        setContactsById(map);
+      })
+      .catch(() => undefined);
   }, [actor, loadConversations, apiRequest]);
 
   useEffect(() => {
     if (actor && selectedId) {
+      setInternalSuggestion(null);
       void loadDetail(selectedId);
     } else {
       setDetail(null);
@@ -144,13 +227,9 @@ export default function DiscussionsPage() {
     es.onerror = () => setSseState('reconnecting');
 
     const handleRealtimeEvent = (evt: MessageEvent) => {
-      if (evt.lastEventId) {
-        lastEventIdRef.current = evt.lastEventId;
-      }
+      if (evt.lastEventId) lastEventIdRef.current = evt.lastEventId;
       void loadConversations();
-      if (selectedId) {
-        void loadDetail(selectedId);
-      }
+      if (selectedId) void loadDetail(selectedId);
     };
 
     es.addEventListener('conversation.message_received', handleRealtimeEvent);
@@ -162,15 +241,48 @@ export default function DiscussionsPage() {
     };
   }, [actor, apiBaseUrl, loadConversations, loadDetail, selectedId]);
 
+  const getContactLabel = useCallback(
+    (contactId: string): string => {
+      const contact = contactsById[contactId];
+      return contact ? contact.fullName : 'Client WhatsApp';
+    },
+    [contactsById]
+  );
+
+  const getContactPhone = useCallback(
+    (contactId: string): string => {
+      const contact = contactsById[contactId];
+      return contact?.identities[0]?.normalizedValue ?? '';
+    },
+    [contactsById]
+  );
+
+  const filteredConversations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return conversations;
+    return conversations.filter((conv) => {
+      const name = getContactLabel(conv.contactId).toLowerCase();
+      const phone = getContactPhone(conv.contactId).toLowerCase();
+      return name.includes(q) || phone.includes(q);
+    });
+  }, [conversations, searchQuery, getContactLabel, getContactPhone]);
+
   const handleCatchUp = async () => {
-    const query = lastEventIdRef.current ? `?afterEventId=${encodeURIComponent(lastEventIdRef.current)}` : '';
-    const res = await apiRequest<{ events: Array<{ eventId: string }> }>(`/api/v1/events/catch-up${query}`);
+    const query = lastEventIdRef.current
+      ? `?afterEventId=${encodeURIComponent(lastEventIdRef.current)}`
+      : '';
+    const res = await apiRequest<{ events: Array<{ eventId: string }> }>(
+      `/api/v1/events/catch-up${query}`
+    );
     if (res.events.length > 0) {
       lastEventIdRef.current = res.events[res.events.length - 1]?.eventId;
     }
     await loadConversations();
     if (selectedId) await loadDetail(selectedId);
-    setFeedback({ tone: 'info', text: `Rattrapage effectué (${res.events.length} événement(s) récupéré(s)).` });
+    setFeedback({
+      tone: 'info',
+      text: `Synchronisation effectuée (${res.events.length} événement(s) rattrapé(s)).`
+    });
   };
 
   const handleControlAction = async (action: 'takeover' | 'pause-ai' | 'resume-ai') => {
@@ -188,7 +300,7 @@ export default function DiscussionsPage() {
         tone: 'success',
         text:
           action === 'takeover'
-            ? 'Reprise humaine active : tout envoi IA en cours est annulé immédiatement.'
+            ? 'Prise en charge humaine activée : les réponses IA en cours sont immédiatement annulées.'
             : action === 'pause-ai'
               ? 'Assistant IA mis en pause sur cette conversation.'
               : 'Assistant IA réactivé explicitement.'
@@ -196,7 +308,7 @@ export default function DiscussionsPage() {
     } catch (err) {
       setFeedback({
         tone: 'danger',
-        text: err instanceof TchoplyApiError ? err.message : 'Échec du changement de contrôle IA.'
+        text: err instanceof TchoplyApiError ? err.message : 'Échec du changement de mode.'
       });
     }
   };
@@ -214,7 +326,7 @@ export default function DiscussionsPage() {
       await loadDetail(detail.id);
       setFeedback({
         tone: 'success',
-        text: `Statut de cycle mis à jour (${cycleStatus}). Le mode de contrôle IA reste inchangé.`
+        text: `Statut mis à jour : ${getConversationCycleMeta(cycleStatus).label}. Le mode IA reste inchangé.`
       });
     } catch (err) {
       setFeedback({
@@ -228,6 +340,7 @@ export default function DiscussionsPage() {
     e.preventDefault();
     if (!detail) return;
     setFeedback(null);
+    setSending(true);
     try {
       const useTemplate = !detail.isWithin24hWindow;
       const tpl = templates.find((t) => `${t.name}:${t.languageCode}` === selectedTemplate);
@@ -249,12 +362,14 @@ export default function DiscussionsPage() {
       });
       setReplyText('');
       await loadDetail(detail.id);
-      setFeedback({ tone: 'success', text: 'Message client transmis via WhatsApp Cloud API.' });
+      setFeedback({ tone: 'success', text: 'Message transmis au client via WhatsApp.' });
     } catch (err) {
       setFeedback({
         tone: 'danger',
-        text: err instanceof TchoplyApiError ? `${err.code} — ${err.message}` : 'Échec d’envoi du message.'
+        text: err instanceof TchoplyApiError ? err.message : 'Échec d’envoi du message.'
       });
+    } finally {
+      setSending(false);
     }
   };
 
@@ -262,6 +377,7 @@ export default function DiscussionsPage() {
     e.preventDefault();
     if (!detail || !noteText.trim()) return;
     setFeedback(null);
+    setSending(true);
     try {
       await apiRequest(`/api/v1/conversations/${detail.id}/notes`, {
         method: 'POST',
@@ -270,12 +386,17 @@ export default function DiscussionsPage() {
       });
       setNoteText('');
       await loadDetail(detail.id);
-      setFeedback({ tone: 'success', text: 'Note interne enregistrée (jamais transmise au client).' });
+      setFeedback({
+        tone: 'success',
+        text: 'Note interne enregistrée (visible uniquement par votre équipe).'
+      });
     } catch (err) {
       setFeedback({
         tone: 'danger',
         text: err instanceof TchoplyApiError ? err.message : 'Échec d’enregistrement de la note.'
       });
+    } finally {
+      setSending(false);
     }
   };
 
@@ -295,9 +416,88 @@ export default function DiscussionsPage() {
     } catch (err) {
       setFeedback({
         tone: 'danger',
-        text: err instanceof TchoplyApiError ? err.message : 'Impossible de générer la suggestion interne.'
+        text: err instanceof TchoplyApiError ? err.message : 'Impossible de générer une suggestion.'
       });
     }
+  };
+
+  const activeContact = detail ? contactsById[detail.contactId] ?? null : null;
+
+  const renderContextBody = () => {
+    if (!detail) {
+      return (
+        <p className="text-sm text-ink-secondary">
+          Ouvrez une conversation pour afficher la fiche contact et préparer une commande.
+        </p>
+      );
+    }
+    const lifecycle = activeContact
+      ? getContactLifecycleMeta(activeContact.lifecycleStatus)
+      : null;
+    const hasOptOut = activeContact?.consents.some((c) => c.status === 'opt_out') ?? false;
+
+    return (
+      <div className="space-y-4 text-sm">
+        <div>
+          <p className="font-semibold text-ink-primary">{getContactLabel(detail.contactId)}</p>
+          {getContactPhone(detail.contactId) ? (
+            <p className="mt-0.5 text-xs text-ink-secondary tabular-nums">
+              {getContactPhone(detail.contactId)}
+            </p>
+          ) : null}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {lifecycle ? <StatusBadge tone={lifecycle.tone} label={lifecycle.label} /> : null}
+            {hasOptOut ? <StatusBadge tone="danger" label="Désinscrit (Opt-out)" /> : null}
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="space-y-2 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-ink-secondary">Fenêtre WhatsApp 24h</span>
+            <StatusBadge
+              tone={detail.isWithin24hWindow ? 'success' : 'warning'}
+              label={detail.isWithin24hWindow ? 'Ouverte' : 'Fermée'}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-ink-secondary">Priorité</span>
+            <span className="font-medium text-ink-primary">
+              {formatPriorityLabel(detail.priority)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-ink-secondary">Dernier message client</span>
+            <span className="font-medium text-ink-primary">
+              {formatDateTime(detail.lastInboundAt)}
+            </span>
+          </div>
+          {activeContact?._count ? (
+            <div className="flex items-center justify-between">
+              <span className="text-ink-secondary">Commandes liées</span>
+              <span className="font-semibold text-ink-primary tabular-nums">
+                {activeContact._count.orders}
+              </span>
+            </div>
+          ) : null}
+        </div>
+
+        <Separator />
+
+        <div className="space-y-2">
+          <Button asChild className="w-full">
+            <a href="/commandes">
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              Préparer une commande
+            </a>
+          </Button>
+          <Button asChild variant="outline" size="sm" className="w-full">
+            <a href="/commercial/contacts">Voir la fiche CRM</a>
+          </Button>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -306,475 +506,521 @@ export default function DiscussionsPage() {
       requiredPermissions={['conversations:view:all', 'conversations:view:assigned_only']}
     >
       <PageHeader
-        title="Espace Discussions"
-        subtitle="Centralisation WhatsApp temps réel, reprise humaine 1 clic, notes internes isolées et fenêtre Meta 24h"
+        title="Discussions"
+        subtitle="Centralisation WhatsApp temps réel, reprise humaine prioritaire et notes internes isolées."
         actions={
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <>
             <StatusBadge
+              tone={sseState === 'connected' ? 'success' : 'warning'}
+              icon={
+                sseState === 'connected' ? (
+                  <Wifi className="h-3.5 w-3.5" />
+                ) : (
+                  <WifiOff className="h-3.5 w-3.5" />
+                )
+              }
               label={
                 sseState === 'connected'
-                  ? 'Temps réel SSE connecté'
+                  ? 'Temps réel actif'
                   : sseState === 'reconnecting'
-                    ? 'SSE reconnexion…'
-                    : 'SSE connexion…'
+                    ? 'Reconnexion…'
+                    : 'Connexion…'
               }
-              tone={sseState === 'connected' ? 'success' : 'warning'}
             />
-            <button
-              type="button"
-              onClick={() => void handleCatchUp()}
-              style={{
-                padding: '0.35rem 0.65rem',
-                borderRadius: 'var(--tchoply-radius-sm)',
-                border: '1px solid var(--tchoply-border)',
-                background: 'var(--tchoply-surface)',
-                cursor: 'pointer'
-              }}
-            >
-              Rattraper événements
-            </button>
-          </div>
+            <Button variant="outline" size="sm" onClick={() => void handleCatchUp()}>
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Synchroniser
+            </Button>
+          </>
         }
       />
 
-      {feedback && (
-        <div style={{ marginBottom: '1rem' }}>
-          <InlineAlert tone={feedback.tone} title={feedback.tone === 'danger' ? 'Erreur' : 'Information'}>
+      {feedback ? (
+        <div className="mb-4">
+          <InlineAlert
+            tone={feedback.tone}
+            title={feedback.tone === 'danger' ? 'Erreur' : 'Information'}
+            onDismiss={() => setFeedback(null)}
+          >
             {feedback.text}
           </InlineAlert>
         </div>
-      )}
+      ) : null}
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(19rem, 1fr))',
-          gap: '1rem',
-          alignItems: 'start'
-        }}
-      >
-        {/* Zone 1 : File des conversations */}
-        <SurfaceCard title={`File d’attente (${conversations.length})`}>
-          <FilterBar>
-            <select
-              aria-label="Statut de cycle"
-              value={cycleFilter}
-              onChange={(e) => setCycleFilter(e.target.value)}
-              style={{ padding: '0.4rem', border: '1px solid var(--tchoply-border)' }}
-            >
-              <option value="">Tous cycles</option>
-              <option value="new">Nouveau</option>
-              <option value="open">Ouvert</option>
-              <option value="waiting">En attente</option>
-              <option value="resolved">Résolu</option>
-              <option value="closed">Fermé</option>
-            </select>
-            <select
-              aria-label="Mode de contrôle IA"
-              value={controlFilter}
-              onChange={(e) => setControlFilter(e.target.value)}
-              style={{ padding: '0.4rem', border: '1px solid var(--tchoply-border)' }}
-            >
-              <option value="">Tous modes</option>
-              <option value="ai_active">IA active</option>
-              <option value="human_active">Humain actif</option>
-              <option value="ai_paused">IA en pause</option>
-            </select>
-          </FilterBar>
-
-          <div style={{ display: 'grid', gap: '0.5rem', marginTop: '0.75rem' }}>
-            {conversations.length === 0 ? (
-              <EmptyState
-                title="Aucune conversation"
-                description="Les messages WhatsApp entrants apparaîtront ici automatiquement."
-              />
-            ) : (
-              conversations.map((conv) => {
-                const mode = controlModeLabel(conv.controlMode);
-                const selected = conv.id === selectedId;
-                return (
-                  <button
-                    key={conv.id}
-                    type="button"
-                    onClick={() => setSelectedId(conv.id)}
-                    style={{
-                      textAlign: 'left',
-                      padding: '0.65rem',
-                      borderRadius: 'var(--tchoply-radius-sm)',
-                      border: selected
-                        ? '2px solid var(--tchoply-brand-accent)'
-                        : '1px solid var(--tchoply-border)',
-                      background: 'var(--tchoply-surface)',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
-                      <strong style={{ fontSize: '0.85rem' }}>
-                        Fil #{conv.id.slice(0, 8)}
-                      </strong>
-                      {conv.unreadCount > 0 && (
-                        <StatusBadge label={`${conv.unreadCount} non lu(s)`} tone="danger" />
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.4rem' }}>
-                      <StatusBadge label={mode.label} tone={mode.tone} />
-                      <StatusBadge label={conv.cycleStatus} tone="neutral" />
-                      <StatusBadge
-                        label={conv.isWithin24hWindow ? '24h ouverte' : 'Hors 24h'}
-                        tone={conv.isWithin24hWindow ? 'success' : 'warning'}
-                      />
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </SurfaceCard>
-
-        {/* Zone 2 : Fil actif, AIControl et Compositeur séparé */}
-        <SurfaceCard
-          title={detail ? `Conversation #${detail.id.slice(0, 8)}` : 'Sélectionnez une conversation'}
-          subtitle={
-            detail
-              ? `Version contrôle : v${detail.controlVersion} · Priorité : ${detail.priority}`
-              : 'Cliquez sur une conversation dans la file pour afficher les échanges et notes internes.'
-          }
-        >
-          {!detail ? (
-            <EmptyState
-              title="Aucun fil sélectionné"
-              description="Choisissez une discussion pour prendre la main, consulter les notes internes ou répondre."
-            />
-          ) : (
-            <div style={{ display: 'grid', gap: '0.9rem' }}>
-              {/* Barre AIControl persistante (UX/UI §5.2) */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '0.5rem',
-                  padding: '0.65rem',
-                  borderRadius: 'var(--tchoply-radius-sm)',
-                  border: '1px solid var(--tchoply-border)',
-                  alignItems: 'center'
-                }}
-              >
-                <StatusBadge
-                  label={controlModeLabel(detail.controlMode).label}
-                  tone={controlModeLabel(detail.controlMode).tone}
+      {/* Layout 3 colonnes desktop / vues successives mobile (UX/UI §5.2) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[310px_minmax(0,1fr)] xl:grid-cols-[310px_minmax(0,1fr)_280px] items-start">
+        {/* Colonne 1 : File des conversations */}
+        <div className={cn(selectedId ? 'hidden lg:block' : 'block')}>
+          <SurfaceCard
+            title={`Boîte de réception (${filteredConversations.length})`}
+            noPadding
+          >
+            <div className="space-y-2.5 border-b border-line-subtle p-3.5">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                  aria-hidden="true"
                 />
-                <PermissionGate
-                  actorPermissions={actor?.permissions ?? []}
-                  anyOf={['conversations:reply:assigned_only', 'conversations:assign:all']}
-                >
-                  <button
-                    type="button"
-                    onClick={() => void handleControlAction('takeover')}
-                    style={{
-                      padding: '0.35rem 0.65rem',
-                      border: 'none',
-                      borderRadius: 'var(--tchoply-radius-sm)',
-                      background: 'var(--tchoply-brand-accent)',
-                      color: 'var(--tchoply-ink-inverse)',
-                      fontWeight: 600,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Prendre la main
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleControlAction('pause-ai')}
-                    style={{ padding: '0.35rem 0.65rem', cursor: 'pointer' }}
-                  >
-                    Pause IA
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleControlAction('resume-ai')}
-                    style={{ padding: '0.35rem 0.65rem', cursor: 'pointer' }}
-                  >
-                    Réactiver IA
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleRequestSuggestion('reply_draft')}
-                    style={{ padding: '0.35rem 0.65rem', cursor: 'pointer' }}
-                  >
-                    Suggestion IA (interne)
-                  </button>
-                </PermissionGate>
-                <select
-                  aria-label="Changer le statut de cycle"
-                  value={detail.cycleStatus}
-                  onChange={(e) =>
-                    void handleCycleChange(e.target.value as ConversationSummary['cycleStatus'])
-                  }
-                  style={{ marginLeft: 'auto', padding: '0.35rem' }}
-                >
-                  <option value="new">Nouveau</option>
-                  <option value="open">Ouvert</option>
-                  <option value="waiting">En attente</option>
-                  <option value="resolved">Résolu</option>
-                  <option value="closed">Fermé</option>
-                </select>
+                <Input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Rechercher un client…"
+                  aria-label="Rechercher une conversation"
+                  className="pl-8"
+                />
               </div>
-
-              {/* Fil de messages */}
-              <div
-                style={{
-                  display: 'grid',
-                  gap: '0.55rem',
-                  maxHeight: '22rem',
-                  overflowY: 'auto',
-                  padding: '0.5rem',
-                  border: '1px solid var(--tchoply-border)',
-                  borderRadius: 'var(--tchoply-radius-sm)'
-                }}
-              >
-                {detail.messages.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--tchoply-ink-secondary)' }}>
-                    Aucun message dans ce fil.
-                  </p>
-                ) : (
-                  detail.messages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      style={{
-                        justifySelf: msg.direction === 'outbound' ? 'end' : 'start',
-                        maxWidth: '85%',
-                        padding: '0.55rem 0.75rem',
-                        borderRadius: 'var(--tchoply-radius-sm)',
-                        border: '1px solid var(--tchoply-border)',
-                        background:
-                          msg.direction === 'outbound'
-                            ? 'var(--tchoply-surface-muted, #f1f5f9)'
-                            : 'var(--tchoply-surface)'
-                      }}
-                    >
-                      <div style={{ fontSize: '0.72rem', color: 'var(--tchoply-ink-secondary)' }}>
-                        <strong>{originLabel(msg.origin)}</strong> · {msg.messageType} · {msg.currentStatus}
-                      </div>
-                      {msg.bodyText && <p style={{ margin: '0.25rem 0 0', fontSize: '0.9rem' }}>{msg.bodyText}</p>}
-                      {msg.templateName && (
-                        <p style={{ margin: '0.25rem 0 0', fontSize: '0.82rem' }}>
-                          Template Meta : <code>{msg.templateName}</code>
-                        </p>
-                      )}
-                      {msg.messageType === 'audio' && (
-                        <div style={{ marginTop: '0.3rem', fontSize: '0.8rem' }}>
-                          {msg.transcriptionStatus === 'completed' && msg.transcriptionText ? (
-                            <span>Transcription : « {msg.transcriptionText} »</span>
-                          ) : (
-                            <StatusBadge
-                              label={`Note vocale (${msg.transcriptionStatus} — écoute humaine requise)`}
-                              tone="warning"
-                            />
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ))
-                )}
+              <div className="grid grid-cols-2 gap-2">
+                <Select value={cycleFilter} onValueChange={setCycleFilter}>
+                  <SelectTrigger aria-label="Filtrer par cycle" className="h-8 text-xs">
+                    <SelectValue placeholder="Cycle" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous cycles</SelectItem>
+                    <SelectItem value="new">Nouvelle</SelectItem>
+                    <SelectItem value="open">Ouverte</SelectItem>
+                    <SelectItem value="waiting">En attente</SelectItem>
+                    <SelectItem value="resolved">Résolue</SelectItem>
+                    <SelectItem value="closed">Fermée</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={controlFilter} onValueChange={setControlFilter}>
+                  <SelectTrigger aria-label="Filtrer par mode" className="h-8 text-xs">
+                    <SelectValue placeholder="Mode" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous modes</SelectItem>
+                    <SelectItem value="ai_active">IA active</SelectItem>
+                    <SelectItem value="human_active">Humain</SelectItem>
+                    <SelectItem value="ai_paused">IA en pause</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
+            </div>
 
-              {/* Suggestion interne IA (US-14.03 / QA-EXT-03 : jamais transmise sans clic humain) */}
-              {internalSuggestion && (
-                <div
-                  style={{
-                    padding: '0.65rem',
-                    borderRadius: 'var(--tchoply-radius-sm)',
-                    border: '1px solid #2563eb',
-                    background: '#eff6ff',
-                    display: 'grid',
-                    gap: '0.4rem'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <StatusBadge label="Suggestion interne IA — non envoyée au client" tone="info" />
+            <div className="max-h-[34rem] divide-y divide-line-subtle overflow-y-auto">
+              {loadingList ? (
+                <div className="space-y-3 p-4">
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-16 w-full" />
+                </div>
+              ) : filteredConversations.length === 0 ? (
+                <div className="p-4">
+                  <EmptyState
+                    icon={<MessageSquare className="h-5 w-5" />}
+                    title="Aucune conversation"
+                    description="Les échanges WhatsApp entrants apparaîtront ici automatiquement."
+                  />
+                </div>
+              ) : (
+                filteredConversations.map((conv) => {
+                  const mode = getConversationControlMeta(conv.controlMode);
+                  const cycle = getConversationCycleMeta(conv.cycleStatus);
+                  const selected = conv.id === selectedId;
+                  return (
                     <button
+                      key={conv.id}
                       type="button"
-                      onClick={() => {
-                        setComposerTab('reply');
-                        setReplyText(internalSuggestion.suggestedText);
-                      }}
-                      style={{ padding: '0.25rem 0.55rem', cursor: 'pointer' }}
+                      onClick={() => setSelectedId(conv.id)}
+                      className={cn(
+                        'w-full px-3.5 py-3 text-left transition-colors cursor-pointer',
+                        selected
+                          ? 'bg-brand-soft/70 border-l-[3px] border-l-brand'
+                          : 'hover:bg-surface-subtle'
+                      )}
                     >
-                      Copier dans Réponse client
-                    </button>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '0.88rem' }}>{internalSuggestion.suggestedText}</p>
-                </div>
-              )}
-
-              {/* Notes internes isolées */}
-              {detail.notes.length > 0 && (
-                <div
-                  style={{
-                    padding: '0.6rem',
-                    borderRadius: 'var(--tchoply-radius-sm)',
-                    border: '1px dashed #d97706',
-                    background: '#fffbeb'
-                  }}
-                >
-                  <strong style={{ fontSize: '0.8rem' }}>Notes internes (non visibles par le client)</strong>
-                  <ul style={{ margin: '0.35rem 0 0', paddingLeft: '1.1rem', fontSize: '0.85rem' }}>
-                    {detail.notes.map((n) => (
-                      <li key={n.id}>{n.content}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Séparation stricte Réponse Client vs Note Interne (UX/UI §5.2) */}
-              <div>
-                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                  <button
-                    type="button"
-                    onClick={() => setComposerTab('reply')}
-                    style={{
-                      padding: '0.35rem 0.75rem',
-                      fontWeight: composerTab === 'reply' ? 700 : 400,
-                      borderBottom:
-                        composerTab === 'reply' ? '2px solid var(--tchoply-brand-accent)' : 'none',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Réponse client ({detail.isWithin24hWindow ? 'Texte 24h' : 'Template Meta requis'})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setComposerTab('note')}
-                    style={{
-                      padding: '0.35rem 0.75rem',
-                      fontWeight: composerTab === 'note' ? 700 : 400,
-                      borderBottom: composerTab === 'note' ? '2px solid #d97706' : 'none',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Note interne (privée)
-                  </button>
-                </div>
-
-                {composerTab === 'reply' ? (
-                  <form onSubmit={(e) => void handleSendReply(e)} style={{ display: 'grid', gap: '0.5rem' }}>
-                    {detail.isWithin24hWindow ? (
-                      <textarea
-                        rows={3}
-                        required
-                        placeholder="Votre réponse envoyée au client via WhatsApp…"
-                        value={replyText}
-                        onChange={(e) => setReplyText(e.target.value)}
-                        style={{ padding: '0.5rem', border: '1px solid var(--tchoply-border)' }}
-                      />
-                    ) : (
-                      <div style={{ display: 'grid', gap: '0.4rem' }}>
-                        <InlineAlert tone="warning" title="Fenêtre 24h fermée">
-                          Hors fenêtre Meta 24h, seul un template approuvé peut être envoyé.
-                        </InlineAlert>
-                        <select
-                          required
-                          value={selectedTemplate}
-                          onChange={(e) => setSelectedTemplate(e.target.value)}
-                          style={{ padding: '0.45rem', border: '1px solid var(--tchoply-border)' }}
-                        >
-                          <option value="">Sélectionner un template Meta approuvé…</option>
-                          {templates.map((t) => (
-                            <option key={t.id} value={`${t.name}:${t.languageCode}`}>
-                              {t.name} ({t.languageCode}) — {t.category}
-                            </option>
-                          ))}
-                        </select>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-ink-primary">
+                            {getContactLabel(conv.contactId)}
+                          </p>
+                          {getContactPhone(conv.contactId) ? (
+                            <p className="truncate text-xs text-ink-secondary tabular-nums">
+                              {getContactPhone(conv.contactId)}
+                            </p>
+                          ) : null}
+                        </div>
+                        {conv.unreadCount > 0 ? (
+                          <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-ink-inverse tabular-nums">
+                            {conv.unreadCount}
+                          </span>
+                        ) : null}
                       </div>
-                    )}
-                    <button
-                      type="submit"
-                      style={{
-                        justifySelf: 'start',
-                        padding: '0.45rem 0.9rem',
-                        borderRadius: 'var(--tchoply-radius-sm)',
-                        border: 'none',
-                        background: 'var(--tchoply-brand-accent)',
-                        color: 'var(--tchoply-ink-inverse)',
-                        fontWeight: 600,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Envoyer au client
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        <StatusBadge tone={mode.tone} label={mode.label} />
+                        <StatusBadge tone={cycle.tone} label={cycle.label} />
+                      </div>
                     </button>
-                  </form>
-                ) : (
-                  <form onSubmit={(e) => void handleAddNote(e)} style={{ display: 'grid', gap: '0.5rem' }}>
-                    <textarea
-                      rows={3}
-                      required
-                      placeholder="Note interne visible uniquement par l’équipe (jamais envoyée au client)…"
-                      value={noteText}
-                      onChange={(e) => setNoteText(e.target.value)}
-                      style={{ padding: '0.5rem', border: '1px dashed #d97706', background: '#fffbeb' }}
-                    />
-                    <button
-                      type="submit"
-                      style={{
-                        justifySelf: 'start',
-                        padding: '0.45rem 0.9rem',
-                        borderRadius: 'var(--tchoply-radius-sm)',
-                        border: '1px solid #d97706',
-                        background: '#fef3c7',
-                        fontWeight: 600,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Enregistrer la note interne
-                    </button>
-                  </form>
-                )}
-              </div>
+                  );
+                })
+              )}
             </div>
-          )}
-        </SurfaceCard>
+          </SurfaceCard>
+        </div>
 
-        {/* Zone 3 : Contexte & Action Commande */}
-        <SurfaceCard title="Contexte & Actions rapides">
-          {detail ? (
-            <div style={{ display: 'grid', gap: '0.65rem', fontSize: '0.88rem' }}>
-              <div>
-                <strong>Contact :</strong> <code>{detail.contactId}</code>
-              </div>
-              <div>
-                <strong>Fenêtre Meta 24h :</strong>{' '}
-                <StatusBadge
-                  label={detail.isWithin24hWindow ? 'Ouverte' : 'Fermée'}
-                  tone={detail.isWithin24hWindow ? 'success' : 'warning'}
+        {/* Colonne 2 : Fil actif, AIControl et Compositeur */}
+        <div className={cn(!selectedId ? 'hidden lg:block' : 'block')}>
+          <SurfaceCard noPadding>
+            {!selectedId ? (
+              <div className="p-8">
+                <EmptyState
+                  icon={<MessageSquare className="h-5 w-5" />}
+                  title="Sélectionnez une conversation"
+                  description="Choisissez un échange dans la file pour consulter l’historique, reprendre la main ou répondre au client."
                 />
               </div>
-              <div>
-                <strong>Dernier entrant :</strong>{' '}
-                {detail.lastInboundAt ? new Date(detail.lastInboundAt).toLocaleString('fr-FR') : 'Aucun'}
+            ) : loadingDetail && !detail ? (
+              <div className="space-y-4 p-5">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-56 w-full" />
+                <Skeleton className="h-24 w-full" />
               </div>
-              <a
-                href="/commandes"
-                style={{
-                  display: 'inline-block',
-                  textAlign: 'center',
-                  padding: '0.5rem 0.85rem',
-                  borderRadius: 'var(--tchoply-radius-sm)',
-                  background: 'var(--tchoply-brand-accent)',
-                  color: 'var(--tchoply-ink-inverse)',
-                  textDecoration: 'none',
-                  fontWeight: 600
-                }}
-              >
-                Préparer une commande
-              </a>
-            </div>
-          ) : (
-            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--tchoply-ink-secondary)' }}>
-              Le contexte du contact et les raccourcis commande s’afficheront dès qu’une discussion sera ouverte.
-            </p>
-          )}
-        </SurfaceCard>
+            ) : detail ? (
+              <div className="flex flex-col">
+                {/* En-tête du fil */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-4 py-3.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="lg:hidden"
+                      onClick={() => setSelectedId(null)}
+                      aria-label="Retour à la liste des conversations"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                    </Button>
+                    <div className="min-w-0">
+                      <h2 className="truncate text-base font-semibold text-ink-primary">
+                        {getContactLabel(detail.contactId)}
+                      </h2>
+                      <p className="text-xs text-ink-secondary">
+                        Priorité {formatPriorityLabel(detail.priority)} ·{' '}
+                        {detail.isWithin24hWindow
+                          ? 'Fenêtre WhatsApp 24h ouverte'
+                          : 'Fenêtre 24h fermée (modèle requis)'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Select
+                      value={detail.cycleStatus}
+                      onValueChange={(v) =>
+                        void handleCycleChange(v as ConversationSummary['cycleStatus'])
+                      }
+                    >
+                      <SelectTrigger aria-label="Statut de la conversation" className="h-8 w-36 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="new">Nouvelle</SelectItem>
+                        <SelectItem value="open">Ouverte</SelectItem>
+                        <SelectItem value="waiting">En attente</SelectItem>
+                        <SelectItem value="resolved">Résolue</SelectItem>
+                        <SelectItem value="closed">Fermée</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="xl:hidden"
+                      onClick={() => setContextDrawerOpen(true)}
+                    >
+                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                      Contexte
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Barre AIControl persistante (UX/UI §5.2) */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle bg-surface-subtle px-4 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <StatusBadge
+                      tone={getConversationControlMeta(detail.controlMode).tone}
+                      label={getConversationControlMeta(detail.controlMode).label}
+                      icon={
+                        detail.controlMode === 'ai_active' ? (
+                          <Bot className="h-3.5 w-3.5" />
+                        ) : (
+                          <UserCheck className="h-3.5 w-3.5" />
+                        )
+                      }
+                    />
+                  </div>
+                  <PermissionGate
+                    actorPermissions={actor?.permissions ?? []}
+                    anyOf={['conversations:reply:assigned_only', 'conversations:assign:all']}
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {detail.controlMode !== 'human_active' ? (
+                        <Button size="sm" onClick={() => void handleControlAction('takeover')}>
+                          <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          Prendre la main
+                        </Button>
+                      ) : null}
+                      {detail.controlMode === 'ai_active' ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void handleControlAction('pause-ai')}
+                        >
+                          <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                          Mettre l’IA en pause
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void handleControlAction('resume-ai')}
+                        >
+                          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                          Réactiver l’IA
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void handleRequestSuggestion('reply_draft')}
+                      >
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                        Suggérer
+                      </Button>
+                    </div>
+                  </PermissionGate>
+                </div>
+
+                {/* Fil chronologique des messages */}
+                <div className="max-h-[24rem] space-y-3 overflow-y-auto bg-canvas/50 p-4">
+                  {detail.messages.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-ink-secondary">
+                      Aucun message dans cette conversation.
+                    </p>
+                  ) : (
+                    detail.messages.map((msg) => {
+                      const isOutbound = msg.direction === 'outbound';
+                      return (
+                        <div
+                          key={msg.id}
+                          className={cn('flex flex-col', isOutbound ? 'items-end' : 'items-start')}
+                        >
+                          <div
+                            className={cn(
+                              'max-w-[85%] rounded-xl border px-3.5 py-2.5 text-sm shadow-card',
+                              isOutbound
+                                ? 'border-brand-border bg-brand-soft text-ink-primary'
+                                : 'border-line-subtle bg-surface text-ink-primary'
+                            )}
+                          >
+                            <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-secondary">
+                              <span className="font-semibold text-ink-primary">
+                                {originLabel(msg.origin)}
+                              </span>
+                              <span>·</span>
+                              <span>{formatMessageTypeLabel(msg.messageType)}</span>
+                              <span>·</span>
+                              <span>{formatMessageStatusLabel(msg.currentStatus)}</span>
+                            </div>
+
+                            {msg.bodyText ? (
+                              <p className="whitespace-pre-wrap leading-relaxed">{msg.bodyText}</p>
+                            ) : null}
+
+                            {msg.templateName ? (
+                              <p className="mt-1 text-xs text-ink-secondary">
+                                Modèle WhatsApp :{' '}
+                                <span className="font-medium text-ink-primary">
+                                  {msg.templateName}
+                                </span>
+                              </p>
+                            ) : null}
+
+                            {msg.messageType === 'audio' ? (
+                              <div className="mt-2 rounded-md border border-line-subtle bg-surface px-2.5 py-2 text-xs">
+                                {msg.transcriptionStatus === 'completed' && msg.transcriptionText ? (
+                                  <p className="text-ink-primary">
+                                    <span className="font-semibold">Transcription :</span> «{' '}
+                                    {msg.transcriptionText} »
+                                  </p>
+                                ) : (
+                                  <div className="flex items-center gap-1.5 text-status-warning-fg">
+                                    <Mic className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                    <span>
+                                      Note vocale reçue — écoute humaine recommandée
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            ) : null}
+
+                            <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-ink-muted">
+                              <Clock className="h-3 w-3" aria-hidden="true" />
+                              <span>{formatDateTime(msg.createdAt)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Suggestion interne IA (jamais envoyée sans action humaine) */}
+                {internalSuggestion ? (
+                  <div className="mx-4 mt-3 rounded-lg border border-status-info-border bg-status-info-bg p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <StatusBadge
+                        tone="info"
+                        icon={<Sparkles className="h-3.5 w-3.5" />}
+                        label="Suggestion IA — non transmise au client"
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setComposerTab('reply');
+                            setReplyText(internalSuggestion.suggestedText);
+                          }}
+                        >
+                          Reprendre dans la réponse
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setInternalSuggestion(null)}
+                        >
+                          Ignorer
+                        </Button>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-sm text-ink-primary">
+                      {internalSuggestion.suggestedText}
+                    </p>
+                  </div>
+                ) : null}
+
+                {/* Notes internes isolées */}
+                {detail.notes.length > 0 ? (
+                  <div className="mx-4 mt-3 rounded-lg border border-dashed border-status-warning-border bg-status-warning-bg px-3.5 py-2.5">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-status-warning-fg">
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Notes internes d’équipe (jamais visibles par le client)</span>
+                    </div>
+                    <ul className="mt-1.5 space-y-1 pl-4 text-xs text-ink-primary list-disc">
+                      {detail.notes.map((n) => (
+                        <li key={n.id}>{n.content}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {/* Compositeur séparé Réponse Client vs Note Interne (UX/UI §5.2 & §10) */}
+                <div className="border-t border-line-subtle p-4 mt-3">
+                  <Tabs
+                    value={composerTab}
+                    onValueChange={(v) => setComposerTab(v as 'reply' | 'note')}
+                  >
+                    <TabsList>
+                      <TabsTrigger value="reply">
+                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                        Réponse client
+                      </TabsTrigger>
+                      <TabsTrigger value="note">
+                        <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
+                        Note interne (privée)
+                      </TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="reply" className="mt-3">
+                      <form onSubmit={(e) => void handleSendReply(e)} className="space-y-3">
+                        {detail.isWithin24hWindow ? (
+                          <div className="space-y-1.5">
+                            <Label htmlFor="reply-message" className="sr-only">
+                              Message au client
+                            </Label>
+                            <Textarea
+                              id="reply-message"
+                              rows={3}
+                              required
+                              placeholder={`Répondre à ${getContactLabel(detail.contactId)} via WhatsApp…`}
+                              value={replyText}
+                              onChange={(e) => setReplyText(e.target.value)}
+                            />
+                          </div>
+                        ) : (
+                          <div className="space-y-2.5">
+                            <InlineAlert tone="warning" title="Fenêtre WhatsApp 24h fermée">
+                              Sélectionnez un modèle WhatsApp approuvé pour recontacter le client.
+                            </InlineAlert>
+                            <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+                              <SelectTrigger aria-label="Sélectionner un modèle WhatsApp">
+                                <SelectValue placeholder="Choisir un modèle approuvé…" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {templates.map((t) => (
+                                  <SelectItem key={t.id} value={`${t.name}:${t.languageCode}`}>
+                                    {t.name} ({t.languageCode}) — {t.category}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
+                        <div className="flex justify-end">
+                          <Button
+                            type="submit"
+                            loading={sending}
+                            disabled={!detail.isWithin24hWindow && !selectedTemplate}
+                          >
+                            <Send className="h-4 w-4" aria-hidden="true" />
+                            Envoyer au client
+                          </Button>
+                        </div>
+                      </form>
+                    </TabsContent>
+
+                    <TabsContent value="note" className="mt-3">
+                      <form onSubmit={(e) => void handleAddNote(e)} className="space-y-3">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="internal-note" className="text-status-warning-fg">
+                            Note privée d’équipe (aucun envoi externe)
+                          </Label>
+                          <Textarea
+                            id="internal-note"
+                            rows={3}
+                            required
+                            placeholder="Ajoutez une consigne interne ou un contexte commercial pour l’équipe…"
+                            value={noteText}
+                            onChange={(e) => setNoteText(e.target.value)}
+                            className="border-dashed border-status-warning-border bg-status-warning-bg/60"
+                          />
+                        </div>
+                        <div className="flex justify-end">
+                          <Button type="submit" variant="secondary" loading={sending}>
+                            <StickyNote className="h-4 w-4" aria-hidden="true" />
+                            Enregistrer la note
+                          </Button>
+                        </div>
+                      </form>
+                    </TabsContent>
+                  </Tabs>
+                </div>
+              </div>
+            ) : null}
+          </SurfaceCard>
+        </div>
+
+        {/* Colonne 3 : Panneau de contexte contact (desktop xl+) */}
+        <div className="hidden xl:block">
+          <SurfaceCard title="Contexte contact">{renderContextBody()}</SurfaceCard>
+        </div>
       </div>
+
+      {/* Tiroir contexte contact pour tablette / mobile */}
+      <Dialog open={contextDrawerOpen} onOpenChange={setContextDrawerOpen}>
+        <SheetContent side="right" className="p-5">
+          <DialogTitle className="mb-4">Contexte contact</DialogTitle>
+          {renderContextBody()}
+        </SheetContent>
+      </Dialog>
     </BackofficeFrame>
   );
 }

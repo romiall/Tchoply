@@ -4,6 +4,29 @@ Toutes les évolutions notables du socle commun **Tchoply** sont consignées dan
 
 ---
 
+## [1.1.0] — 2026-12-29
+
+Montée de version rétrocompatible (migration additive `Expand`, `ADR-0012`) ajoutant le kit d’exploitation Linux clé en main, les adaptateurs externes de production réels, les suites QA `T6` (charge) & `T4` (Playwright PWA offline) ainsi que les 4 premiers modules **Phase 2** activables par instance (`disabled` par défaut).
+
+### Exploitation & QA
+- **Kit déploiement Linux clé en main :** `infra/operations/generate_instance_env.sh`, `infra/operations/deploy_linux_instance.sh` (timers `systemd` de sauvegarde quotidienne) et répétition générale 6 étapes (`rehearse_v1_instance_deploy.mjs`).
+- **Adaptateurs externes de production :**
+  - `MetaCloudWhatsAppAdapter` durci (timeouts, parsing d’erreurs Meta, téléchargement média protégé anti-SSRF, synchronisation distante `POST /api/v1/whatsapp/integrations/:id/sync-templates`).
+  - Adaptateurs IA multi-fournisseurs réels (`RoutingTextProviderAdapter`, `RoutingSpeechToTextAdapter`, `RoutingMediaAnalysisAdapter`) pour **Google Gemini** et **OpenAI / OpenAI-compatible** (texte + tool calling, STT vocal, vision) avec résolution sécurisée des variables serveur.
+- **Suite de charge `T6` (`infra/operations/run_load_test_t6.mjs`) :** 30 utilisateurs CRUD (`p95 = 475 ms ≤ 2000 ms`), 20 confirmations stock concurrentes (`0` sur-réservation, `drift = 0`), rafale 100 webhooks HMAC (`p95 = 415,6 ms < 500 ms`), 30 flux SSE simultanés.
+- **Suite E2E Playwright `T4` (`apps/web/e2e/t4-e2e.spec.ts`) :** parcours desktop, cloisonnement RBAC URL directe `403` et mode avion hors-ligne PWA (`/terrain`, IndexedDB → reconnexion → sync idempotente).
+
+### Modules Phase 2 (`ADR-0012` — désactivés par défaut, activables via `module_activation`)
+- **`M16_PROCUREMENT` (Achats & fournisseurs) :** fournisseurs, bons de commande (`PO`) et réceptions partielles/totales alimentant atomiquement le grand livre stock (`purchase_receipt`) + écran `/achats`.
+- **`M05_TRANSFERS` (Multi-entrepôts & transferts inter-sites) :** transferts 2 étapes (`transfer_out` / `transfer_in`, interdiction de transférer du stock réservé, annulation compensatoire en transit) + écran `/stocks/transferts`.
+- **`M17_MULTICURRENCY` (Multi-devises & taux de change) :** devises actives, taux datés et convertisseur serveur déterministe en unités mineures + écran `/devises`.
+- **`M08_OMNICHANNEL` (Messenger & Instagram DM) :** webhooks HMAC Meta (`/webhooks/meta/omnichannel`), déduplication et diffusion temps réel SSE dans `/discussions` + écran `/canaux`.
+
+### Migration Prisma ajoutée (`93` tables métier + `_prisma_migrations` = `94` tables)
+7. `20261229000000_p2_procurement_transfers_multicurrency_omnichannel`
+
+---
+
 ## [1.0.0] — 2026-12-29
 
 Première release complète de production du socle **Tchoply** (V1 Core validé en conditions réelles + modules V1 Extended activables par instance + kit d’exploitation multi-instances).

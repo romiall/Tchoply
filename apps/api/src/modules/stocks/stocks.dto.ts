@@ -147,3 +147,38 @@ export class RejectInventoryCountDto {
   @MaxLength(500)
   reason!: string;
 }
+
+
+export class StockTransferLineInputDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  variantId!: string;
+
+  @ApiProperty({ minimum: 0.001 })
+  @IsNumber()
+  @Min(0.001)
+  quantity!: number;
+}
+
+export class CreateStockTransferDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  sourceLocationId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  destinationLocationId!: string;
+
+  @ApiProperty({ minLength: 3, maxLength: 300 })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(300)
+  reason!: string;
+
+  @ApiProperty({ type: [StockTransferLineInputDto] })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ValidateNested({ each: true })
+  @Type(() => StockTransferLineInputDto)
+  lines!: StockTransferLineInputDto[];
+}

@@ -744,6 +744,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stocks/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les transferts inter-entrepôts (Phase 2 — M05_TRANSFERS) */
+        get: operations["StocksController_listTransfers"];
+        put?: never;
+        /** Créer un ordre de transfert inter-entrepôts en brouillon */
+        post: operations["StocksController_createTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocks/transfers/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Expédier un transfert (transfer_out sur stock disponible source) */
+        post: operations["StocksController_dispatchTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocks/transfers/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Réceptionner un transfert en transit (transfer_in sur destination) */
+        post: operations["StocksController_receiveTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocks/transfers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler un transfert (retour compensatoire si en transit) */
+        post: operations["StocksController_cancelTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contacts": {
         parameters: {
             query?: never;
@@ -1170,6 +1239,41 @@ export interface paths {
         put?: never;
         /** Synchroniser les templates approuvés directement depuis Meta Cloud API */
         post: operations["WhatsAppAdminController_syncTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/meta/omnichannel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Challenge de vérification Meta Messenger / Instagram DM (Phase 2) */
+        get: operations["OmnichannelWebhookController_verify"];
+        put?: never;
+        /** Ingestion HMAC idempotente Messenger & Instagram DM vers Discussions SSE */
+        post: operations["OmnichannelWebhookController_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/omnichannel/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Configurer un canal Messenger ou Instagram DM (Phase 2 — M08_OMNICHANNEL) */
+        put: operations["OmnichannelAdminController_upsert"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2257,6 +2361,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/procurement/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les fournisseurs de l’instance (Phase 2 — M16_PROCUREMENT) */
+        get: operations["ProcurementController_listSuppliers"];
+        put?: never;
+        /** Créer une fiche fournisseur */
+        post: operations["ProcurementController_createSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les bons de commande fournisseur */
+        get: operations["ProcurementController_listPurchaseOrders"];
+        put?: never;
+        /** Créer un bon de commande fournisseur en brouillon */
+        post: operations["ProcurementController_createPurchaseOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/purchase-orders/{id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider et émettre un bon de commande auprès du fournisseur */
+        post: operations["ProcurementController_markOrdered"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/purchase-orders/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Réceptionner des marchandises et alimenter atomiquement le grand livre stock */
+        post: operations["ProcurementController_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/purchase-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler un bon de commande non encore réceptionné */
+        post: operations["ProcurementController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les devises configurées sur l’instance (Phase 2 — M17_MULTICURRENCY) */
+        get: operations["MulticurrencyController_listCurrencies"];
+        /** Ajouter ou mettre à jour une devise active d’instance */
+        put: operations["MulticurrencyController_upsertCurrency"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister l’historique des taux de change actifs */
+        get: operations["MulticurrencyController_listRates"];
+        put?: never;
+        /** Enregistrer un nouveau taux de change daté */
+        post: operations["MulticurrencyController_createRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Convertir un montant en unités mineures côté serveur */
+        get: operations["MulticurrencyController_convert"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2549,6 +2793,19 @@ export interface components {
         RejectInventoryCountDto: {
             reason: string;
         };
+        StockTransferLineInputDto: {
+            /** Format: uuid */
+            variantId: string;
+            quantity: number;
+        };
+        CreateStockTransferDto: {
+            /** Format: uuid */
+            sourceLocationId: string;
+            /** Format: uuid */
+            destinationLocationId: string;
+            reason: string;
+            lines: components["schemas"]["StockTransferLineInputDto"][];
+        };
         CreateContactDto: {
             fullName: string;
             /**
@@ -2717,6 +2974,14 @@ export interface components {
             status: "pending" | "approved" | "rejected" | "paused";
             bodyPreview: string;
             variablesSchema?: string[];
+        };
+        UpsertOmnichannelIntegrationDto: {
+            /** @enum {string} */
+            channel: "facebook_messenger" | "instagram_dm";
+            accountExternalId: string;
+            pageOrIgId: string;
+            displayHandle: string;
+            secretRef: string;
         };
         SendConversationReplyDto: {
             /** @enum {string} */
@@ -3034,6 +3299,57 @@ export interface components {
         ConvertQuoteToOrderDto: {
             /** @description Doit être explicitement true pour autoriser la conversion d’un devis expiré aux tarifs catalogue courants. */
             revalidateCurrentPrices?: boolean;
+        };
+        CreateSupplierDto: {
+            code: string;
+            name: string;
+            contactName?: string;
+            phone?: string;
+            email?: string;
+            address?: string;
+            currencyCode?: string;
+            paymentTermsDays?: number;
+            notes?: string;
+        };
+        PurchaseOrderLineInputDto: {
+            /** Format: uuid */
+            variantId: string;
+            orderedQty: number;
+            unitCostMinor: number;
+        };
+        CreatePurchaseOrderDto: {
+            /** Format: uuid */
+            supplierId: string;
+            /** Format: uuid */
+            destinationLocationId: string;
+            currencyCode?: string;
+            currencyExponent?: number;
+            exchangeRateToBase?: number;
+            expectedDeliveryAt?: string;
+            notes?: string;
+            lines: components["schemas"]["PurchaseOrderLineInputDto"][];
+        };
+        ReceivePurchaseOrderLineDto: {
+            /** Format: uuid */
+            lineId: string;
+            quantityReceived: number;
+        };
+        ReceivePurchaseOrderDto: {
+            lines: components["schemas"]["ReceivePurchaseOrderLineDto"][];
+            updateCatalogCost?: boolean;
+            reason?: string;
+        };
+        UpsertCurrencyDto: {
+            currencyCode: string;
+            symbol: string;
+            exponent: number;
+            isBase?: boolean;
+        };
+        CreateCurrencyRateDto: {
+            baseCurrencyCode: string;
+            quoteCurrencyCode: string;
+            rateDecimal: number;
+            source?: string;
         };
     };
     responses: never;
@@ -4153,6 +4469,103 @@ export interface operations {
             };
         };
     };
+    StocksController_listTransfers: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StocksController_createTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStockTransferDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StocksController_dispatchTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StocksController_receiveTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StocksController_cancelTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CrmController_listContacts: {
         parameters: {
             query?: {
@@ -4814,6 +5227,65 @@ export interface operations {
         requestBody?: never;
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OmnichannelWebhookController_verify: {
+        parameters: {
+            query: {
+                "hub.mode": string;
+                "hub.verify_token": string;
+                "hub.challenge": string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OmnichannelWebhookController_receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OmnichannelAdminController_upsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertOmnichannelIntegrationDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6295,6 +6767,242 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProcurementController_listSuppliers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProcurementController_createSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplierDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProcurementController_listPurchaseOrders: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProcurementController_createPurchaseOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePurchaseOrderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProcurementController_markOrdered: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProcurementController_receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceivePurchaseOrderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProcurementController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MulticurrencyController_listCurrencies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MulticurrencyController_upsertCurrency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertCurrencyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MulticurrencyController_listRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MulticurrencyController_createRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCurrencyRateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MulticurrencyController_convert: {
+        parameters: {
+            query: {
+                amountMinor: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

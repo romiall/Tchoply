@@ -84,11 +84,11 @@ export async function runSeed(): Promise<void> {
       update: {}
     });
 
-    // 4. Activation des modules (V1 Core actifs, V1 Extended désactivés par défaut)
+    // 4. Activation des modules (V1 Core actifs, V1 Extended & Phase 2 désactivés par défaut)
     const modules: Array<{
       code: string;
       label: string;
-      tier: 'v1_core' | 'v1_extended';
+      tier: 'v1_core' | 'v1_extended' | 'phase_2';
       enabled: boolean;
       isMandatory: boolean;
     }> = [
@@ -110,7 +110,11 @@ export async function runSeed(): Promise<void> {
       { code: 'M06_QUOTES', label: 'Devis formels (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false },
       { code: 'M10_CAMPAIGNS', label: 'Campagnes ciblées (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false },
       { code: 'M12_EXPENSES', label: 'Dépenses et marges (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false },
-      { code: 'M13_EXPORTS_ADV', label: 'Exports Excel/PDF (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false }
+      { code: 'M13_EXPORTS_ADV', label: 'Exports Excel/PDF (Extended)', tier: 'v1_extended', enabled: false, isMandatory: false },
+      { code: 'M16_PROCUREMENT', label: 'Achats et fournisseurs (Phase 2)', tier: 'phase_2', enabled: false, isMandatory: false },
+      { code: 'M05_TRANSFERS', label: 'Multi-entrepôts et transferts (Phase 2)', tier: 'phase_2', enabled: false, isMandatory: false },
+      { code: 'M17_MULTICURRENCY', label: 'Multi-devises et taux de change (Phase 2)', tier: 'phase_2', enabled: false, isMandatory: false },
+      { code: 'M08_OMNICHANNEL', label: 'Messenger et Instagram DM (Phase 2)', tier: 'phase_2', enabled: false, isMandatory: false }
     ];
 
     for (const mod of modules) {
@@ -135,7 +139,9 @@ export async function runSeed(): Promise<void> {
       { documentType: 'quote', prefix: 'QUO', padLength: 6 },
       { documentType: 'inventory_count', prefix: 'INV', padLength: 5 },
       { documentType: 'delivery_mission', prefix: 'MIS', padLength: 6 },
-      { documentType: 'cash_remittance', prefix: 'REM', padLength: 6 }
+      { documentType: 'cash_remittance', prefix: 'REM', padLength: 6 },
+      { documentType: 'purchase_order', prefix: 'PO', padLength: 6 },
+      { documentType: 'stock_transfer', prefix: 'TRF', padLength: 6 }
     ];
     for (const rule of numberingDefaults) {
       await prisma.numberingRule.upsert({

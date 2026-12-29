@@ -1,15 +1,28 @@
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  background-color: var(--tchoply-surface-canvas);
-  color: var(--tchoply-ink-primary);
-  font-family: var(--tchoply-font-sans);
-  line-height: 1.5;
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: var(--tchoply-border-subtle);
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--tchoply-surface-canvas);
+    color: var(--tchoply-ink-primary);
+    font-family: var(--tchoply-font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
 }

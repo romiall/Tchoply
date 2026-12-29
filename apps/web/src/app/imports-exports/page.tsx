@@ -1,17 +1,45 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  CheckCircle2,
+  Download,
+  FileUp,
+  PackageOpen,
+  Play,
+  RefreshCw,
+  Upload
+} from 'lucide-react';
 import { TchoplyApiError } from '@tchoply/api-contracts';
 import {
+  Button,
+  ConfirmDialog,
   DataTable,
   InlineAlert,
+  Input,
+  Label,
   PageHeader,
   PermissionGate,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   StatusBadge,
   SurfaceCard,
-  type StatusTone
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Textarea
 } from '@tchoply/ui';
 import { BackofficeFrame } from '@/components/BackofficeFrame';
+import {
+  formatDateTime,
+  formatExportTypeLabel,
+  formatImportTargetLabel,
+  getImportExportStatusMeta
+} from '@/lib/formatters';
 import { useSession } from '@/lib/session-provider';
 
 interface ImportBatchRow {
@@ -43,45 +71,75 @@ interface ExportJobRow {
   createdAt: string;
 }
 
-function batchTone(status: string): StatusTone {
-  if (status === 'completed') return 'success';
-  if (status === 'failed') return 'danger';
-  if (status === 'completed_with_rejections' || status === 'previewed') return 'warning';
-  return 'info';
-}
+const SAMPLE_BY_TARGET: Record<'contacts' | 'catalog' | 'initial_stock', string> = {
+  contacts: 'fullName,phone\nAminata Diallo,+000600000010',
+  catalog: 'sku,name,salePriceMinor\nPRD-100,Kit Solaire 200W,125000',
+  initial_stock: 'sku,quantity,locationCode\nPRD-100,15,MAIN'
+};
 
 export default function ImportsExportsPage() {
   const { actor, apiRequest } = useSession();
+  const [loading, setLoading] = useState(true);
   const [batches, setBatches] = useState<ImportBatchRow[]>([]);
   const [exportsList, setExportsList] = useState<ExportJobRow[]>([]);
   const [previewBatch, setPreviewBatch] = useState<ImportBatchRow | null>(null);
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; text: string } | null>(
+    null
+  );
 
   const [targetType, setTargetType] = useState<'contacts' | 'catalog' | 'initial_stock'>('contacts');
-  const [fileName, setFileName] = useState('import.csv');
-  const [csvContent, setCsvContent] = useState('fullName,phone\nClient Exemple,+000600000010');
+  const [fileName, setFileName] = useState('import-contacts.csv');
+  const [csvContent, setCsvContent] = useState(SAMPLE_BY_TARGET.contacts);
+  const [stagingBusy, setStagingBusy] = useState(false);
+  const [execBusy, setExecBusy] = useState(false);
+  const [exportConfirmOpen, setExportConfirmOpen] = useState(false);
 
   const loadData = useCallback(async () => {
-    const perms = new Set(actor?.permissions ?? []);
-    const [b, e] = await Promise.all([
-      perms.has('imports:execute:all') || perms.has('admin:view:all')
-        ? apiRequest<ImportBatchRow[]>('/api/v1/imports').catch(() => [])
-        : Promise.resolve([]),
-      perms.has('reports:export:all') || perms.has('admin:view:all')
-        ? apiRequest<ExportJobRow[]>('/api/v1/exports').catch(() => [])
-        : Promise.resolve([])
-    ]);
-    setBatches(b);
-    setExportsList(e);
+    setLoading(true);
+    try {
+      const perms = new Set(actor?.permissions ?? []);
+      const [b, e] = await Promise.all([
+        perms.has('imports:execute:all') || perms.has('admin:view:all')
+          ? apiRequest<ImportBatchRow[]>('/api/v1/imports').catch(() => [])
+          : Promise.resolve([]),
+        perms.has('reports:export:all') || perms.has('admin:view:all')
+          ? apiRequest<ExportJobRow[]>('/api/v1/exports').catch(() => [])
+          : Promise.resolve([])
+      ]);
+      setBatches(b);
+      setExportsList(e);
+    } finally {
+      setLoading(false);
+    }
   }, [actor, apiRequest]);
 
   useEffect(() => {
     if (actor) void loadData();
   }, [actor, loadData]);
 
+  const handleTargetChange = (next: 'contacts' | 'catalog' | 'initial_stock') => {
+    setTargetType(next);
+    setFileName(`import-${next}.csv`);
+    setCsvContent(SAMPLE_BY_TARGET[next]);
+  };
+
+  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setCsvContent(reader.result);
+      }
+    };
+    reader.readAsText(file);
+  };
+
   const handleStageImport = async (e: FormEvent) => {
     e.preventDefault();
     setFeedback(null);
+    setStagingBusy(true);
     try {
       const staged = await apiRequest<ImportBatchRow>('/api/v1/imports/stage', {
         method: 'POST',
@@ -91,19 +149,22 @@ export default function ImportsExportsPage() {
       setPreviewBatch(staged);
       setFeedback({
         tone: 'success',
-        text: `Prévisualisation prête : ${staged.validRows} ligne(s) valide(s), ${staged.invalidRows} invalide(s). Aucune donnée encore écrite.`
+        text: `Prévisualisation prête : ${staged.validRows} ligne(s) valide(s), ${staged.invalidRows} invalide(s). Aucune donnée n’a encore été écrite.`
       });
       await loadData();
     } catch (err) {
       setFeedback({
         tone: 'danger',
-        text: err instanceof TchoplyApiError ? err.message : 'Échec du staging CSV.'
+        text: err instanceof TchoplyApiError ? err.message : 'Échec de l’analyse CSV.'
       });
+    } finally {
+      setStagingBusy(false);
     }
   };
 
   const handleExecuteBatch = async (batchId: string) => {
     setFeedback(null);
+    setExecBusy(true);
     try {
       const done = await apiRequest<ImportBatchRow>(`/api/v1/imports/${batchId}/execute`, {
         method: 'POST'
@@ -119,10 +180,13 @@ export default function ImportsExportsPage() {
         tone: 'danger',
         text: err instanceof TchoplyApiError ? err.message : 'Échec d’exécution de l’import.'
       });
+    } finally {
+      setExecBusy(false);
     }
   };
 
   const handleCreateExport = async () => {
+    setExportConfirmOpen(false);
     setFeedback(null);
     try {
       await apiRequest('/api/v1/exports/portability', {
@@ -132,7 +196,7 @@ export default function ImportsExportsPage() {
       });
       setFeedback({
         tone: 'success',
-        text: 'Archive de portabilité générée et stockée en espace privé S3.'
+        text: 'Archive de portabilité générée et disponible au téléchargement sécurisé.'
       });
       await loadData();
     } catch (err) {
@@ -164,182 +228,312 @@ export default function ImportsExportsPage() {
       requiredPermissions={['imports:execute:all', 'reports:export:all']}
     >
       <PageHeader
-        title="Imports génériques & Portabilité"
-        subtitle="Import CSV guidé par staging (sans dépendance à un outil externe) et export structuré intégral de votre instance"
+        title="Imports & Exports"
+        subtitle="Import guidé CSV avec contrôle préalable ligne par ligne et export complet de portabilité."
+        actions={
+          <Button variant="outline" size="sm" onClick={() => void loadData()}>
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Actualiser
+          </Button>
+        }
       />
 
-      {feedback && (
-        <div style={{ marginBottom: '1rem' }}>
-          <InlineAlert tone={feedback.tone} title={feedback.tone === 'danger' ? 'Erreur' : 'Succès'}>
+      <div className="space-y-5">
+        {feedback ? (
+          <InlineAlert
+            tone={feedback.tone}
+            title={feedback.tone === 'danger' ? 'Erreur' : 'Opération enregistrée'}
+            onDismiss={() => setFeedback(null)}
+          >
             {feedback.text}
           </InlineAlert>
-        </div>
-      )}
+        ) : null}
 
-      <div style={{ display: 'grid', gap: '1rem' }}>
-        <PermissionGate actorPermissions={actor?.permissions ?? []} anyOf={['imports:execute:all']}>
-          <SurfaceCard
-            title="Assistant d’import générique CSV (Staging → Prévisualisation → Intégration)"
-            subtitle="Colonnes attendues : contacts (fullName, phone) · catalog (sku, name, salePriceMinor) · initial_stock (sku, quantity, locationCode)"
-          >
-            <form onSubmit={(e) => void handleStageImport(e)} style={{ display: 'grid', gap: '0.6rem' }}>
-              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <select
-                  value={targetType}
-                  onChange={(e) =>
-                    setTargetType(e.target.value as 'contacts' | 'catalog' | 'initial_stock')
+        <Tabs defaultValue="imports">
+          <TabsList>
+            <TabsTrigger value="imports">
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              Import CSV ({batches.length})
+            </TabsTrigger>
+            <TabsTrigger value="exports">
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Exports & Portabilité ({exportsList.length})
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Onglet Imports */}
+          <TabsContent value="imports" className="space-y-5">
+            <PermissionGate
+              actorPermissions={actor?.permissions ?? []}
+              anyOf={['imports:execute:all']}
+            >
+              <SurfaceCard
+                title="Assistant d’import CSV"
+                subtitle="1. Sélectionnez la cible et chargez votre fichier · 2. Vérifiez la prévisualisation · 3. Lancez l’intégration."
+              >
+                <form onSubmit={(e) => void handleStageImport(e)} className="space-y-4">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="import-target">Type de données *</Label>
+                      <Select
+                        value={targetType}
+                        onValueChange={(v) =>
+                          handleTargetChange(v as 'contacts' | 'catalog' | 'initial_stock')
+                        }
+                      >
+                        <SelectTrigger id="import-target">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="contacts">Contacts CRM</SelectItem>
+                          <SelectItem value="catalog">Catalogue produits</SelectItem>
+                          <SelectItem value="initial_stock">Stock initial</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="import-filename">Nom du fichier *</Label>
+                      <Input
+                        id="import-filename"
+                        required
+                        value={fileName}
+                        onChange={(e) => setFileName(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="import-file">Charger un fichier CSV</Label>
+                      <label
+                        htmlFor="import-file"
+                        className="flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-line-strong bg-surface-subtle px-3 text-xs font-medium text-ink-secondary hover:border-brand hover:text-brand transition-colors"
+                      >
+                        <FileUp className="h-4 w-4" aria-hidden="true" />
+                        Choisir un fichier .csv
+                        <input
+                          id="import-file"
+                          type="file"
+                          accept=".csv,text/csv"
+                          onChange={handleFileUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="import-csv">Contenu CSV</Label>
+                    <Textarea
+                      id="import-csv"
+                      rows={5}
+                      required
+                      value={csvContent}
+                      onChange={(e) => setCsvContent(e.target.value)}
+                      className="font-mono text-xs"
+                    />
+                  </div>
+
+                  <Button type="submit" loading={stagingBusy}>
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    Analyser et prévisualiser
+                  </Button>
+                </form>
+
+                {previewBatch ? (
+                  <div className="mt-6 space-y-3 border-t border-line-subtle pt-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="text-sm text-ink-primary">{previewBatch.fileName}</strong>
+                        <StatusBadge
+                          tone={getImportExportStatusMeta(previewBatch.status).tone}
+                          label={getImportExportStatusMeta(previewBatch.status).label}
+                        />
+                        <span className="text-xs text-ink-secondary">
+                          {previewBatch.validRows} valide(s) · {previewBatch.invalidRows} invalide(s)
+                        </span>
+                      </div>
+                      {previewBatch.status === 'previewed' && previewBatch.validRows > 0 ? (
+                        <Button
+                          size="sm"
+                          loading={execBusy}
+                          onClick={() => void handleExecuteBatch(previewBatch.id)}
+                        >
+                          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                          Intégrer les lignes valides
+                        </Button>
+                      ) : null}
+                    </div>
+
+                    {previewBatch.rows && previewBatch.rows.length > 0 ? (
+                      <div className="rounded-lg border border-line-subtle overflow-hidden">
+                        <DataTable
+                          rows={previewBatch.rows}
+                          rowKey={(r) => r.id}
+                          emptyTitle="Aucune ligne analysée"
+                          columns={[
+                            {
+                              key: 'num',
+                              header: 'Ligne',
+                              numeric: true,
+                              render: (r) => `#${r.rowNumber}`
+                            },
+                            {
+                              key: 'st',
+                              header: 'État',
+                              render: (r) => {
+                                const meta = getImportExportStatusMeta(r.status);
+                                return <StatusBadge tone={meta.tone} label={meta.label} />;
+                              }
+                            },
+                            {
+                              key: 'err',
+                              header: 'Diagnostic',
+                              render: (r) => r.errorMessage ?? 'Prête à l’intégration'
+                            }
+                          ]}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </SurfaceCard>
+            </PermissionGate>
+
+            <SurfaceCard title="Historique des imports" noPadding>
+              <DataTable
+                loading={loading}
+                rows={batches}
+                rowKey={(r) => r.id}
+                emptyTitle="Aucun lot d’import"
+                columns={[
+                  {
+                    key: 'file',
+                    header: 'Fichier',
+                    render: (r) => <span className="font-medium text-ink-primary">{r.fileName}</span>
+                  },
+                  {
+                    key: 'type',
+                    header: 'Données',
+                    render: (r) => formatImportTargetLabel(r.targetType)
+                  },
+                  {
+                    key: 'st',
+                    header: 'Statut',
+                    render: (r) => {
+                      const meta = getImportExportStatusMeta(r.status);
+                      return <StatusBadge tone={meta.tone} label={meta.label} />;
+                    }
+                  },
+                  {
+                    key: 'counts',
+                    header: 'Intégrées / Ignorées / Rejetées',
+                    align: 'right',
+                    numeric: true,
+                    render: (r) => `${r.importedRows} / ${r.skippedRows} / ${r.rejectedRows}`
+                  },
+                  {
+                    key: 'date',
+                    header: 'Date',
+                    render: (r) => (
+                      <span className="text-xs text-ink-secondary">{formatDateTime(r.createdAt)}</span>
+                    )
                   }
-                  style={{ padding: '0.45rem' }}
-                >
-                  <option value="contacts">Contacts CRM</option>
-                  <option value="catalog">Catalogue produits & tarifs</option>
-                  <option value="initial_stock">Stock initial (mouvements initial_entry)</option>
-                </select>
-                <input
-                  required
-                  value={fileName}
-                  onChange={(e) => setFileName(e.target.value)}
-                  style={{ padding: '0.45rem' }}
-                />
-              </div>
-              <textarea
-                rows={5}
-                required
-                value={csvContent}
-                onChange={(e) => setCsvContent(e.target.value)}
-                style={{ padding: '0.5rem', fontFamily: 'monospace', fontSize: '0.85rem' }}
+                ]}
               />
-              <button
-                type="submit"
-                style={{
-                  justifySelf: 'start',
-                  padding: '0.5rem 0.9rem',
-                  border: 'none',
-                  borderRadius: 'var(--tchoply-radius-sm)',
-                  background: 'var(--tchoply-brand-accent)',
-                  color: 'var(--tchoply-ink-inverse)',
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                Analyser & Prévisualiser (sans écriture)
-              </button>
-            </form>
+            </SurfaceCard>
+          </TabsContent>
 
-            {previewBatch && (
-              <div style={{ marginTop: '1rem', display: 'grid', gap: '0.6rem' }}>
-                <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <strong>Lot {previewBatch.fileName}</strong>
-                  <StatusBadge label={previewBatch.status} tone={batchTone(previewBatch.status)} />
-                  <span>
-                    Valides : {previewBatch.validRows} · Invalides : {previewBatch.invalidRows}
-                  </span>
-                  {previewBatch.status === 'previewed' && previewBatch.validRows > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => void handleExecuteBatch(previewBatch.id)}
-                      style={{ padding: '0.4rem 0.8rem', fontWeight: 600, cursor: 'pointer' }}
-                    >
-                      Exécuter l’intégration des lignes valides
-                    </button>
-                  )}
-                </div>
-                {previewBatch.rows && previewBatch.rows.length > 0 && (
-                  <DataTable
-                    columns={[
-                      { key: 'num', header: 'Ligne', render: (r) => String(r.rowNumber) },
-                      {
-                        key: 'st',
-                        header: 'État',
-                        render: (r) => <StatusBadge label={r.status} tone={batchTone(r.status)} />
-                      },
-                      { key: 'err', header: 'Diagnostic', render: (r) => r.errorMessage ?? 'OK' }
-                    ]}
-                    rows={previewBatch.rows}
-                    rowKey={(r) => r.id}
-                    emptyTitle="Aucune ligne."
-                  />
-                )}
-              </div>
-            )}
-          </SurfaceCard>
-        </PermissionGate>
-
-        <SurfaceCard title="Historique des lots d’import">
-          <DataTable
-            columns={[
-              { key: 'file', header: 'Fichier', render: (r) => r.fileName },
-              { key: 'type', header: 'Cible', render: (r) => r.targetType },
-              {
-                key: 'st',
-                header: 'Statut',
-                render: (r) => <StatusBadge label={r.status} tone={batchTone(r.status)} />
-              },
-              {
-                key: 'counts',
-                header: 'Intégrées / Ignorées / Rejetées',
-                render: (r) => `${r.importedRows} / ${r.skippedRows} / ${r.rejectedRows}`
+          {/* Onglet Exports */}
+          <TabsContent value="exports">
+            <PermissionGate
+              actorPermissions={actor?.permissions ?? []}
+              anyOf={['reports:export:all']}
+              fallback={
+                <InlineAlert tone="warning" title="Accès limité">
+                  Votre rôle ne dispose pas des droits d’export de données.
+                </InlineAlert>
               }
-            ]}
-            rows={batches}
-            rowKey={(r) => r.id}
-            emptyTitle="Aucun lot d’import."
-          />
-        </SurfaceCard>
-
-        <PermissionGate actorPermissions={actor?.permissions ?? []} anyOf={['reports:export:all']}>
-          <SurfaceCard
-            title="Export structuré de portabilité client"
-            subtitle="Archive JSON ouverte contenant vos données métier (zéro secret ou mot de passe), soumise à double contrôle RBAC."
-          >
-            <div style={{ marginBottom: '0.75rem' }}>
-              <button
-                type="button"
-                onClick={() => void handleCreateExport()}
-                style={{
-                  padding: '0.5rem 0.9rem',
-                  border: 'none',
-                  borderRadius: 'var(--tchoply-radius-sm)',
-                  background: 'var(--tchoply-brand-accent)',
-                  color: 'var(--tchoply-ink-inverse)',
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                Générer une archive de portabilité
-              </button>
-            </div>
-            <DataTable
-              columns={[
-                { key: 'type', header: 'Type', render: (r) => r.exportType },
-                { key: 'fmt', header: 'Format', render: (r) => r.format.toUpperCase() },
-                {
-                  key: 'st',
-                  header: 'Statut',
-                  render: (r) => <StatusBadge label={r.status} tone={batchTone(r.status)} />
-                },
-                {
-                  key: 'dt',
-                  header: 'Créé le',
-                  render: (r) => new Date(r.createdAt).toLocaleString('fr-FR')
-                },
-                {
-                  key: 'dl',
-                  header: 'Téléchargement',
-                  render: (r) => (
-                    <button type="button" onClick={() => void handleDownloadExport(r.id)}>
-                      Lien temporaire signé
-                    </button>
-                  )
+            >
+              <SurfaceCard
+                title="Exports & Portabilité"
+                subtitle="Générez une archive structurée de vos données métier (sans secrets ni mots de passe) accessible via lien temporaire signé."
+                action={
+                  <Button size="sm" onClick={() => setExportConfirmOpen(true)}>
+                    <PackageOpen className="h-4 w-4" aria-hidden="true" />
+                    Nouvelle archive de portabilité
+                  </Button>
                 }
-              ]}
-              rows={exportsList}
-              rowKey={(r) => r.id}
-              emptyTitle="Aucun export généré."
-            />
-          </SurfaceCard>
-        </PermissionGate>
+                noPadding
+              >
+                <DataTable
+                  loading={loading}
+                  rows={exportsList}
+                  rowKey={(r) => r.id}
+                  emptyTitle="Aucun export généré"
+                  emptyDescription="Lancez une archive de portabilité ou un export analytique depuis le tableau de bord."
+                  columns={[
+                    {
+                      key: 'type',
+                      header: 'Type d’export',
+                      render: (r) => (
+                        <span className="font-medium text-ink-primary">
+                          {formatExportTypeLabel(r.exportType)}
+                        </span>
+                      )
+                    },
+                    {
+                      key: 'fmt',
+                      header: 'Format',
+                      render: (r) => (
+                        <span className="rounded bg-surface-muted px-2 py-0.5 font-mono text-xs font-medium">
+                          {r.format.toUpperCase()}
+                        </span>
+                      )
+                    },
+                    {
+                      key: 'st',
+                      header: 'Statut',
+                      render: (r) => {
+                        const meta = getImportExportStatusMeta(r.status);
+                        return <StatusBadge tone={meta.tone} label={meta.label} />;
+                      }
+                    },
+                    {
+                      key: 'dt',
+                      header: 'Créé le',
+                      render: (r) => (
+                        <span className="text-xs text-ink-secondary">{formatDateTime(r.createdAt)}</span>
+                      )
+                    },
+                    {
+                      key: 'dl',
+                      header: 'Téléchargement',
+                      align: 'right',
+                      render: (r) => (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void handleDownloadExport(r.id)}
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          Télécharger
+                        </Button>
+                      )
+                    }
+                  ]}
+                />
+              </SurfaceCard>
+            </PermissionGate>
+          </TabsContent>
+        </Tabs>
       </div>
+
+      <ConfirmDialog
+        open={exportConfirmOpen}
+        title="Générer une archive de portabilité ?"
+        description="Une archive complète de vos données métier (contacts, catalogue, commandes, stocks, livraisons et finances, sans secrets) sera créée et enregistrée dans le journal d’audit."
+        confirmLabel="Générer l’archive"
+        onConfirm={() => void handleCreateExport()}
+        onCancel={() => setExportConfirmOpen(false)}
+      />
     </BackofficeFrame>
   );
 }

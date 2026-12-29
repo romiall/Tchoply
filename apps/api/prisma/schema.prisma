@@ -142,6 +142,9 @@ enum StockMovementType {
   return_restock
   loss
   adjustment
+  purchase_receipt
+  transfer_out
+  transfer_in
 }
 
 enum ReservationStatus {
@@ -193,6 +196,8 @@ enum FollowUpStatus {
 
 enum CommunicationChannel {
   whatsapp
+  facebook_messenger
+  instagram_dm
   sms
   email
   other
@@ -2165,4 +2170,152 @@ model Expense {
   @@index([status, expenseDate], map: "idx_expense_status_date")
   @@index([category], map: "idx_expense_category")
   @@map("expense")
+}
+
+
+// =============================================================================
+// ENUMS & TABLES — PHASE 2 (ADR-0012 : M16 Achats, M05 Transferts, M17 Multi-Devises)
+// =============================================================================
+
+enum PurchaseOrderStatus {
+  draft
+  ordered
+  partially_received
+  received
+  cancelled
+}
+
+enum StockTransferStatus {
+  draft
+  in_transit
+  received
+  cancelled
+}
+
+model Supplier {
+  id               String       @id @default(uuid()) @db.Uuid
+  code             String       @unique @db.VarChar(64)
+  name             String       @db.VarChar(180)
+  contactName      String?      @map("contact_name") @db.VarChar(160)
+  phone            String?      @db.VarChar(40)
+  email            String?      @db.VarChar(180)
+  address          String?      @db.VarChar(300)
+  currencyCode     String       @default("XXX") @map("currency_code") @db.Char(3)
+  paymentTermsDays Int          @default(0) @map("payment_terms_days")
+  notes            String?      @db.VarChar(500)
+  status           RecordStatus @default(active)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  purchaseOrders PurchaseOrder[]
+
+  @@index([status, name], map: "idx_supplier_status_name")
+  @@map("supplier")
+}
+
+model PurchaseOrder {
+  id                    String              @id @default(uuid()) @db.Uuid
+  poNumber              String              @unique @map("po_number") @db.VarChar(64)
+  supplierId            String              @map("supplier_id") @db.Uuid
+  destinationLocationId String              @map("destination_location_id") @db.Uuid
+  status                PurchaseOrderStatus @default(draft)
+  currencyCode          String              @map("currency_code") @db.Char(3)
+  currencyExponent      Int                 @default(0) @map("currency_exponent")
+  exchangeRateToBase    Decimal             @default(1) @map("exchange_rate_to_base") @db.Decimal(18, 6)
+  subtotalMinor         Int                 @default(0) @map("subtotal_minor")
+  totalMinor            Int                 @default(0) @map("total_minor")
+  expectedDeliveryAt    DateTime?           @map("expected_delivery_at") @db.Timestamptz(6)
+  orderedAt             DateTime?           @map("ordered_at") @db.Timestamptz(6)
+  receivedAt            DateTime?           @map("received_at") @db.Timestamptz(6)
+  notes                 String?             @db.VarChar(500)
+  version               Int                 @default(1)
+  createdById           String              @map("created_by_id") @db.Uuid
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  supplier Supplier            @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  lines    PurchaseOrderLine[]
+
+  @@index([status, createdAt], map: "idx_purchase_order_status")
+  @@index([supplierId], map: "idx_purchase_order_supplier")
+  @@map("purchase_order")
+}
+
+model PurchaseOrderLine {
+  id                  String  @id @default(uuid()) @db.Uuid
+  purchaseOrderId     String  @map("purchase_order_id") @db.Uuid
+  variantId           String  @map("variant_id") @db.Uuid
+  skuSnapshot         String  @map("sku_snapshot") @db.VarChar(80)
+  productNameSnapshot String  @map("product_name_snapshot") @db.VarChar(200)
+  orderedQty          Decimal @map("ordered_qty") @db.Decimal(14, 3)
+  receivedQty         Decimal @default(0) @map("received_qty") @db.Decimal(14, 3)
+  unitCostMinor       Int     @map("unit_cost_minor")
+  lineTotalMinor      Int     @map("line_total_minor")
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseOrderId], map: "idx_po_line_po")
+  @@map("purchase_order_line")
+}
+
+model StockTransfer {
+  id                    String              @id @default(uuid()) @db.Uuid
+  transferNumber        String              @unique @map("transfer_number") @db.VarChar(64)
+  sourceLocationId      String              @map("source_location_id") @db.Uuid
+  destinationLocationId String              @map("destination_location_id") @db.Uuid
+  status                StockTransferStatus @default(draft)
+  reason                String              @db.VarChar(300)
+  createdById           String              @map("created_by_id") @db.Uuid
+  dispatchedById        String?             @map("dispatched_by_id") @db.Uuid
+  dispatchedAt          DateTime?           @map("dispatched_at") @db.Timestamptz(6)
+  receivedById          String?             @map("received_by_id") @db.Uuid
+  receivedAt            DateTime?           @map("received_at") @db.Timestamptz(6)
+  version               Int                 @default(1)
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lines StockTransferLine[]
+
+  @@index([status, createdAt], map: "idx_stock_transfer_status")
+  @@map("stock_transfer")
+}
+
+model StockTransferLine {
+  id         String  @id @default(uuid()) @db.Uuid
+  transferId String  @map("transfer_id") @db.Uuid
+  variantId  String  @map("variant_id") @db.Uuid
+  quantity   Decimal @db.Decimal(14, 3)
+
+  transfer StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId], map: "idx_stock_transfer_line_transfer")
+  @@map("stock_transfer_line")
+}
+
+model InstanceCurrency {
+  id           String       @id @default(uuid()) @db.Uuid
+  currencyCode String       @unique @map("currency_code") @db.Char(3)
+  symbol       String       @db.VarChar(12)
+  exponent     Int          @default(2)
+  isBase       Boolean      @default(false) @map("is_base")
+  status       RecordStatus @default(active)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("instance_currency")
+}
+
+model CurrencyRate {
+  id                String       @id @default(uuid()) @db.Uuid
+  baseCurrencyCode  String       @map("base_currency_code") @db.Char(3)
+  quoteCurrencyCode String       @map("quote_currency_code") @db.Char(3)
+  rateDecimal       Decimal      @map("rate_decimal") @db.Decimal(18, 6)
+  effectiveAt       DateTime     @default(now()) @map("effective_at") @db.Timestamptz(6)
+  source            String       @default("manual") @db.VarChar(64)
+  status            RecordStatus @default(active)
+  createdById       String?      @map("created_by_id") @db.Uuid
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([baseCurrencyCode, quoteCurrencyCode, effectiveAt], map: "idx_currency_rate_pair_date")
+  @@map("currency_rate")
 }

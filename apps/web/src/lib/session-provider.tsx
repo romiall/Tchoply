@@ -46,7 +46,7 @@ interface SessionContextValue {
 
 const DEFAULT_BOOTSTRAP: InstanceBootstrap = {
   displayName: 'Tchoply',
-  brandAccentColor: '#1d4ed8',
+  brandAccentColor: '#4338ca',
   currencyCode: 'XXX',
   currencyExponent: 0,
   currencySymbol: '¤',
@@ -69,8 +69,6 @@ export function SessionProvider({
   const [csrfToken, setCsrfToken] = useState<string | null>(null);
   const [bootstrap, setBootstrap] = useState<InstanceBootstrap>(DEFAULT_BOOTSTRAP);
 
-  // Référence mutable pour que apiRequest et refreshSession restent 100 % stables
-  // (évite toute boucle infinie lors du rafraîchissement du jeton CSRF).
   const csrfTokenRef = useRef<string | null>(null);
 
   const updateCsrfToken = useCallback((token: string | null) => {
@@ -99,10 +97,12 @@ export function SessionProvider({
       setBootstrap(publicBoot);
 
       if (typeof document !== 'undefined' && /^#[0-9a-fA-F]{6}$/.test(publicBoot.brandAccentColor)) {
-        document.documentElement.style.setProperty(
-          '--tchoply-brand-accent',
-          publicBoot.brandAccentColor
-        );
+        // Préserver l'accent indigo par défaut si l'instance est restée sur l'ancien bleu générique seedé
+        const resolvedAccent =
+          publicBoot.brandAccentColor.toLowerCase() === '#1d4ed8'
+            ? '#4338ca'
+            : publicBoot.brandAccentColor;
+        document.documentElement.style.setProperty('--tchoply-brand-accent', resolvedAccent);
       }
 
       const me = await baseClient.request<WebActor>('/api/v1/auth/me');

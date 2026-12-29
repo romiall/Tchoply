@@ -1,29 +1,33 @@
+'use client';
+
 import type { ReactNode } from 'react';
+import { Inbox } from 'lucide-react';
+import { cn } from '../lib/utils';
 
 export interface EmptyStateProps {
   title: string;
   description?: string;
   action?: ReactNode;
+  icon?: ReactNode;
+  className?: string;
 }
 
-export function EmptyState({ title, description, action }: EmptyStateProps) {
+export function EmptyState({ title, description, action, icon, className }: EmptyStateProps) {
   return (
     <div
-      style={{
-        padding: '2rem 1.25rem',
-        textAlign: 'center',
-        borderRadius: 'var(--tchoply-radius-md)',
-        border: '1px dashed var(--tchoply-border-strong)',
-        backgroundColor: 'var(--tchoply-surface-muted)'
-      }}
-    >
-      <p style={{ margin: 0, fontWeight: 600, color: 'var(--tchoply-ink-primary)' }}>{title}</p>
-      {description && (
-        <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--tchoply-ink-secondary)' }}>
-          {description}
-        </p>
+      className={cn(
+        'flex flex-col items-center justify-center rounded-lg border border-dashed border-line-strong bg-surface-subtle px-6 py-10 text-center',
+        className
       )}
-      {action && <div style={{ marginTop: '0.85rem' }}>{action}</div>}
+    >
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-line-subtle bg-surface text-ink-muted shadow-card">
+        {icon ?? <Inbox className="h-5 w-5" aria-hidden="true" />}
+      </div>
+      <p className="text-sm font-semibold text-ink-primary">{title}</p>
+      {description ? (
+        <p className="mt-1 max-w-md text-sm text-ink-secondary">{description}</p>
+      ) : null}
+      {action ? <div className="mt-4">{action}</div> : null}
     </div>
   );
 }

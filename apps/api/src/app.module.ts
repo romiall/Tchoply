@@ -19,7 +19,9 @@ import { FinancesModule } from './modules/finances/finances.module';
 import { HealthModule } from './modules/health/health.module';
 import { ImportsExportsModule } from './modules/imports-exports/imports-exports.module';
 import { MediaModule } from './modules/media/media.module';
+import { MulticurrencyModule } from './modules/multicurrency/multicurrency.module';
 import { OrdersModule } from './modules/orders/orders.module';
+import { ProcurementModule } from './modules/procurement/procurement.module';
 import { QuotesModule } from './modules/quotes/quotes.module';
 import { ReportingModule } from './modules/reporting/reporting.module';
 import { SettingsModule } from './modules/settings/settings.module';
@@ -52,7 +54,9 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
     ReportingModule,
     ImportsExportsModule,
     CampaignsModule,
-    QuotesModule
+    QuotesModule,
+    ProcurementModule,
+    MulticurrencyModule
   ]
 })
 export class AppModule implements NestModule {
